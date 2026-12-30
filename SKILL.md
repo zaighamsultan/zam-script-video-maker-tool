@@ -95,7 +95,7 @@ clicks one thing: open any project, then **Workspace > Scripts > ZAM Video** (th
 restarted once after setup). Without DaVinci: say where the files are.
 
 Then tell the user in a few lines: where `final-video.mp4` is, what is in the folders, that every piece can be moved, cut and
-replaced in DaVinci (export there: Deliver page), and that `Publish Kit` has title, description with the credits, tags and the
+replaced in DaVinci (export there: Deliver page), and that `publish.txt` has title, description with the credits, tags, and `licenses.json` the
 license list. Remind them of YouTube's "altered or synthetic content" question when the video has realistic scenes that did not happen.
 
 ```

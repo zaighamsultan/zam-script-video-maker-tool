@@ -10,7 +10,7 @@
     6 Captions/        transparent films, the cards, and an .srt
     7 DaVinci/         video-1.fcpxml (File > Import > Timeline in any DaVinci) and the plan for the ZAM Video button
     8 Music/           only when the user gave a song
-    credits and description.txt, licenses.json
+    publish.txt, licenses.json
   Sound Effects/       one library for all videos, next to them
 """
 from __future__ import annotations
