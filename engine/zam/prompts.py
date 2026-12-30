@@ -17,13 +17,14 @@ ROUNDS = 3  # how often an answer that breaks a rule is written again
 KEEP_OUT = "captions, subtitles, watermark, logo, brand names, close-up human faces, neon, hologram, picture frame, black bars, cartoon"
 
 _TEXT = {"type": "string"}
+_MOMENT = {"type": "object", "properties": {"action": _TEXT, "camera": _TEXT}, "required": ["action", "camera"], "additionalProperties": False}
 _SCHEMA = {
     "type": "object",
     "properties": {
         "look": _TEXT,
         "things": {"type": "array", "items": {"type": "object", "properties": {"name": _TEXT, "image": _TEXT}, "required": ["name", "image"], "additionalProperties": False}},
         "takes": {"type": "array", "items": {"type": "object", "properties": {
-            "take": _TEXT, "uses": {"type": "array", "items": _TEXT}, "start": _TEXT, "camera": _TEXT, "setting": _TEXT, "moments": {"type": "array", "items": _TEXT}, "end": _TEXT, "sound": _TEXT},
+            "take": _TEXT, "uses": {"type": "array", "items": _TEXT}, "moments": {"type": "array", "items": _MOMENT}, "start": _TEXT, "camera": _TEXT, "setting": _TEXT, "end": _TEXT, "sound": _TEXT},
             "required": ["take", "uses", "start", "camera", "setting", "moments", "end", "sound"], "additionalProperties": False}},
     },
     "required": ["look", "things", "takes"], "additionalProperties": False,
@@ -43,9 +44,12 @@ THE ANSWER
 - takes: exactly those of the list, each with
   uses: names of the things seen in it.
   start: the prompt of the FIRST PICTURE of the clip: near, middle, far; where everything stands; from where the camera looks; the light.
-  camera: one movement for the whole clip, in the words of film people, with lens and speed (slow dolly in on a 35mm lens, low tracking shot, crane up).
+  camera: lens and the kind of flight for the whole clip in a few words of film people (one crane flight on a 24mm lens, slow dolly on a 50mm lens).
   setting: place, light and time of day in one sentence.
-  moments: exactly one for every shot of the take, in order: who or what does what, in the present tense, how fast, how it ends. In a clip of
+  moments: exactly one for every shot of the take, in order.
+    camera: the camera line of that shot, which the user has approved, in the exact words of film people: where it is (height, distance, angle), where
+    it goes, how fast. FROM THE TOP = "high overhead shot looking steeply down". All moments together are one flight without a cut.
+    action: who or what does what, in the present tense, how fast, how it ends. In a clip of
     several moments each one grows out of the one before. Things that count or multiply: how many at the beginning, how many at the end.
   end: the LAST PICTURE of the clip as one sentence; the next clip begins from it.
   sound: "Ambient noise: ... SFX: ..."
@@ -62,17 +66,20 @@ _BAD = [(r"neon|hologra\w+|futuristic|cyber\w*|glowing circuits?|cartoon|anime|d
         (r"symboli\w+|represent\w*|metaphor\w*|meaning of", "a generator cannot draw a meaning: say what is seen")]
 
 
-def faults(a: dict, wanted: dict[str, int]) -> list[str]:
-    """What is wrong with the answer, in words that help to write it better."""
+def faults(a: dict, wanted: dict[str, int], cameras: dict[str, list[str]] | None = None) -> list[str]:
+    """What is wrong with the answer, in words that help to write it better. cameras: the camera lines of the script for every take."""
     out, by, things = [], {x["take"].strip(): x for x in a["takes"]}, {x["name"] for x in a["things"]}
     out += [f"take {n} is missing" for n in wanted if n not in by]
     for name, text in [("look", a["look"]), *((f"thing {x['name']}", x["image"]) for x in a["things"]),
-                       *((f"take {n}, {k}", " ".join(x[k]) if k == "moments" else x[k]) for n, x in by.items() for k in ("start", "camera", "setting", "moments", "end", "sound"))]:
+                       *((f"take {n}, {k}", " ".join(f"{m['action']} {m['camera']}" for m in x[k]) if k == "moments" else x[k]) for n, x in by.items() for k in ("start", "camera", "setting", "moments", "end", "sound"))]:
         out += [f"{name}: \"{hit.group(0)}\" ({why})" for bad, why in _BAD if (hit := re.search(rf"\b(?:{bad})\b", text, re.I))]
     for n, count in wanted.items():
         if x := by.get(n):
             out += [f"take {n}: {len(x['moments'])} moments for {count} shots"] if len(x["moments"]) != count else []
-            out += [f"take {n}: a moment of only a few words says too little: \"{m}\"" for m in x["moments"] if len(m.split()) < 7]
+            out += [f"take {n}: a moment of only a few words says too little: \"{m['action']}\"" for m in x["moments"] if len(m["action"].split()) < 7]
+            out += [f"take {n}: moment {i + 1} says nothing about the camera" for i, m in enumerate(x["moments"]) if len(m["camera"].split()) < 4]
+            out += [f"take {n}: moment {i + 1} is seen FROM THE TOP in the script: \"{m['camera']}\"" for i, (m, told) in enumerate(zip(x["moments"], (cameras or {}).get(n, [])))
+                    if "from the top" in told.lower() and not re.search(r"overhead|above|down|aerial|bird", m["camera"], re.I)]
             out += [f"take {n}: the first picture needs near, middle and far"] if len(x["start"].split()) < 25 else []
             out += [f"take {n}: \"{u}\" has no reference image" for u in x["uses"] if u not in things]
             out += [f"take {n}: sound begins with \"Ambient noise:\""] if not x["sound"].startswith("Ambient noise:") else []
@@ -110,20 +117,21 @@ def ask(script: Script, rows: list[dict], numbers: list[str]) -> None:
     names = [_name(t["scene"], seen) for t in groups]
     for name, t in zip(names, groups):
         lines.append(f"TAKE {name} ({t['rows'][-1]['end'] - t['rows'][0]['start']:.1f} s, {len(t['rows'])} shot{'s' if len(t['rows']) > 1 else ''})")
-        lines += [f"  {number[id(r)]} | {r['end'] - r['start']:.1f} s | story: {r['see']}" + ("" if r["real"] else f" | exactly: {r['drawn']}") for r in t["rows"]]
+        lines += [f"  {number[id(r)]} | {r['end'] - r['start']:.1f} s | story: {r['see']}" + ("" if r["real"] else f" | exactly: {r['drawn']}") + f" | camera: {r['camera']}" for r in t["rows"]]
     tale = script.options.get("story") or {}
     prompt = f"GENERATION PROMPTS\n\nThe story: {tale.get('line', '')}\nThe one thing that stays: {tale.get('thread', '')}\n\n" + "\n".join(lines)
     wanted, notes = {n: len(t["rows"]) for n, t in zip(names, groups)}, []
+    cameras = {n: [r["camera"] for r in t["rows"]] for n, t in zip(names, groups)}
     for _ in range(ROUNDS):
         a = llm.ask_json(_SYSTEM, prompt + ("\n\nTHE LAST ANSWER BROKE THESE RULES. Write all of it again, better:\n- " + "\n- ".join(notes) if notes else ""), _SCHEMA, effort="high")
-        notes = faults(a, wanted)
+        notes = faults(a, wanted, cameras)
         if not notes:
             break
     clean = lambda x: " ".join(x.split())  # noqa: E731
     by = {x["take"].strip(): x for x in a["takes"]}
     script.options["prompts"] = {
         "look": clean(a["look"]), "things": [{"name": clean(x["name"]).replace(" ", ""), "image": clean(x["image"])} for x in a["things"]],
-        "takes": [{"scene": t["scene"], "key": t["key"], "uses": by[n]["uses"], "moments": [clean(x) for x in by[n]["moments"]],
+        "takes": [{"scene": t["scene"], "key": t["key"], "uses": by[n]["uses"], "moments": [{k: clean(m[k]) for k in ("action", "camera")} for m in by[n]["moments"]],
                    **{k: clean(by[n][k]) for k in ("start", "camera", "setting", "end", "sound")}} for n, t in zip(names, groups) if n in by]}
 
 
@@ -141,11 +149,15 @@ def _parts(rows: list[dict]) -> list[list[dict]]:
 def _seconds(rows: list[dict]) -> tuple[int, list[int]]:
     """The length to generate and the full seconds at which the moments begin."""
     n, zero, total = len(rows), rows[0]["start"], rows[-1]["end"] - rows[0]["start"]
-    length = next((x for x in LENGTHS if x >= max(total - 0.2, n)), LENGTHS[-1])
     marks: list[int] = []
-    for i, r in enumerate(rows):
-        marks.append(min(length - (n - i), max(marks[-1] + 1 if marks else 0, round(r["start"] - zero))))
-    return length, [*marks, length]
+    for length in [x for x in LENGTHS if x >= max(total - 0.2, n)] or LENGTHS[-1:]:
+        marks = []
+        for i, r in enumerate(rows):
+            marks.append(min(length - (n - i), max(marks[-1] + 1 if marks else 0, round(r["start"] - zero))))
+        marks.append(length)
+        if all(b - a >= r["end"] - r["start"] - 0.6 for r, a, b in zip(rows, marks, marks[1:])):
+            break  # no moment is much shorter than in the video; else the next longer clip
+    return marks[-1], marks
 
 
 def _dot(text: str) -> str:
@@ -169,14 +181,14 @@ def clips(script: Script, rows: list[dict], numbers: list[str]) -> list[dict]:
     for g in groups:
         p, part = g["p"], g["rows"]
         length, marks = _seconds(part)
-        told = [p["moments"][i] if i < len(p["moments"]) else r["see"] for i, r in enumerate(part)]
-        moves = " ".join(f"[00:{a:02d}-00:{b:02d}] {_dot(x)}" for x, a, b in zip(told, marks, marks[1:]))
+        told = [p["moments"][i] if i < len(p["moments"]) else {"action": r["see"], "camera": r["camera"]} for i, r in enumerate(part)]
+        moves = " ".join(f"[00:{a:02d}-00:{b:02d}] {_dot(x['action'])} Camera: {_dot(x['camera'])}" for x, a, b in zip(told, marks, marks[1:]))
         first, last = number[id(part[0])], number[id(part[-1])]
         out.append({
             "clip": _name(p["scene"], seen), "scene": p["scene"], "shots": first if first == last else f"{first} - {last}",
             "start": part[0]["start"], "end": part[-1]["end"], "seconds": length, "shape": shape, "uses": p["uses"],
-            "image": f"{_dot(p['start'])} {kept['look']}", "last": p["end"],
-            "video": f"The clip opens on this picture: {_dot(p['start'])} Camera: {_dot(p['camera'])} Place and light: {_dot(p['setting'])} {moves} {_dot(kept['look'])} {p['sound']}".strip()})
+            "image": f"Photorealistic film still, {shape}. {_dot(p['start'])} {kept['look']}", "last": f"Photorealistic film still, {shape}. {_dot(p['end'])} {kept['look']}",
+            "video": f"The clip opens on this picture: {_dot(p['start'])} Lens and flight: {_dot(p['camera'])} Place and light: {_dot(p['setting'])} {moves} {_dot(kept['look'])} {p['sound']}".strip()})
     return out
 
 
@@ -205,7 +217,7 @@ def text(script: Script, made: list[dict], clock) -> str:
            f"NEGATIVE PROMPT (for tools that have this field): {KEEP_OUT}", "", bar, "MASTER PROMPT: THE WHOLE FILM", bar, "", master(script, made),
            "", bar, "REFERENCE IMAGES", bar]
     for x in kept["things"]:
-        out += ["", f"[{x['name']}]", f"{_dot(x['image'])} {kept['look']}"]
+        out += ["", f"[{x['name']}]", f"Photorealistic reference photo, {made[0]['shape']}. {_dot(x['image'])} {kept['look']}"]
     scene = 0
     for c in made:
         if c["scene"] != scene:
@@ -214,7 +226,7 @@ def text(script: Script, made: list[dict], clock) -> str:
             out += ["", bar, f"SCENE {scene}: {s.bridge.get('stage', '')}".rstrip(": "), f"Voice: {s.narration}", bar]
         out += ["", f"--- CLIP {c['clip']} --- shots {c['shots']}, in the video {clock(c['start'])} - {clock(c['end'])} ({c['end'] - c['start']:.1f} s)",
                 f"Generate {c['seconds']} seconds, {c['shape']}" + (f". Reference images: {', '.join(c['uses'])}" if c["uses"] else ""),
-                "", "START IMAGE:", c["image"], "", "VIDEO PROMPT:", c["video"], "", "END IMAGE:", f"{_dot(c['last'])} {kept['look']}"]
+                "", "START IMAGE:", c["image"], "", "VIDEO PROMPT:", c["video"], "", "END IMAGE:", c["last"]]
     return "\n".join(out) + "\n"
 
 

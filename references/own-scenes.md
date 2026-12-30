@@ -26,7 +26,9 @@ export default function Scene({ t, dur, items, tall }: OwnProps) { return <> ...
 - `t` = seconds in this scene, `items[i].at` = when beat i is spoken, `tall` = 9:16 video (place things above each other).
 - Everything follows from `t`. No Math.random (use `rnd("seed", a, b)`), no timer, no state that remembers the last frame.
 - Exactly one `<Atmosphere>` and one `<Cam>`. Imports only from react, three, @react-three/fiber, ../motion/kit, parts, bridge, heritage.
-- The camera always moves a little, and with a reason: it follows what moves, or pulls back to show the result.
+- The camera always moves a little, and with a reason: it follows what moves, or pulls back to show the result. question.md gives the way of the
+  camera that the user approved, beat by beat: build exactly this with `track()` on `pos` and `look`, as one flight without a jump.
+  FROM THE TOP = high above and looking down steeply (55 to 80 degrees), so that the ground plan, the rows or the road are seen.
 - Keep the lowest fifth of the picture free for the captions. Text on the screen: English, short, large.
 - `<Exit pos w h />` marks the thing out of which the next scene comes.
 - Look: real materials, sun, sky, stone, wood. No neon, no hologram, no picture frames.

@@ -1,7 +1,7 @@
 """The pictures read as one story, and every drawn shot has a real clip in the folder of its scene."""
 import json
 
-from zam import broll, deliver, llm, matching, publish, script_writer, shooting, sources, story, storyboard
+from zam import broll, deliver, llm, matching, own, publish, script_writer, shooting, sources, story, storyboard
 from zam.sources import Candidate
 
 TEXT = """TITLE: Salt
@@ -23,7 +23,8 @@ def _script(monkeypatch):
 
     def answer(system, prompt, schema, effort=""):
         assert prompt.startswith("PICTURE STORY") and "Rain carries salt" in prompt and "REAL CLIP" in prompt
-        return {"shots": [{"shot": n, "see": f"The drop goes on, step {n}.", "broll": "rain on stones"} for n in names]}
+        assert "camera free" in prompt and "camera fixed: " in prompt  # an own scene is built as it is written here, a clip is what it is
+        return {"shots": [{"shot": n, "see": f"The drop goes on, step {n}.", "camera": f"FROM THE TOP, down to stone {n}.", "broll": "rain on stones"} for n in names]}
     monkeypatch.setattr(llm, "ask_json", answer)
     story.picture_story(s, rows, names)
     return s, rows
@@ -48,8 +49,17 @@ def test_the_clear_script_has_voice_visual_and_broll_on_lines_of_their_own(monke
     s.scenes[0].bridge |= {"step": "hook", "stage": "Rain Falls on the Stones"}
     shooting.write(tmp_path, s)
     text = (tmp_path / deliver.SCRIPT / "script.txt").read_text(encoding="utf-8")
-    assert "[SCENE 1 | HOOK]  Rain Falls on the Stones" in text and f"Voice: {s.scenes[0].narration}" in text
-    assert "-> The drop goes on, step 1.1." in text and "B-roll: 1. rain on stones" in text and "1. river in forest (in the video)" in text
+    assert "[SCENE 1 | HOOK]  Rain Falls on the Stones   (0.0-" in text and f"Voice: {s.scenes[0].narration}" in text
+    assert "     See:    The drop goes on, step 1.1.\n     Camera: FROM THE TOP, down to stone 1.1." in text  # seconds, what is seen, the camera
+    assert "B-roll: 1. rain on stones" in text and "1. river in forest (in the video)" in text
+
+
+def test_an_own_scene_is_built_with_the_camera_the_user_approved(monkeypatch):
+    s, _ = _script(monkeypatch)
+    lay = shooting.layers(s, shooting.estimate(s))
+    mine = next(o for o in lay if o.get("motion") == "own")
+    told = [p["camera"] for p in s.options["pictures"] if p["scene"] == 1 and " own " in p["key"]]
+    assert len(told) > 1 and own._camera(s, mine, lay) == " THEN: ".join(told)  # beat by beat, nothing of the other scenes
 
 
 def test_only_the_clip_that_was_looked_at_lands_in_the_folder_of_its_scene(monkeypatch, tmp_path):

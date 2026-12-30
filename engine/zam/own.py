@@ -27,6 +27,7 @@ Cover the caption and look only at the picture: can a child tell what HAPPENS (w
 - the action of the sentence is seen, with its beginning, its course and its end, and each beat is there at its moment;
 - a time or a number that the voice says is seen running or changing, large and readable;
 - nothing important is cut off at the edge or lies behind the captions (the lowest fifth of the picture);
+- the camera is where the script says: low, close, or FROM THE TOP (then ground and tops are seen from high above, not only from the front);
 - it looks like nature or real material, not like a toy, a diagram or neon.
 Otherwise ok = false and problem says exactly what to change. Then change the scene file itself and run the same command again."""
 
@@ -87,7 +88,15 @@ def _mistakes(names: list[str], folder: Path) -> list[str]:
     return out + [x for x in lines if x.startswith("src/own/")] + ([] if not done.returncode or any("src/own/" in x for x in lines) else lines[:8])
 
 
-def _facts(scene, motion: dict, layer: dict, timeline: dict, file: Path) -> str:
+def _camera(script, layer: dict, overlays: list[dict]) -> str:
+    """The way of the camera that stands in the script the user has approved, beat by beat."""
+    same = [o for o in overlays if o.get("type") == "motion" and o.get("anchorScene") == layer["anchorScene"] and not o.get("hidden")]
+    key = f"{same.index(layer)} own "  # as in shooting.shots
+    found = [p["camera"] for p in script.options.get("pictures") or [] if p["scene"] == layer["anchorScene"] and p["key"].startswith(key) and p.get("camera")]
+    return " THEN: ".join(found)
+
+
+def _facts(scene, motion: dict, layer: dict, timeline: dict, file: Path, camera: str) -> str:
     tl = next(s for s in timeline["scenes"] if s["id"] == scene.id)
     a, b = layer["offset"], layer["offset"] + layer["duration"]
     heard = [f"{w['text']} {w['start'] - a:.2f}" for w in tl.get("words") or [] if a - 0.3 <= w["start"] < b]
@@ -95,7 +104,7 @@ def _facts(scene, motion: dict, layer: dict, timeline: dict, file: Path) -> str:
              for i, (it, m) in enumerate(zip(layer["items"], motion["items"]))]
     return "\n".join([f"## FILE: {file}", f"What happens: {motion['text']}", f"The whole sentence: {scene.narration}",
                       f"Length (dur): {layer['duration']:.2f} s. Heard, with its second in this scene: {', '.join(heard) or 'nothing'}",
-                      "Beats: " + ("; ".join(beats) or "none"), f"Next picture: {scene.bridge.get('link', '') or 'free'}",
+                      "Beats: " + ("; ".join(beats) or "none"), f"The camera the user has approved, beat by beat, build exactly this: {camera or 'free'}", f"Next picture: {scene.bridge.get('link', '') or 'free'}",
                       "Sounds the user has approved (keep them in SOUNDS, others may be added): \"gust\" on every beat, \"drum\" on the last one",
                       f"Shape of the video: {timeline['width']} x {timeline['height']}"])
 
@@ -110,7 +119,7 @@ def build(work: Path, script, timeline: dict, edits: dict, d: Path, log: Callabl
     if missing := [o for o in layers if not files[o["own"]].exists()]:
         log(f"✍️ {len(missing)} scenes of its own are to be written")
         _question(folder, [f"WRITE {len(missing)} SCENE FILE(S), each to the path after FILE. First read {GUIDE} (building blocks, rules, worked examples).",
-                           *[_facts(*made[o["own"]], o, timeline, files[o["own"]]) for o in missing],
+                           *[_facts(*made[o["own"]], o, timeline, files[o["own"]], _camera(script, o, edits["overlays"])) for o in missing],
                            "Sounds that can be named in SOUNDS: " + ", ".join(sorted(sound.names()))], files[missing[0]["own"]])
     names = sorted(files)
     install(folder, names)
@@ -135,7 +144,7 @@ def build(work: Path, script, timeline: dict, edits: dict, d: Path, log: Callabl
                 shown.append((f"{o['own'][:8]} {x:.1f}s", wanted[-1][0]))
         log(f"👀 a first look at {len(new)} scenes of its own ({len(wanted)} frames) ...")
         draw.stills(d, timeline, script.options["variation"], edits, wanted)
-        lines = [f"{o['own']}: \"{made[o['own']][0].narration}\" must show: {made[o['own']][1]['text']}" for o in new]
+        lines = [f"{o['own']}: \"{made[o['own']][0].narration}\" must show: {made[o['own']][1]['text']} The camera: {_camera(script, o, edits['overlays']) or 'free'}" for o in new]
         seen = llm.look(_LOOK, "\n".join(lines), eyes.sheets(shown, folder, "look", columns=3, cell=(640, 640)), _CHECK)
         by = {x["name"]: x for x in seen["scenes"]}
         if weak := [o["own"] for o in new if not by.get(o["own"], {}).get("ok")]:

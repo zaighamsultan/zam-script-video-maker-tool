@@ -80,8 +80,8 @@ so give them your deepest thinking, never a quick answer:
    into its steps and every step into the small moments that can be filmed.
 2. **The visual plan**, made only of these moments.
 3. **The silent test**: you are a stranger who does not know the language. Judge strictly; most first plans have a scene that fails, and then the plan is asked for again.
-4. **The picture story**: every shot in one or two English sentences that, read in one go, are a story of their own (one hero, every line follows from the last),
-   and for every 3D shot the search for a real clip that shows the same moment. These clips are not in the video; they wait in `4 Real Clips/Scene NN` and in the
+4. **The picture story**: every shot in one short English sentence; the sentences, read in one go, are a story of their own (one hero, every line follows from the last),
+   the camera of every shot (from the top, low, close; the 3D scenes are then built with exactly this camera), and for every 3D shot the search for a real clip that shows the same moment. These clips are not in the video; they wait in `4 Real Clips/Scene NN` and in the
    same bin in DaVinci, so that the user can edit with them.
 5. **The ready prompts**: every scene again as prompts for any image or video generator (start image, video prompt second by second, end image, reference images,
    one master prompt for the whole film), with all rules of the channel inside. Think like a director of photography. The engine sends a weak answer back with the reasons.
@@ -95,10 +95,17 @@ At `APPROVAL:` the engine has written the script, `video-N/1 Script/script.txt`.
 in English (the voice stays in the words of the user), with only a few words of yours around it in the user's language:
 
 ```
-[SCENE 1 | HOOK]  professional title of the scene
+[SCENE 1 | HOOK]  professional title of the scene   (0.0-6.6s)
+
 Voice: the narration, word for word
-Visual: what is seen on which words
+
+Visual:
+  1. 0.0-1.1s  "the words heard in this shot"
+     See:    one short sentence: who or what does what, and how it ends
+     Camera: where the camera is and how it moves; FROM THE TOP when it looks down from high above
+
 B-roll: the real clips, with the same numbers as the visuals
+Text on screen / Sound / Next scene
 ```
 
 This simple form is what the user wants to read. Do not add flow charts, prompts, frame numbers or tables to it. The details lie beside it and are only shown when they ask:

@@ -21,12 +21,12 @@ JOIN = {
     "rise": "the camera tilts up and comes down in the next scene", "back": "the camera pulls back until this scene is small and far away",
     "match": "the shape stays in its place while the world around it changes", "pass": "something dark passes close to the lens",
 }
-# kind: (until the first item, an item, the last item, camera, VFX); {x} = the name of the item, {text} = the text of the scene
+# kind: (until the first item, an item, the last item, camera (one for all, or for each of the three), VFX); {x} = the name of the item, {text} = the text of the scene
 SEEN = {
     "network": ("a wide hall, {text} shining above", "{x}: at work with their own tools; a beam of light from {text} reaches them",
-                "dozens more people are joined by light at once, {x} stands in the middle", "slides from person to person, then rises high above", "light beams, soft glow, floating dust"),
+                "dozens more people are joined by light at once, {x} stands in the middle", ("at eye level before the first person", "slides on to {x}", "rises straight up, FROM THE TOP: everyone is seen from high above"), "light beams, soft glow, floating dust"),
     "generations": ("an old wooden workshop in warm window light", "{x} stands on the bench and starts to build the next one",
-                    "{x}: the biggest and best machine is finished", "slides along the bench and pulls back as the machines grow", "welding sparks, glow, floating dust"),
+                    "{x}: the biggest and best machine is finished", ("close on the bench", "close, slides along the bench and pulls back as the machine grows", "pulls back until the whole machine is seen"), "welding sparks, glow, floating dust"),
     "window": ("a quiet room with a window", "{x}: the years rush by outside while the room stays still",
                "{x}: the same change again, now in a moment", "slow push toward the window", "time lapse outside, light moving over the room"),
     "compress": ("a workshop table", "{x} stands there big and heavy", "it is pressed together into {x}", "push in", "stone breaks, dust"),
@@ -95,10 +95,10 @@ def _phases(o: dict, end: float) -> list[dict]:
     a, items, kind = o["offset"], o["items"], o["motion"]
     if kind == "sun":
         out, down = a + items[0]["at"], a + items[-1]["at"]
-        cam, crack = "close on the Sun, then follows the word down", out + (down - out) * 0.52
-        return [{"at": a, "see": f"the burning Sun fills the screen; {o['text']} in glowing rock comes out of it", "camera": cam, "vfx": "solar fire, sparks, heat glow"},
-                {"at": crack, "see": f"{o['text']} hits a stone slab and breaks it", "camera": cam, "vfx": "the slab cracks, stone pieces fly"},
-                {"at": down, "see": f"{o['text']} lands on the ground and stands there", "camera": "shakes once, then a slow push in", "vfx": "rising dust, falling pieces, cooling lava"}]
+        crack = out + (down - out) * 0.52
+        return [{"at": a, "see": f"the burning Sun fills the screen; {o['text']} in glowing rock comes out of it", "camera": f"close on the Sun, {o['text']} comes straight at the camera", "vfx": "solar fire, sparks, heat glow"},
+                {"at": crack, "see": f"{o['text']} hits a stone slab and breaks it", "camera": f"falls down together with {o['text']}", "vfx": "the slab cracks, stone pieces fly"},
+                {"at": down, "see": f"{o['text']} lands on the ground and stands there", "camera": "low above the ground, one shake at the hit, then slowly closer", "vfx": "rising dust, falling pieces, cooling lava"}]
     if kind in ("footage", "tv", "compare"):
         return [{"at": a if i == 0 else a + it["at"] - 0.12, "see": f"real picture, whole screen: {it['label']}", "text": it["label"],
                  "camera": "moves inside the picture", "vfx": "none, only the colour grade and light grain"} for i, it in enumerate(items)]
@@ -114,11 +114,12 @@ def _phases(o: dict, end: float) -> list[dict]:
             m["see"] = " ".join(part) or f"the same scene goes on: {m.get('text') or told[-1]}"
         return marks
     start, each, last, cam, vfx = SEEN.get(kind, ("", "{x}", "{x}", "slow push in", "dust, soft light"))
+    first, on, final = cam if isinstance(cam, tuple) else (cam, cam, cam)
     fill = lambda s, x="": s.replace("{x}", x).replace("{text}", o.get("text") or "")  # noqa: E731
-    out = [{"at": a, "see": fill(start), "camera": cam, "vfx": vfx}] if start and items and items[0]["at"] > 0.6 else []
+    out = [{"at": a, "see": fill(start), "camera": first, "vfx": vfx}] if start and items and items[0]["at"] > 0.6 else []
     for i, it in enumerate(items):
         see = fill(last if i == len(items) - 1 else each, it["label"])
-        out.append({"at": a + it["at"] if out else a, "see": see, "text": it["label"], "camera": cam, "vfx": vfx})
+        out.append({"at": a + it["at"] if out else a, "see": see, "text": it["label"], "camera": fill(final if i == len(items) - 1 else on, it["label"]), "vfx": vfx})
     return [p for p in out if p["at"] < end - 0.05]
 
 
@@ -156,7 +157,7 @@ def shots(script: Script, timeline: dict, overlays: list[dict]) -> list[dict]:
                          if o.get("type") == "sfx" and (a - 0.2 <= o["offset"] < b - 0.2 or i + 1 == len(rows) and o["offset"] >= b - 0.2))
             cards = [f"{o['text']}" for o in mine if o.get("type") == "card" and a <= o["offset"] < b]
             told = next((p for p in script.options.get("pictures") or [] if p["scene"] == s.id and p["key"] == r["key"]), {})
-            out.append({**r, "drawn": r["see"], "see": told.get("see") or r["see"], "broll": told.get("broll", ""), "scene": s.id, "start": zero + a, "end": zero + b, "voice": " ".join(heard), "text": " · ".join(x for x in (r.get("text", ""), *cards) if x),
+            out.append({**r, "drawn": r["see"], "see": told.get("see") or r["see"], "moves": r["camera"], "camera": told.get("camera") or r["camera"], "broll": told.get("broll", ""), "scene": s.id, "start": zero + a, "end": zero + b, "voice": " ".join(heard), "text": " · ".join(x for x in (r.get("text", ""), *cards) if x),
                         "sfx": [(zero + t, name) for t, name in sfx]})
         if s.on_screen_text and rows:
             out[-len(rows)]["text"] = s.on_screen_text
@@ -233,7 +234,9 @@ def to_dict(script: Script, timeline: dict, overlays: list[dict], real: bool, fi
 
 
 def simple(script: Script, rows: list[dict]) -> str:
-    """The script as a person reads it: scene by scene the voice, what is seen on which words, and the B-roll, each on its own line."""
+    """The script as a person reads it: scene by scene the voice, and for every shot its seconds, what is seen and what the camera does."""
+    clock = _clock if rows[-1]["end"] >= 60 else lambda t: f"{t:.1f}"
+    span = lambda a, b: f"{clock(a)}-{clock(b)}" + ("s" if clock is not _clock else "")  # noqa: E731
     out = [script.title, f"{len(script.scenes)} scenes, about {rows[-1]['end']:.0f} seconds"]
     for s in script.scenes:
         mine = [r for r in rows if r["scene"] == s.id]
@@ -241,12 +244,15 @@ def simple(script: Script, rows: list[dict]) -> str:
         clips = [f"{k}. {name}{' (in the video)' if real else ''}" for k, name, real in clips if name and matching.picks.get(name) != ""]
         words = list(dict.fromkeys(r["text"] for r in mine if r["text"]))
         sounds = list(dict.fromkeys(name.split(" (")[0] for r in mine for _, name in r["sfx"]))
-        out += ["", "", f"[SCENE {s.id} | {(s.bridge.get('step') or 'scene').upper()}]  {s.bridge.get('stage', '')}".rstrip(), f"Time: {_clock(mine[0]['start'])} - {_clock(mine[-1]['end'])}",
+        out += ["", "", f"[SCENE {s.id} | {(s.bridge.get('step') or 'scene').upper()}]  {s.bridge.get('stage', '')}   ({span(mine[0]['start'], mine[-1]['end'])})",
                 "", f"Voice: {s.narration}", "", "Visual:"]
-        out += [f"  {k}. " + (f"\"{r['voice'].strip(' .,')}\"" if r["voice"] else "(pause)") + f" -> {r['see']}" for k, r in enumerate(mine, 1)]
-        out += ["", f"B-roll: {', '.join(clips)}"] if clips else []
+        for k, r in enumerate(mine, 1):
+            heard = r["voice"].strip(" .,")
+            out += [f"  {k}. {span(r['start'], r['end'])}  " + (f"\"{heard}\"" if heard else "(pause)"), f"     See:    {r['see']}", f"     Camera: {r['camera'][:1].upper()}{r['camera'][1:]}"]
+        out += ["", f"B-roll: {', '.join(clips)}"] if clips else [""]
         out += [f"Text on screen: {', '.join(words)}"] if words else []
         out += [f"Sound: {', '.join(sounds)}"] if sounds else []
+        out += [f"Next scene: {s.bridge['link']}"] if s.bridge.get("link") and s is not script.scenes[-1] else []
     return "\n".join(out) + "\n"
 
 

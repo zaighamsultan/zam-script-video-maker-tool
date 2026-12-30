@@ -127,23 +127,31 @@ def parse(value: str) -> dict:
     return {"stage": stage, "silent": silent, "steps": [{"step": p[0], "inside": p[1:]} for p in parts if p]}
 
 
-# ---------------------------------------------------------------- the pictures as one story, and the B-roll of every shot
+# ---------------------------------------------------------------- the pictures as one story, with the camera and the B-roll of every shot
 
 _PICTURES = {
     "type": "object",
     "properties": {"shots": {"type": "array", "items": {
-        "type": "object", "properties": {"shot": {"type": "string"}, "see": {"type": "string"}, "broll": {"type": "string"}},
-        "required": ["shot", "see", "broll"], "additionalProperties": False}}},
+        "type": "object", "properties": {"shot": {"type": "string"}, "see": {"type": "string"}, "camera": {"type": "string"}, "broll": {"type": "string"}},
+        "required": ["shot", "see", "camera", "broll"], "additionalProperties": False}}},
     "required": ["shots"], "additionalProperties": False,
 }
 _PICTURES_SYSTEM = """You write what is seen, shot by shot, in simple English. The shots of the film are fixed; below you get for each what is drawn or
 filmed, the words heard, and the story map.
 
-see: one or two short sentences for this shot. ALL OF THEM READ ONE AFTER THE OTHER, WITHOUT ANYTHING ELSE, MUST BE A STORY that a person enjoys
+see: ONE short, plain sentence for this shot, at most 25 words, that a child understands at once: who or what does what, and how it ends ("2027 falls
+down and breaks a stone slab."). No poetry. ALL OF THEM READ ONE AFTER THE OTHER, WITHOUT ANYTHING ELSE, MUST BE A STORY that a person enjoys
 reading: the same hero with the same name from the first line to the last, every line begins where the line before ended, with cause and
 result (so, then, but, until), and the end answers the beginning. Someone does something in every line. Never a list of pictures, never
 "we see", "a clip of", "in this shot". Yet every line stays true: only what is really on the screen in this shot, nothing that is not drawn or
 filmed there.
+
+camera: where the camera is and how it moves in this shot, in at most 20 plain words ("Low at the bench, following the light."). The viewer looks through it, so it
+has a reason: close for a small thing or a hand, low for something mighty, along with whatever moves, back to show the result. Where a road, a crowd,
+an amount or a distance is told, it looks down from high above: write FROM THE TOP in capitals. Shots next to each other differ in height or
+distance, and the end of one flight is the beginning of the next. The scenes marked "camera free" are built exactly as you write it here, so
+write only one flight without a cut that fits into the seconds of the shot. Where "camera fixed" stands, the shot is made like that already: say
+the same in your words and add nothing.
 
 broll: a real clip for the editor's folder that shows the same moment of the story with real footage: an ENGLISH stock search of 2 to 4 simple
 words for a common thing a camera really films, moving, somebody or something doing the verb of this line. The clips of all shots in a
@@ -154,8 +162,9 @@ Read all your see lines in a row before you answer. Where a stranger would ask "
 
 
 def picture_story(script: Script, rows: list[dict], numbers: list[str], m: dict | None = None) -> None:
-    """Keeps [{scene, key, shot, see, broll}] in script.options["pictures"]; shooting.py reads it."""
-    lines = [f"{n} | heard: {r['voice'] or '(silence)'} | {'REAL CLIP' if r['real'] else 'DRAWN'}: {r['drawn']}" + (f" | text: {r['text']}" if r["text"] else "")
+    """Keeps [{scene, key, shot, see, camera, broll}] in script.options["pictures"]; shooting.py reads it."""
+    lines = [f"{n} | {r['end'] - r['start']:.1f} s | heard: {r['voice'] or '(silence)'} | {'REAL CLIP' if r['real'] else 'DRAWN'}: {r['drawn']}" + (f" | text: {r['text']}" if r["text"] else "")
+             + (" | camera free" if " own " in r["key"] else f" | camera fixed: {r['moves']}")
              for n, r in zip(numbers, rows)]
     tale = script.options.get("story") or {}
     about = told(m) if m else "\n".join([f"The story: {tale.get('line', '')}", f"The one thing that stays: {tale.get('thread', '')}",
@@ -168,5 +177,6 @@ def picture_story(script: Script, rows: list[dict], numbers: list[str], m: dict 
         clip = " ".join(x.get("broll", "").lower().split()[:5])
         clip = "" if r["real"] or clip in seen else clip
         seen.add(clip)
-        out.append({"scene": r["scene"], "key": r["key"], "shot": n, "see": " ".join(x.get("see", "").split()) or r["drawn"], "broll": clip})
+        out.append({"scene": r["scene"], "key": r["key"], "shot": n, "see": " ".join(x.get("see", "").split()) or r["drawn"],
+                    "camera": " ".join(x.get("camera", "").split()) or r["moves"], "broll": clip})
     script.options["pictures"] = out

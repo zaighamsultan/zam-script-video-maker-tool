@@ -53,7 +53,9 @@ export function People({ t, dur, items, text, font, tall }: SceneProps) {
   // کیمرے اور نام والوں کے بیچ کے لوگ تب آتے ہیں جب کیمرہ اوپر اٹھ چکا ہو
   const here = (p: One) => (p.hero >= 0 || p.z < 3.2 ? 1 : ease(t, p.at - 0.35, p.at + 0.25));
   const on = (p: One) => ease(t, p.at - 0.05, p.at + 0.4);
-  const wide = ease(t, all - 0.25, all + 1.45);
+  // the look from the top must be there while "everyone" is still said, also when this last beat is short
+  const rise = Math.max(named[n - 1].at + 0.3, Math.min(all - 0.25, dur - 1.7));
+  const wide = ease(t, rise, Math.min(all + 1.45, Math.max(rise + 0.8, dur - 0.45)));
   const power = 0.35 + 0.65 * ease(t, all - 0.1, all + 0.9);
   const stay = (f: (p: One) => number) => people.slice(0, n).flatMap((p, i): [number, number][] => {
     const next = named[i + 1]?.at;
@@ -62,8 +64,8 @@ export function People({ t, dur, items, text, font, tall }: SceneProps) {
   const [hx, hz] = [track(t, stay((p) => p.x), 0.18), track(t, stay((p) => p.z), 0.18)];
   const drift = clamp01((t - all) / Math.max(1, dur - all));
   const push = Math.sin(t * 0.5) * 0.2;
-  const pos: V3 = [mix(hx + 0.95, mix(-1.1, 1.1, drift), wide), mix(2.15, tall ? 14 : 9.6, wide), mix(hz + (tall ? 3.5 : 3.7) + push, tall ? 24 : 19.5, wide) - drift * 1.4 * wide];
-  const look: V3 = [mix(hx + (tall ? 0 : 0.5), 0, wide), mix(tall ? 1.25 : 1.42, tall ? 2 : 2.7, wide), mix(hz - 0.5, tall ? -1 : -3, wide)];
+  const pos: V3 = [mix(hx + 0.95, mix(-1.1, 1.1, drift), wide), mix(2.15, tall ? 30 : 26, wide), mix(hz + (tall ? 3.5 : 3.7) + push, tall ? 13 : 9.5, wide) - drift * 1.4 * wide];
+  const look: V3 = [mix(hx + (tall ? 0 : 0.5), 0, wide), mix(tall ? 1.25 : 1.42, 0.5, wide), mix(hz - 0.5, tall ? -3 : -5, wide)];
   const top: V3 = [core[0], core[1] + (tall ? 3.3 : 2.75), core[2]];
 
   return (
