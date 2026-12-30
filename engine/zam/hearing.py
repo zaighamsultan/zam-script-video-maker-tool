@@ -21,6 +21,7 @@ from .numbers_en import english_numbers
 
 _MOST = 12  # numbers heard in one video
 _AROUND = ((0.03, 0.03), (0.08, 0.08), (0.0, 0.05))  # seconds before and after: three ways of cutting
+_refused: list[int] = []  # a key without the permission "Speech to Text"
 _SAME = {"ate": "eight", "won": "one", "for": "four", "too": "two", "to": "two", "oh": "zero"}  # written differently, sound the same
 
 
@@ -32,6 +33,8 @@ def _cut(audio: SceneAudio, start: float, end: float) -> bytes:
 def _listen(sound: bytes) -> str:
     r = requests.post("https://api.elevenlabs.io/v1/speech-to-text", headers={"xi-api-key": config.key("ELEVENLABS_API_KEY") or ""}, timeout=60,
                       data={"model_id": "scribe_v1", "language_code": "eng", "tag_audio_events": "false"}, files={"file": ("number.wav", sound, "audio/wav")})
+    if r.status_code in (401, 403):
+        _refused.append(r.status_code)
     r.raise_for_status()
     return r.json()["text"]
 
@@ -78,7 +81,10 @@ def unclear_numbers(voices: list[SceneAudio]) -> dict[int, list[str]]:
 
 def check(voices: list[SceneAudio], again, log) -> dict[int, SceneAudio]:
     """again(scene_id) → the same words, spoken in the steadier way. Returns only the scenes whose new recording is the better one."""
+    _refused.clear()
     bad = unclear_numbers(voices)
+    if _refused:
+        log("   👂 the numbers were not checked: the ElevenLabs key has no permission for Speech to Text")
     if not bad:
         return {}
     names = lambda d: "; ".join(f"scene {i}: {', '.join(n)}" for i, n in sorted(d.items()))  # noqa: E731

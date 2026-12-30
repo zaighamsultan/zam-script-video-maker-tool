@@ -20,7 +20,7 @@ Run `zam check`. If the command is missing (no `.venv` in `<skill>`) or somethin
 - Windows: `powershell -ExecutionPolicy Bypass -File "<skill>\setup.ps1" -Folder "<user folder>"`
 - macOS or Linux: `bash "<skill>/setup.sh" "<user folder>"`
 
-It takes several minutes; run it in the background. It also puts an empty `.env` (only the names), the shared `Sound Effects` folder
+It takes about 10 minutes; run it in the background and tell the user so. It also puts an empty `.env` (only the names), the shared `Sound Effects` folder
 and, when DaVinci Resolve is there, the `ZAM Video` button in place. Then tell the user:
 
 - **Keys**: they write them into `.env` themselves, after the `=`. ElevenLabs (voice) and Pixabay or Pexels (pictures) are needed, the

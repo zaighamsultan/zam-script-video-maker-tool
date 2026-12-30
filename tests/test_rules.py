@@ -55,7 +55,7 @@ def test_a_hundred_years_really_pass_by():
 
 def test_no_flat_clips_in_a_3d_video():
     video = (WEB / "ZamVideo.tsx").read_text(encoding="utf-8")
-    assert "!flying && timeline.scenes.map" in video and "ONE MOVING 3D WORLD" in director._SYSTEM
+    assert "timeline.scenes.map((scene, i)" not in video and "<MotionLayers" in video and "ONE MOVING 3D WORLD" in director._SYSTEM
 
 
 def test_names_are_searched_as_they_are():

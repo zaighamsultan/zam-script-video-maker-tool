@@ -47,5 +47,6 @@ try {
 } finally { Pop-Location }
 
 & $python -X utf8 "$here\run.py" setup --folder $Folder
-if ($LASTEXITCODE -ne 0) { Write-Host "Setup is done except for the lines above that say MISSING or EMPTY. Your keys go into $Folder\.env" } else { Write-Host "Setup is complete." }
+if ($LASTEXITCODE -ne 0) { Write-Host "`nIf a line above says MISSING, run setup again. Otherwise only the keys are left: open $Folder\.env, write your keys after the = sign (ElevenLabs and Pixabay are enough), save." } else { Write-Host "`nSetup is complete." }
+Write-Host "Then open Claude Code in $Folder, start a new chat and say what your video is about."
 exit 0

@@ -32,6 +32,11 @@ def env_file(folder: Path) -> bool:
     return True
 
 
+def keys_ready() -> bool:
+    from zam import config
+    return bool(config.key("ELEVENLABS_API_KEY") and (config.key("PIXABAY_API_KEY") or config.key("PEXELS_API_KEY")))
+
+
 def report(folder: Path) -> bool:
     from zam import config, davinci
     ok = True
@@ -46,7 +51,7 @@ def report(folder: Path) -> bool:
     print(f"FOLDER  {folder}" + ("" if (folder / ".env").exists() else "  (no .env here yet: run setup)"))
     for name, why in KEYS.items():
         print(f"{'FILLED ' if config.key(name) else 'EMPTY  '} {name}: {why}")
-    ready = bool(config.key("ELEVENLABS_API_KEY") and (config.key("PIXABAY_API_KEY") or config.key("PEXELS_API_KEY")))
+    ready = keys_ready()
     if not ready:
         print(f"KEYS: ask the user to write them into {folder / '.env'} themselves. Never ask for a key in the chat.")
     return bool(ok and ready)
@@ -74,10 +79,12 @@ def main() -> int:
         print(f"{'MADE   ' if env_file(folder) else 'KEPT   '} {folder / '.env'}")
     os.environ["ZAM_FOLDER"] = str(folder)
     sys.path.insert(0, str(HERE / "engine"))
-    from zam import davinci, llm, make, sound, sources
+    from zam import davinci, llm, make, own, sound, sources
 
     try:
         if a.command == "setup":
+            if not (own.HOME / "index.ts").exists():
+                own.install(folder, [])
             print(f"SOUNDS  {sound.fill_library()} sound effects in {sound.library()}")
             print("BUTTON  Workspace > Scripts > ZAM Video is in DaVinci (restart DaVinci once if it is open)" if davinci.add_button() else "BUTTON  no DaVinci on this computer")
         if a.command in ("setup", "check"):
@@ -86,6 +93,9 @@ def main() -> int:
                 print(f"WORK    {name}: {make.Video(name).state.get('step')}")
             return 0 if ok else 1
         if a.command == "new":
+            if not Path(a.what or ".").is_file():
+                print(f"PROBLEM: there is no script file {Path(a.what).resolve()}" if a.what else "PROBLEM: which script? For example: new script.txt")
+                return 1
             text = Path(a.what).read_text(encoding="utf-8-sig")
             music = Path(a.music).resolve() if a.music else ""
             if music and not music.exists():
@@ -99,6 +109,9 @@ def main() -> int:
             if not name:
                 print("PROBLEM: there is no video yet. Start with: new script.txt")
                 return 1
+            if not (folder / name).exists() and name not in make.videos():
+                print(f"PROBLEM: there is no {name} in {folder}. Here are: {', '.join(make.videos()) or 'no videos yet'}")
+                return 1
             if a.command == "open":
                 print(davinci.open_project(folder / name))
                 return 0
@@ -106,6 +119,8 @@ def main() -> int:
             if not video.state:
                 print(f"PROBLEM: the work files of {name} are gone; make it again with: new \"{folder / name / '1 Script' / 'visual-script.txt'}\" --video {name}")
                 return 1
+        if not keys_ready():
+            print(f"KEYS    not filled in yet: the plan can be made, the pictures and the voice need the keys in {folder / '.env'}")
         print(f"VIDEO   {video.name}")
         video.go(a.approved)
         print(f"DONE    {video.folder}. Next: open {video.name}")

@@ -77,8 +77,7 @@ class Video:
         if any(YOUR_TAKE_MARKER in s.narration for s in script.scenes):
             raise llm.LLMError("the script still has the [[YOUR TAKE]] mark: ask the user for one honest sentence of their own opinion")
         director.direct(script, log=self.log)
-        classic = any(s.motion for s in script.scenes)
-        style = self.state.get("style") or self._style(classic)
+        style = self.state.get("style") or self._style()
         self.save(style=style)
         script.options |= {"pace": "fast", "caption_script": "roman" if lang == "ur" else None, "formats": [self.state["format"]],
                            "voice_id": self.state["voice"] or None, "variation": style["variation"], "grade": style["grade"]}
@@ -90,12 +89,12 @@ class Video:
         self.log(f"SCRIPT READY: {self.name} \"{script.title}\", {len(script.scenes)} scenes, about {words / (2.3 if lang == 'ur' else 2.5) + 0.35 * len(script.scenes):.0f} s, "
                  f"{letters} characters of ElevenLabs credit. Visual script: {visual}")
 
-    def _style(self, classic: bool) -> dict:
-        v = variation.pick_variation(history.recent("template"), "heritage" if classic else None)
+    def _style(self) -> dict:
+        """The classic look for every video, also for one with only real clips; accent, movement and colours differ each time."""
+        v = variation.pick_variation(history.recent("template"), "heritage")
+        v |= {"captionPosition": "lower", "transition": "fade", "accent": random.choice(CLASSIC)}
         grade = grading.pick_grade()
-        if classic:
-            v |= {"captionPosition": "lower", "transition": "fade", "accent": random.choice(CLASSIC)}
-            grade["look"] = history.fresh(variation.CLASSIC_GRADES, "look")
+        grade["look"] = history.fresh(variation.CLASSIC_GRADES, "look")
         return {"variation": v, "grade": grade}
 
     # ------------------------------------------------------------ 2) the video

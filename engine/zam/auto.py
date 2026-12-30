@@ -9,7 +9,7 @@ from __future__ import annotations
 import random
 import re
 
-from . import editing, history, llm, motion_media, nature, own
+from . import editing, llm, motion_media, nature, own
 from .models import YOUR_TAKE_MARKER, Scene, Script
 
 # ---------------------------------------------------------------- VFX templates (web کے vfx-templates.ts جیسے)
@@ -63,21 +63,6 @@ def vfx_template_layers(name: str, timeline: dict) -> list[dict]:
     for o in out:
         o["label"] = name
     return out
-
-
-def pick_vfx_template(tone: str, recent: list[str] | None = None) -> str:
-    """tone کے مطابق template؛ ساتھ تھوڑی variety (پچھلی ویڈیو والا دوبارہ نہیں)۔"""
-    tone = (tone or "").lower()
-    if "calm" in tone or "friendly" in tone:
-        options = ["calm", "cinematic"]
-    elif "serious" in tone or "documentary" in tone:
-        options = ["cinematic", "calm", "retro"]
-    elif "funny" in tone or "energetic" in tone or "casual" in tone:
-        options = ["energetic", "glitch", "cinematic"]
-    else:
-        options = ["cinematic", "energetic"]
-    fresh = [o for o in options if o not in (recent or [])[:1]] or options
-    return random.choice(fresh)
 
 
 # ---------------------------------------------------------------- explainer cards (date، stat، headline...)
@@ -396,16 +381,14 @@ CLASSIC_ACCENTS = ["#E8B04A", "#E0713C", "#4FB39A", "#D9534F", "#6FA8DC"]  # س�
 
 def add_layers(path, script: Script, tl: dict, tone: str, progress) -> None:
     """3D مناظر، VFX template، explainer cards اور sound effects خود لگائیں (edit.json میں)۔"""
-    name = pick_vfx_template(tone, history.recent("vfx"))
+    name = "calm"  # the camera flight brings its own movement; effects on every cut would be too much
     data = editing.load(path)
     look = pick_card_look()
     cards = card_layers(script, tl, look)
     # cards سب سے اوپر (VFX کے بعد)، تاکہ light leak وغیرہ ان کے اوپر نہ آئے
     motion = motion_layers(script, tl)
-    if motion:  # 3D مناظر اپنی حرکت خود لاتے ہیں؛ template کے کٹ والے effects ان پر بھاری لگتے ہیں
-        name = "calm"
     # سین کے شروع کی دھندلاہٹ بھی نہیں: 3D اڑان میں کیمرہ خود ایک منظر سے دوسرے میں جاتا ہے
-    template = [o for o in vfx_template_layers(name, tl) if not motion or o.get("effect") != "blur_in"]
+    template = [o for o in vfx_template_layers(name, tl) if o.get("effect") != "blur_in"]
     data["overlays"] = motion + template + cards
     if not script.options.get("demo") and (motion or any(s.sounds for s in script.scenes)):
         data["overlays"] += nature_layers(script, tl)

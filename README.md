@@ -10,7 +10,8 @@ be seen in every scene, waits for your yes, and makes the video.
 
 - [Claude Code](https://claude.com/claude-code) (terminal or desktop app)
 - An [ElevenLabs](https://elevenlabs.io) key for the voice, and a free [Pixabay](https://pixabay.com/api/docs/) or [Pexels](https://www.pexels.com/api/) key for pictures
-- About 3 GB of free space
+- [Git](https://git-scm.com/downloads) for the download. Without it: green button **Code > Download ZIP** on this page, and unpack it into the folder named below
+- About 3 GB of free space and about 10 minutes for the first setup
 - Recommended: [DaVinci Resolve](https://www.blackmagicdesign.com/products/davinciresolve) (the free version is enough). Without it you still get the finished video and a DaVinci file
 
 Python, Node.js and FFmpeg are installed by the setup when they are missing (Windows: winget, macOS: Homebrew, Linux: apt or dnf).
@@ -28,7 +29,7 @@ Python, Node.js and FFmpeg are installed by the setup when they are missing (Win
    git clone https://github.com/zaighamsultan/zam-video ~/.claude/skills/zam-video
    ```
 
-2. Make an empty folder for your videos, open Claude Code in it and say: **set up zam video**
+2. Make an empty folder for your videos, open Claude Code in it, start a **new chat** (Claude finds new skills only in a new chat) and say: **set up zam video**
 
    Or do it yourself. Windows:
    ```powershell
@@ -40,6 +41,7 @@ Python, Node.js and FFmpeg are installed by the setup when they are missing (Win
    ```
 
 3. Setup puts a file `.env` into your folder with the names of the keys. Write your keys after the `=` and save.
+   ElevenLabs and Pixabay are enough to start. If you give the ElevenLabs key limits, allow "Text to Speech" and "Speech to Text".
    Keys belong only in this file: never in a chat and never on GitHub.
 
 4. If DaVinci was open during setup, close and open it once.

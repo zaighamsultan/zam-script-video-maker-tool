@@ -22,4 +22,5 @@ command -v python3 >/dev/null || install "Python 3" python@3.12 "python3 python3
   [ -d node_modules/remotion ] || npm ci --no-audit --no-fund
   node render.mjs --browser )
 chmod +x "$here/zam"
-"$here/zam" setup --folder "$folder" || echo "Setup is done except for the lines above that say MISSING or EMPTY. Your keys go into $folder/.env"
+"$here/zam" setup --folder "$folder" || echo "If a line above says MISSING, run setup again. Otherwise only the keys are left: open $folder/.env, write your keys after the = sign (ElevenLabs and Pixabay are enough), save."
+echo "Then open Claude Code in $folder, start a new chat and say what your video is about."

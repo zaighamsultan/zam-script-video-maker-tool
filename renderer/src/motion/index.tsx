@@ -49,7 +49,7 @@ function startOf(o: Overlay, timeline: Timeline) {
 /** پوری ویڈیو کا 3D سفر: مناظر، اور ان کے بیچ کی سب clips؛ ہر منظر پچھلے کی کسی چیز کے اندر سے نکلتا ہے (bridge.tsx) */
 export function MotionLayers({ edit, timeline, src, style }: { edit: Edit; timeline: Timeline; src: (f: string) => string; style: Style }) {
   const { overlays } = edit;
-  const ready = useFontReady(timeline, src, overlays.some((o) => o.type === "motion" && !o.hidden));
+  const ready = useFontReady(timeline, src, true);
   const { solids, runs } = useMemo(() => flight(overlays, timeline, edit, (o) => startOf(o, timeline), style.seed % 97), [overlays, timeline, edit, style.seed]);
   const joint = useJoints(solids.length + runs.length - 1);
   if (!ready) return null;
