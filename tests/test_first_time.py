@@ -47,3 +47,15 @@ def test_a_video_with_only_real_clips_gets_the_same_look(tmp_path, monkeypatch):
     assert not [o for o in editing.load(tmp_path)["overlays"] if o["type"] == "vfx"]  # no light leaks or flashes on the cuts
     drawn = (ROOT / "renderer" / "src" / "ZamVideo.tsx").read_text(encoding="utf-8")
     assert "flying" not in drawn and "MotionLayers" in drawn
+
+
+def test_names_of_things_stay_on_the_clips():
+    from zam import director, script_writer
+    assert director._names_the_thing("Data Center", "engineer walking data center")
+    assert not director._names_the_thing("Geoffrey Hinton", "Geoffrey Hinton portrait")
+    s = script_writer.parse_formatted("[SCENE 1]\nNarration: 1969 mein human history ka naya safar shuru hua.\n\n[SCENE 2]\nNarration: Chand par pehla qadam rakha gaya.\n", "ur")
+    text = "One slab of the human history rises."
+    plan = {"scenes": [{"id": 1, "idea": "A year rises above human history.", "shots": [],
+                        "visuals": [{"kind": "own", "text": text, "i": 0, "items": [{"label": "Human History", "i": 1, "image": ""}]}]}]}
+    director.english_labels(s, plan)
+    assert plan["scenes"][0]["visuals"][0]["text"] == text and plan["scenes"][0]["visuals"][0]["items"][0]["label"] == "Human History"

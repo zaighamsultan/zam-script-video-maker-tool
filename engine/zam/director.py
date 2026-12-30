@@ -340,6 +340,11 @@ def named_in(query: str, tokens: list[str]) -> bool:
     return bool(_words(query) & _words(" ".join(tokens)))
 
 
+def _names_the_thing(label: str, show: str) -> bool:
+    """"Data Center" over a clip searched as "engineer walking data center" is a thing, not a person nobody mentioned."""
+    return {w.lower() for w in label.split()} <= {w for w in show.split() if w.islower()}
+
+
 def unspoken_name(query: str, tokens: list[str]) -> bool:
     """تلاش کے کسی حصے میں ایسا نام ("Geoffrey Hinton OpenAI" میں Geoffrey Hinton) جو آواز نے لیا ہی نہیں۔"""
     if words_en.is_urdu(" ".join(tokens)):
@@ -506,7 +511,7 @@ def _apply(script: Script, plan: dict, todo: set[int], only_missing: bool) -> No
             if show and prev < x["i"] < len(tokens):
                 prev = x["i"]
                 label = words_en.only_english(words_en.name_en(x.get("label", "").strip()[:40]))
-                label = label if len(label.split()) <= 4 and _true_numbers(label, said) and named_in(label, tokens) else ""
+                label = label if len(label.split()) <= 4 and _true_numbers(label, said) and (named_in(label, tokens) or _names_the_thing(label, show)) else ""
                 shots.append({"word": tokens[prev].strip(_MARKS), "show": show[:60], **({"label": label} if label else {})})
         if not (only_missing and scene.motion):
             scene.motion, scene.visuals = (good[0], good[1:3]) if good else (None, [])
@@ -707,7 +712,9 @@ def english_labels(script: Script, plan: dict) -> None:
     if script.language != "ur":
         return
     shows = " ".join([x["show"] for s in plan["scenes"] for x in s["shots"]] + [it.get("image", "") for s in plan["scenes"] for v in s["visuals"] for it in v["items"]])
-    english = set(re.findall(r"[a-z]+", shows.lower())) | _LOAN
+    # the plan's own sentences are English too: a word used there ("human", "world") may stay in a name
+    told = " ".join(f"{s.get('idea', '')} {(s.get('bridge') or {}).get('link', '')}" for s in plan["scenes"])
+    english = set(re.findall(r"[a-z]+", shows.lower())) | set(re.findall(r"\b[a-z]+\b", told)) | _LOAN
     spoken = [w for s in script.scenes for w in tokens_of(s)]
     urdu = {w for x in spoken if x[:1].islower() and (w := _bare(x).lower()).isascii() and w not in english}
 
@@ -721,7 +728,7 @@ def english_labels(script: Script, plan: dict) -> None:
         for x in s["shots"]:
             x["label"] = clean(x.get("label", ""))
         for v in s["visuals"]:
-            v["text"] = v["text"] if v["kind"] == "travel" else clean(v["text"])
+            v["text"] = v["text"] if v["kind"] in ("travel", "own") else clean(v["text"])
             for it in v["items"]:
                 it["label"] = clean(it["label"])
 
