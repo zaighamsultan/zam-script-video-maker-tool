@@ -232,6 +232,24 @@ def to_dict(script: Script, timeline: dict, overlays: list[dict], real: bool, fi
     return out
 
 
+def simple(script: Script, rows: list[dict]) -> str:
+    """The script as a person reads it: scene by scene the voice, what is seen on which words, and the B-roll, each on its own line."""
+    out = [script.title, f"{len(script.scenes)} scenes, about {rows[-1]['end']:.0f} seconds"]
+    for s in script.scenes:
+        mine = [r for r in rows if r["scene"] == s.id]
+        clips = [(k, r.get("clip") or r.get("text", "") if r["real"] else r["broll"], r["real"]) for k, r in enumerate(mine, 1)]
+        clips = [f"{k}. {name}{' (in the video)' if real else ''}" for k, name, real in clips if name and matching.picks.get(name) != ""]
+        words = list(dict.fromkeys(r["text"] for r in mine if r["text"]))
+        sounds = list(dict.fromkeys(name.split(" (")[0] for r in mine for _, name in r["sfx"]))
+        out += ["", "", f"[SCENE {s.id} | {(s.bridge.get('step') or 'scene').upper()}]  {s.bridge.get('stage', '')}".rstrip(), f"Time: {_clock(mine[0]['start'])} - {_clock(mine[-1]['end'])}",
+                "", f"Voice: {s.narration}", "", "Visual:"]
+        out += [f"  {k}. " + (f"\"{r['voice'].strip(' .,')}\"" if r["voice"] else "(pause)") + f" -> {r['see']}" for k, r in enumerate(mine, 1)]
+        out += ["", f"B-roll: {', '.join(clips)}"] if clips else []
+        out += [f"Text on screen: {', '.join(words)}"] if words else []
+        out += [f"Sound: {', '.join(sounds)}"] if sounds else []
+    return "\n".join(out) + "\n"
+
+
 def write(folder: Path, script: Script, timeline: dict | None = None, overlays: list[dict] | None = None, files: dict[str, str] | None = None) -> Path:
     real = timeline is not None
     timeline = timeline or estimate(script)
@@ -240,5 +258,6 @@ def write(folder: Path, script: Script, timeline: dict | None = None, overlays: 
     overlays = layers(script, timeline) if overlays is None else overlays
     out.write_text(json.dumps(to_dict(script, timeline, overlays, real, files), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     rows = shots(script, timeline, overlays)
+    (out.parent / "script.txt").write_text(simple(script, rows), encoding="utf-8")
     prompts.write(folder, script, prompts.clips(script, rows, numbers(rows)), _clock)
     return out

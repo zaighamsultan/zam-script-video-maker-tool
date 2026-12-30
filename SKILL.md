@@ -91,12 +91,18 @@ so give them your deepest thinking, never a quick answer:
 
 ## 3. The approval (never skip it)
 
-At `APPROVAL:` the engine has written the **shooting script**, `video-N/1 Script/shooting-script.json`. Read it, then show **all of it** in the chat:
-your own words around it in the user's language, **the script itself in English**, in the same easy order, like JSON (short `name: value` lines, one thing per line, no wide tables):
+At `APPROVAL:` the engine has written the script, `video-N/1 Script/script.txt`. Read it, then show **all of it** in the chat exactly in its own form,
+in English (the voice stays in the words of the user), with only a few words of yours around it in the user's language:
 
-1. the story in one sentence, the order of life it follows, the one thing we follow, and its **flow chart** as a tree: scene title -> steps -> small moments;
-2. then what the pictures tell, read in one go, and scene by scene: its title (professional, like a chapter of a documentary: the subject and what happens to it, never a riddle like "Birth"), time, voice, what is understood without sound, and every shot with time, frames, voice, what is seen, text, camera, VFX, SFX, its B-roll and folder, and how it goes on to the next scene;
-3. then the ready prompts of every clip: the time in the video, the length to generate, and what happens second by second. Send `1 Script/ai-prompts.txt`, which has them complete for copy and paste.
+```
+[SCENE 1 | HOOK]  professional title of the scene
+Voice: the narration, word for word
+Visual: what is seen on which words
+B-roll: the real clips, with the same numbers as the visuals
+```
+
+This simple form is what the user wants to read. Do not add flow charts, prompts, frame numbers or tables to it. The details lie beside it and are only shown when they ask:
+`shooting-script.json` (story flow chart, every shot with time, frames, camera, VFX, SFX) and `ai-prompts.txt` (ready prompts for AI video tools).
 
 Leave nothing vague: a shot that is not clear to you is not clear to the user, so change the plan first. Say that the times are an estimate until the
 voice is made. Add the length and how many ElevenLabs characters it will use. Remind them once that one honest sentence of their **own opinion** makes the video theirs (YouTube demotes mass-produced videos).
@@ -145,7 +151,7 @@ their folder/
   Sound Effects/           one library for all videos
   video-1/
     final-video.mp4
-    1 Script/              narration, visual script, shooting script (every shot: time, frames, camera, VFX, SFX), ai-prompts.txt
+    1 Script/              script.txt (the clear script), visual script, shooting script (every shot: time, frames, camera, VFX, SFX), ai-prompts.txt
     2 Scenes/              every finished scene
     3 Voice/               one file per scene
     4 Real Clips/Scene 01/ ...   the clips in the video, and "B-roll 1.4 ..." for the user's own edit

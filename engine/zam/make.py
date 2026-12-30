@@ -105,7 +105,7 @@ class Video:
         letters = sum(len(s.narration) for s in script.scenes)
         words = sum(len(s.narration.split()) for s in script.scenes)
         self.log(f"SCRIPT READY: {self.name} \"{script.title}\", {len(script.scenes)} scenes, about {words / (2.3 if lang == 'ur' else 2.5) + 0.35 * len(script.scenes):.0f} s, "
-                 f"{letters} characters of ElevenLabs credit. Visual script: {visual}\nSHOOTING SCRIPT: {shoot}")
+                 f"{letters} characters of ElevenLabs credit. Visual script: {visual}\nSCRIPT TO SHOW: {shoot.with_name('script.txt')}\nEVERY DETAIL (time, frames, camera, VFX, SFX): {shoot}")
 
     def _style(self) -> dict:
         """The classic look for every video, also for one with only real clips; accent, movement and colours differ each time."""

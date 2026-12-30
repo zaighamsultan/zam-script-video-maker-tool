@@ -42,6 +42,16 @@ def test_every_drawn_shot_gets_a_line_of_the_story_and_one_clip(monkeypatch):
     assert shots[-1]["b-roll"] == {"clip": "river in forest", "folder": "4 Real Clips/Scene 02", "use": "on the screen in this shot"}
 
 
+def test_the_clear_script_has_voice_visual_and_broll_on_lines_of_their_own(monkeypatch, tmp_path):
+    s, _ = _script(monkeypatch)
+    monkeypatch.setattr(matching, "picks", {})
+    s.scenes[0].bridge |= {"step": "hook", "stage": "Rain Falls on the Stones"}
+    shooting.write(tmp_path, s)
+    text = (tmp_path / deliver.SCRIPT / "script.txt").read_text(encoding="utf-8")
+    assert "[SCENE 1 | HOOK]  Rain Falls on the Stones" in text and f"Voice: {s.scenes[0].narration}" in text
+    assert "-> The drop goes on, step 1.1." in text and "B-roll: 1. rain on stones" in text and "1. river in forest (in the video)" in text
+
+
 def test_only_the_clip_that_was_looked_at_lands_in_the_folder_of_its_scene(monkeypatch, tmp_path):
     s, _ = _script(monkeypatch)
     film = tmp_path / "rain.mp4"
