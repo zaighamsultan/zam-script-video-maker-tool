@@ -13,8 +13,8 @@ _TENS = "- - twenty thirty forty fifty sixty seventy eighty ninety".split()
 _SCALES = [(10 ** 12, "trillion"), (10 ** 9, "billion"), (10 ** 6, "million"), (1000, "thousand"), (100, "hundred")]
 
 # انگریزی لفظ → وہی آواز اردو حروف میں
-# The small mark (zabar) matters: "ایٹ" is read as "eight" one time and as "eat" the next, "ٹین" as "ten" or "teen". Measured on real
-# voices: with the mark the vowel is right every time.
+# The small mark (zabar) matters: "ایٹ" is read as "eight" one time and as "eat" the next, "ٹین" as "ten" or "teen". The mark
+# makes the right reading much more likely; whether it was really said right is heard afterwards (hearing.py).
 _SOUND = dict(zip(
     _ONES, "زیرو ون ٹو تھری فور فائیو سِکس سیون اَیٹ نائن ٹَین الیون ٹویلو تھرٹین فورٹین ففٹین سِکسٹین سیونٹین اَیٹین نائنٹین".split())) | {
     "twenty": "ٹوئنٹی", "thirty": "تھرٹی", "forty": "فورٹی", "fifty": "ففٹی", "sixty": "سِکسٹی", "seventy": "سیونٹی",

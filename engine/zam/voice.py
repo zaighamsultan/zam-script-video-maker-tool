@@ -56,8 +56,9 @@ def words_from_alignment(chars: list[str], starts: list[float], ends: list[float
 # ---------------------------------------------------------------- ElevenLabs
 
 def elevenlabs_voice(scene: Scene, out_dir: Path, voice_id: str | None = None, language: str = "en",
-                     text: str | None = None) -> SceneAudio:
-    """text = آواز کو دیا جانے والا متن (تلفظ درست کیا ہوا)؛ نہ ہو تو narration۔"""
+                     text: str | None = None, steady: bool = False) -> SceneAudio:
+    """text = آواز کو دیا جانے والا متن (تلفظ درست کیا ہوا)؛ نہ ہو تو narration۔
+    steady: less play in the voice and the language named: single words come out clearer (for a scene whose number was not understood)."""
     text = text or spoken_text(scene)
     api_key = config.require_key("ELEVENLABS_API_KEY")
     voice_id = voice_id or config.ELEVENLABS_VOICE_ID
@@ -65,7 +66,8 @@ def elevenlabs_voice(scene: Scene, out_dir: Path, voice_id: str | None = None, l
         f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}/with-timestamps",
         params={"output_format": "mp3_44100_128"},
         headers={"xi-api-key": api_key},
-        json={"text": text, "model_id": config.elevenlabs_model(language)},
+        json={"text": text, "model_id": config.elevenlabs_model(language),
+              **({"voice_settings": {"stability": 1.0}, "language_code": language} if steady else {})},
         timeout=120,
     )
     if resp.status_code != 200:

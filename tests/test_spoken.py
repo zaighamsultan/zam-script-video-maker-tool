@@ -41,20 +41,26 @@ def _listener(monkeypatch, answers):
     return left
 
 
-def test_a_number_is_said_again_only_when_it_is_missed_twice(monkeypatch):
+def test_an_unclear_number_is_spoken_once_more(monkeypatch):
     voices = [_voice(1, "8", "minute"), _voice(2, "koi", "number", "nahi"), _voice(5, "1956", "mein"), _voice(7, "50%")]
-    left = _listener(monkeypatch, {1: ["Eat.", "", "Eight."], 5: ["unnees so chhappan", "1956"], 7: ["fifty percent", "not asked"]})
+    _listener(monkeypatch, {1: ["Eight minutes", "Eat minute.", *["Eight minutes."] * 3], 5: ["1956 man"] * 3, 7: ["fifty percent"] * 3})
+    monkeypatch.setattr(hearing, "ThreadPoolExecutor", lambda n: __import__("concurrent.futures").futures.ThreadPoolExecutor(1))
     made, said = [], []
     out = hearing.check(voices, lambda i: made.append(i) or _voice(i, "8", "new"), said.append)
-    assert made == [1] and [v.words[1].text if len(v.words) > 1 else "" for v in out] == ["new", "number", "mein", ""]
-    assert left[7] == ["not asked"] and len(said) == 1
+    assert made == [1] and list(out) == [1] and out[1].words[1].text == "new" and len(said) == 1
 
 
-def test_a_number_that_stays_unclear_is_reported(monkeypatch):
-    _listener(monkeypatch, {1: ["eat"] * 4})
+def test_a_new_recording_that_is_no_better_is_not_taken(monkeypatch):
+    _listener(monkeypatch, {1: ["eat"] * 6})
     said = []
-    hearing.check([_voice(1, "8")], lambda i: _voice(i, "8"), said.append)
+    assert hearing.check([_voice(1, "8")], lambda i: _voice(i, "8"), said.append) == {}
     assert len(said) == 2 and "still not clear (scene 1: 8)" in said[1]
+
+
+def test_a_number_is_heard_with_the_word_beside_it():
+    v = _voice(1, "woh", "8", "minute", "2027.", "Phir")
+    assert hearing._with_neighbour(v, 1)[1:] == ("8", v.words[1].start, v.words[2].end)
+    assert hearing._with_neighbour(v, 3)[1:] == ("2027.", v.words[2].start, v.words[3].end)  # not across the end of a sentence
 
 
 @pytest.mark.parametrize("shown, heard, same", [("8", "Eight.", True), ("8", "ate", True), ("8", "Eat.", False), ("8", "", False), ("10", "teen", False), ("8", "Eighteen", False), ("8", "eight minutes", True),
@@ -81,10 +87,11 @@ def test_voices_are_checked_once_and_then_kept(tmp_path, monkeypatch):
     (tmp_path / "readings.json").write_text(json.dumps({"scenes": {
         "1": {"text": "2027 tak", "speak": ["two thousand twenty seven", "تک"], "roman": ["2027", "tak"]},
         "2": {"text": "bas itna", "speak": ["بس", "اتنا"], "roman": ["bas", "itna"]}}, "labels_en": {}}, ensure_ascii=False), encoding="utf-8")
-    sent, checked = [], []
+    sent, checked, way = [], [], []
 
-    def voice(scene, folder, voice_id, language, text):
+    def voice(scene, folder, voice_id, language, text, steady=False):
         sent.append(text)
+        way.append(steady)
         (folder / f"voice_{scene.id:02d}.mp3").write_bytes(b"x")
         return SceneAudio(scene.id, folder / f"voice_{scene.id:02d}.mp3", 2.0, [Word(w, i * 0.3, i * 0.3 + 0.2) for i, w in enumerate(text.split())])
     monkeypatch.setattr(pipeline.voice, "elevenlabs_voice", voice)
@@ -95,6 +102,7 @@ def test_voices_are_checked_once_and_then_kept(tmp_path, monkeypatch):
     assert sent == ["ٹو تھاؤزنڈ ٹوئنٹی سیون تک", "بس اتنا", "ٹو تھاؤزنڈ ٹوئنٹی سیون تک"]  # پرانی reading بھی درست ہوئی؛ سین 1 دوبارہ
     assert [w.text for w in first[0].words] == ["2027", "tak"]
     pipeline.make_voices(s, tmp_path, False, pr)
+    assert way == [False, False, True] and list((tmp_path / "audio").glob("*_steady.mp3"))
     assert len(sent) == 3 and checked == [[1, 2], [1]]  # دوسری بار نہ credits، نہ جانچ
 
 
@@ -119,3 +127,12 @@ def test_the_voice_rules_reach_the_one_who_writes_the_sounds():
     assert "never eat" in rules.text("voice") and "اَیٹ" in spoken._SYSTEM
     guide = (Path(rules.__file__).parents[2] / "references" / "writing.md").read_text(encoding="utf-8")
     assert "Write for the ear" in guide
+
+
+def test_a_new_recording_of_the_same_words_makes_a_new_video(tmp_path):
+    a, b = tmp_path / "a.mp3", tmp_path / "b.mp3"
+    a.write_bytes(b"eat"), b.write_bytes(b"eight")
+    words = [Word("8", 0.0, 0.2)]
+    one = pipeline.heard_too("fp", [SceneAudio(1, a, 1.0, words)])
+    assert one == pipeline.heard_too("fp", [SceneAudio(1, a, 1.0, words)])
+    assert one != pipeline.heard_too("fp", [SceneAudio(1, b, 1.0, words)]) and one != pipeline.heard_too("fp", [SceneAudio(1, a, 1.0, [Word("8", 0.1, 0.2)])])

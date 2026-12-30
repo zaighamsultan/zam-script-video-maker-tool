@@ -71,6 +71,7 @@ def make_voices(script: Script, project: Path, demo: bool, progress: Progress) -
     engine = f"elevenlabs:{voice_id}:{config.elevenlabs_model(script.language)}"
     reading = spoken.ensure(script, project, demo, progress.log)
     roman = script.options.get("caption_script") == "roman"
+    notes: dict[int, tuple[Path, dict]] = {}  # the steadier recordings: they replace the first one only when they are clearer
     fresh: set[int] = set()  # جن کی آواز ابھی بنی: صرف انہی کے عدد سنے جاتے ہیں
 
     def make(scene: Scene, again: bool = False) -> SceneAudio:
@@ -92,24 +93,30 @@ def make_voices(script: Script, project: Path, demo: bool, progress: Progress) -
         else:
             if not again:
                 progress.step(f"🎙️ سین {scene.id}: آواز بن رہی ہے...")
-            audio = voice.elevenlabs_voice(scene, audio_dir, voice_id, script.language, text)
+            audio = voice.elevenlabs_voice(scene, audio_dir, voice_id, script.language, text, **({"steady": True} if again else {}))
             fresh.add(scene.id)
-            kept = cache.with_suffix(audio.path.suffix)
+            kept = cache.with_name(f"{cache.stem}{'_steady' if again else ''}{audio.path.suffix}")
             if audio.path.exists():
                 audio.path.replace(kept)
                 audio.path = kept
-            cache.write_text(json.dumps({
+            note = {
                 "engine": engine, "text": text, "scene_id": audio.scene_id,
                 "path": str(audio.path), "duration": audio.duration,
                 "words": [asdict(w) for w in audio.words],
-            }, ensure_ascii=False, indent=1), encoding="utf-8")
+            }
+            if again:
+                notes[scene.id] = (cache, note)
+            else:
+                cache.write_text(json.dumps(note, ensure_ascii=False, indent=1), encoding="utf-8")
         audio.words = spoken.display_words(audio.words, tokens, speak, shown)
         return audio
 
     voices = [make(s) for s in script.scenes]
     if fresh and script.language == "ur":
         by_id = {s.id: s for s in script.scenes}
-        heard = {v.scene_id: v for v in hearing.check([v for v in voices if v.scene_id in fresh], lambda i: make(by_id[i], again=True), progress.log)}
+        heard = hearing.check([v for v in voices if v.scene_id in fresh], lambda i: make(by_id[i], again=True), progress.log)
+        for i in heard:
+            notes[i][0].write_text(json.dumps(notes[i][1], ensure_ascii=False, indent=1), encoding="utf-8")
         voices = [heard.get(v.scene_id, v) for v in voices]
     return [room_for_event(s, cinematic_pause(s, clean_voice(v, audio_dir), audio_dir), audio_dir, s is script.scenes[-1]) for s, v in zip(script.scenes, voices)]
 
@@ -392,11 +399,21 @@ def bare_scenes(script: Script, project: Path) -> list[int]:
     return [s.id for s in script.scenes if s.motion and s.id not in layers and s.id not in waiting]
 
 
+def heard_too(fp: str, voices: list) -> str:
+    """The same words in a new recording are a new video: other times, another sound."""
+    seen = hashlib.sha1(fp.encode())
+    for v in voices:
+        seen.update(repr([(w.text, w.start, w.end) for w in v.words]).encode())
+        if Path(v.path).exists():
+            seen.update(Path(v.path).read_bytes())
+    return seen.hexdigest()[:16]
+
+
 def prepare_format(script: Script, project: Path, fmt: str, voices: list, demo: bool,
                    music: Path | None, progress: Progress, board: dict | None = None) -> dict:
     """چنے ہوئے بی رول کو ایک جیسے سائز میں ڈھالیں، آواز ملائیں، اور timeline.json لکھیں۔"""
     d = assets_dir(project, fmt)
-    fp = fingerprint(project, script, demo, music)
+    fp = heard_too(fingerprint(project, script, demo, music), voices)
     tl_file = d / "timeline.json"
     if tl_file.exists():
         timeline = json.loads(tl_file.read_text(encoding="utf-8"))
