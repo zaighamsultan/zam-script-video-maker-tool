@@ -1,0 +1,152 @@
+{
+  "about": "The one rule book of ZAM Video Tool. The director, the Script Writer, the topic writer, the copy prompt, the clip check and the final check all read this file. Change a rule here and it changes everywhere.",
+  "groups": {
+    "method": {
+      "title": "HOW TO WORK (before anything is made)",
+      "rules": [
+        "These rules are for every subject and every video. For each scene go through all of them, apply every rule that fits that scene and leave out what does not fit. The pictures in the examples are only examples: take yours from the narration.",
+        "Understand first: read the whole narration once from start to end and know its story, its turn and its ending. Only then plan.",
+        "Then cut it into shots of about 2 to 4 seconds. For every shot decide: which words are heard, what ONE thing the eye sees, how the camera moves, and why the viewer stays.",
+        "Then go word by word: a picture is complete exactly on the word it belongs to, never late. Before that word only a small hint of it may be seen.",
+        "The narration is final: not one word is changed, added or left out."
+      ]
+    },
+    "story": {
+      "title": "ONE STORY FROM THE FIRST PICTURE TO THE LAST (plan this before any single scene)",
+      "rules": [
+        "First plan the whole video as one path. Write the story in one sentence, then give every scene one step on that path: hook, setup, clue, turn, danger, climax, answer, closing. A viewer who sees only the pictures, without sound, must be able to follow the steps in order.",
+        "Choose one real thing from the narration as the thread: a key, a train, a candle, a coin, a river. It is seen near the start, comes back in the middle in a new state (new, used, lost, rusted) and closes the video.",
+        "Then plan inside each scene the same way: its shots are small steps. The first shot says where we are, the middle shots move the event forward, the last shot leaves the question for the next scene.",
+        "Test the plan: take one scene out. If the story still works without it, that scene has the wrong picture. Change it until every scene is needed."
+      ]
+    },
+    "space": {
+      "title": "ONE MOVING 3D WORLD (the 4D style: space plus time)",
+      "rules": [
+        "The whole video is one continuous flight through 3D space. The camera never stands still and never jumps: it flies into a picture, pulls back, turns, and travels on to the next one.",
+        "Never a flat full-screen clip and never a hard cut. Real clips and photos hang in the 3D world as big framed pictures with depth, light and shadow, and the camera moves among them. The tool builds this by itself for every clip.",
+        "Time is visible too: things grow, burn, break, get built, the sun crosses the sky, years pass, a small machine becomes a big one. In every shot something changes from its start to its end.",
+        "Mix three things in every video: crafted 3D scenes, real photos of the real thing, and real video clips. After a crafted scene show real proof, after real proof show the idea in 3D.",
+        "Decide the camera for every scene from its feeling: a slow push in for a secret, a face, a worry; a slow pull back to show how big, how lonely or how much; a slide to follow a movement or go from one thing to another. Neighbouring scenes move differently.",
+        "Above every open 3D place there is a real filmed sky that fits the moment: day, sunset, storm or night. The tool puts it there."
+      ]
+    },
+    "chain": {
+      "title": "EVERY SCENE CALLS THE NEXT ONE (one chain, but never one template)",
+      "rules": [
+        "Time is the fourth dimension: every frame is the link between the frame before it and the frame after it. For each scene decide three things: what is the last thing the eye sees, what in it announces the next scene, and what does the viewer want to know at that moment.",
+        "The two scenes must be alike in one real thing: the same shape, colour, light, object, place or movement. A round lamp and the moon, a road and a river, a train window and a picture frame, a hand giving a key and a hand taking it. The link must have a meaning in THIS script.",
+        "Do not use one way of joining for the whole video. Choose what fits these two scenes: the camera keeps moving the same way and the next scene slides in (follow), it tilts up through the sky and comes down in the new place (rise), it pulls back until the scene is one small picture (back), a shape stays while the world around it changes (match), something passes close to the lens (pass), or a thing opens and the next scene is inside it (light, crack, door, burn). Opening is only one of these ways: use it where a thing in the scene really opens.",
+        "The question stays open until the next picture answers it, and that answer opens the next question. Never answer everything before a scene closes.",
+        "Inside one scene it is the same: while the eye is on one thing, the next one is already moving at the edge of the picture.",
+        "Only the very last picture of the video is allowed to come to rest, on a question for the viewer."
+      ]
+    },
+    "match": {
+      "title": "WHICH LINE GETS WHICH PICTURE (the way the best documentary creators think)",
+      "rules": [
+        "For every line ask: what single physical picture would make a child understand this sentence? Show that picture happening, not a picture of the topic.",
+        "Every human, everyone, all jobs, better than people, 100 times better: people at their own work below (doctor, teacher, farmer, engineer) and the power above, joined to each of them by light: network.",
+        "100 years, a century, in the past, how it changed, evolution, step by step until today: the years really move and real pictures of each age come by, oldest first: evolution. The first great inventions of mankind: history.",
+        "A journey, a road, a path, going, leaving, a train, a car, walking: the eye must travel too. Show the road or the rails really moving, with the name of the place on a sign that comes by: travel.",
+        "A machine that builds a better machine, version after version: generations. The same change in far less time: window. Two things weighed against each other, small against big: compare. Jobs or money falling: collapse. Several possible futures: paths. A closing question: door.",
+        "A real name, place, company, machine or event: footage with the real thing. When no crafted scene fits the sentence exactly, use footage: a wrong scene is worse than none."
+      ]
+    },
+    "real": {
+      "title": "REAL WORLD, LIKE A FILMED DOCUMENTARY",
+      "rules": [
+        "The video must feel recorded and edited by a person, never like something an AI generated.",
+        "Real proof comes first. When the narration names a real person, place, machine, event, object, company, discovery or number, show the real thing: a real clip, or a real freely licensed photo from Wikipedia.",
+        "Choose the picture that proves the sentence: clear, close, well lit, with one subject. It must show authority and certainty: the real laboratory, the real machine, the real building, hands doing the real work.",
+        "Never a strobe, siren or flashing light: more than three flashes in a second hurts the eyes and is dangerous for some viewers. Show danger with calm, strong things: storm waves, a cracked wall, a fire.",
+        "A photo is never shown still. The camera moves on it like an editor would: zoom in, zoom out, slide across, set it on the left with words on the right, then the other way round.",
+        "Never: neon, hologram, glowing circuits, futuristic, cartoon, AI-made faces, stock people pointing at floating graphics.",
+        "Real people are shown only in real photos and real footage. The small crafted figures of the network scene stand for a profession, never for a real person. Show a famous person only when the narration names that person, and never suggest that anyone said or did something they did not."
+      ]
+    },
+    "words": {
+      "title": "SHOW EXACTLY WHAT IS SAID",
+      "rules": [
+        "If the voice says brain, show a real brain: a scan, a model, an anatomy drawing. If it says electricity, show power lines, sparks, a bulb. If it says city, show that city. Never a vague mood picture.",
+        "For the body, science and very old times, an old book drawing is clear and premium: ask for brain anatomy drawing, old map, old ship engraving. The camera then flies over the paper.",
+        "Big or technical ideas are shown through physical things everybody knows: fire, stone, wood, coins, paper, sky, tools, craftsmen, food, animals.",
+        "Someone watching without sound must still understand the idea.",
+        "Every number on screen was said in the narration. Every label names the thing in 1 to 3 words, and only what the picture really shows: never write Headquarters over a phone screen.",
+        "Every real picture carries its own short name, so that the viewer knows what it is and waits for the next name. Leave it out only when the picture needs no words."
+      ]
+    },
+    "eyes": {
+      "title": "KEEP THE EYES ON THE SCREEN",
+      "rules": [
+        "The first word gets the strongest picture of the whole video.",
+        "No picture stays longer than about 4 seconds. If one idea takes longer, change the shot: wide, then close, then another angle or another clip.",
+        "Something new appears every 1 to 3 seconds, but there is only one main thing to look at at a time.",
+        "Change size and direction between shots: close then wide, moving left then right, dark then bright.",
+        "Curiosity: open a question early, answer it late. The viewer must always be waiting for the next picture.",
+        "Small things are never the main picture: what matters fills the screen."
+      ]
+    },
+    "look": {
+      "title": "THE LOOK",
+      "rules": [
+        "Premium classic and natural: real wood, sunlight, stone, brass, paper, open sky with slow clouds, trees, hands at work, old inventions, mystery and history.",
+        "Things that belong together look the same: in a network every node is the same kind of photo card, joined by threads, so it reads as one network growing.",
+        "Movement is natural: clouds drift slowly, dust falls with weight, the camera breathes like a hand is holding it.",
+        "All text on screen is simple English. The spoken captions stay separate, on one line at the bottom, so the bottom of the picture is kept free."
+      ]
+    },
+    "fresh": {
+      "title": "EVERY VIDEO IS NEW",
+      "rules": [
+        "There is no fixed template. The pictures come from THIS script: its subject, its time, its places, its feeling.",
+        "Do not repeat the order of pictures of an earlier video. If the subject is history, use its real places and objects; if nature, real animals and weather; if money, real markets and coins.",
+        "Use many different kinds of pictures in one video, never the same kind twice in a row."
+      ]
+    },
+    "sound": {
+      "title": "SOUND",
+      "rules": [
+        "Numbers, years, percents and signs of mathematics are always said in English, in every language: two thousand twenty seven, fifty percent. Write them in digits; the tool makes the voice say them.",
+        "An English word in the narration is said with its English sound, never swapped for its Urdu meaning: century, scientist and lawyer stay century, scientist and lawyer.",
+        "Sounds are natural and only where something happens: a page, wood, a water drop, wind, a deep drum on the big moment. Never electronic beeps.",
+        "An animal or weather sound is a real recording, only when the narration mentions it."
+      ]
+    },
+    "truth": {
+      "title": "TRUE AND LEGAL",
+      "rules": [
+        "Educational and true comes before drama. Never invent a fact, a source, a quote or a headline. A quote is only words that were really said, with the name of who said them.",
+        "Only free, licensed footage with its author in the credits. Never footage from YouTube or another person's video."
+      ]
+    }
+  },
+  "visuals": {
+    "sun": "a year or one short word made of burning rock comes OUT OF THE SUN, falls on a stone slab, breaks it and lands in rising dust. THE opening when the narration starts with a year or a big number, and only then. Any other video opens on its own real thing, close and strong, with footage. 1 item",
+    "footage": "1 to 5 real clips or real photos in the 3D world; the camera flies from one to the next, into each picture and out again, with its name beside it. THE way to show real people, places, machines, events, companies, animals and things. Use it most often. For a real person, place, machine or event write its exact name in Title Case and a real photo is taken from Wikipedia",
+    "compare": "exactly 2 items: two real pictures side by side, the first on the left, then the second comes in from the right and grows bigger",
+    "history": "a stone road through inventions, only when the sentence speaks about history, centuries or inventions. Only these can stand on it: Fire, Wheel, Printing Press, Steam Engine, Electricity, Internet; the LAST item is the big year or word it leads to, which then cracks open. For any other history use footage with the real pictures",
+    "evolution": "3 to 6 ages of one thing, oldest first, on a road of years: the camera flies along it, days and nights race past, the dirt road becomes a highway, huts become towers, and a real picture of each age (the oldest brown, the newest in colour) stands up on its word. text = the span exactly as said, such as 100 Years (it counts down to Today) or 1920 - 2020. Example for travel: Horse Carriage, Steam Train, First Cars, Air Travel. THE picture for a line about change over many years",
+    "gallery": "3 to 5 kinds of people or things at work as REAL clips on photo cards on a wooden desk, then about 100 more matching cards join them in one network. Use it when the voice describes people doing real work one after the other (someone is baking, someone is repairing). The LAST item is not a person: it is the closing word or number (Everyone, 100x)",
+    "network": "3 to 5 kinds of people, each at a desk doing their own work with their own tools (Doctor, Teacher, Farmer, Engineer, Chef, Lawyer, Programmer, Scientist, Artist, Tailor, Mechanic, Musician). Light comes down from the AI above to each one on their word, then the camera rises and dozens more are joined at once. text = the one power all are joined to, taken from this narration (AI, Sun, Queen, Water; AI only when the narration is about AI or machines). The LAST item is not a person: it is the closing word or number (Everyone, 100x). THE picture for a line about AI and every human. With things instead of people (Hospital, Bank, School) it shows named brass coins joined to one turning sphere",
+    "generations": "2 to 4 versions in a wooden workshop, each building the next, better one (a machine or software that improves itself; the steps of a craft are footage)",
+    "window": "1 or 2 spans of time such as 1000 Years, then 10 Years: a still room while years rush by outside the window",
+    "collapse": "exactly 2 items: something people lose, then money: computers fall, papers fly, towers of coins topple",
+    "compress": "exactly 2 plain numbers from the same claim, a big one shrinking to a small one; both labels are numbers the voice says",
+    "paths": "3 to 5 possible futures",
+    "door": "one closing question in 2 to 5 words, taken from the last line of this narration",
+    "monument": "a word built of stone blocks under a real open sky",
+    "travel": "a journey that really moves, under a real open sky: a steam train running on its rails, a car on a road, or a person walking down a path. text = train, car or walk, with the word night when it happens at night (train night). 1 to 4 signs come by on their words: real place names or short words the narration says (Amritsar, Lahore). THE picture for safar, journey, road, path, leaving, travelling"
+  },
+  "checks": [
+    "Would a tired viewer on a phone understand this shot in one second?",
+    "Does the picture prove the words heard at this moment?",
+    "Does it look filmed, not generated?",
+    "Is the picture moving in depth, with something changing from its start to its end?",
+    "Does the next picture come out of this one, and does the viewer want to see it?",
+    "Is there a new shot at least every 4 seconds?",
+    "Is it different from the shot before it?",
+    "Seen without sound, do the scenes tell one story, step by step?",
+    "Are the joins different from each other, each with a reason in the story?"
+  ]
+}

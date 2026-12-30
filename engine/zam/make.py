@@ -1,0 +1,173 @@
+"""One video as an algorithm: small steps in a fixed order, each kept on the disk, so every run goes on where the last one stopped.
+
+  plan     script -> scenes -> what the eye sees on which word (Claude answers)            -> stops for the user's approval
+  make     search and choose the pictures (Claude looks) -> voice (ElevenLabs) -> clips ->
+           look at every shot (Claude looks) -> 3D layers, cards, sounds -> draw -> mix -> folder and DaVinci -> last look
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import random
+import re
+import shutil
+from pathlib import Path
+from typing import Callable
+
+from . import auto, config, davinci, deliver, director, draw, editing, eyes, grading, history, llm, matching, nature, pipeline, script_writer, sound, variation, words_en
+from .models import YOUR_TAKE_MARKER, Asset, Script
+
+LOOKS = 2  # how often weak shots are replaced after a look at them
+KEEP = 3   # unfinished work of this many videos stays on the disk (it can be made again from the script)
+CLASSIC = ["#E8B04A", "#E0713C", "#4FB39A", "#D9534F", "#6FA8DC"]
+
+
+class Stop(Exception):
+    """The run ends here on purpose; the text is what Claude has to do next."""
+
+
+def _shelf() -> Path:
+    """Work of this user folder."""
+    return config.WORK_DIR / hashlib.sha1(str(config.FOLDER).lower().encode()).hexdigest()[:8]
+
+
+def videos() -> list[str]:
+    """Newest work first."""
+    found = [p for p in _shelf().glob("video-*") if (p / "state.json").exists()]
+    return [p.name for p in sorted(found, key=lambda p: (p / "state.json").stat().st_mtime, reverse=True)]
+
+
+def next_name() -> str:
+    used = [int(m.group(1)) for p in [*config.FOLDER.glob("video-*"), *_shelf().glob("video-*")] if (m := re.fullmatch(r"video-(\d+)", p.name))]
+    return f"video-{max(used, default=0) + 1}"
+
+
+class Video:
+    def __init__(self, name: str, log: Callable[[str], None] = print):
+        self.name, self.log = name, log
+        self.work, self.folder = _shelf() / name, config.FOLDER / name
+        file = self.work / "state.json"
+        self.state = json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
+        llm.ask_dir = self.work / "questions"
+
+    def save(self, **more) -> None:
+        self.state |= more
+        (self.work / "state.json").write_text(json.dumps(self.state, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    @property
+    def script(self) -> Script:
+        return Script.load(self.work / "script.json")
+
+    # ------------------------------------------------------------ 1) the plan
+
+    def new(self, text: str, fmt: str = "long", music: str = "", voice: str = "") -> None:
+        """A new script for this video (also a changed one: what stays the same is not made again)."""
+        self.work.mkdir(parents=True, exist_ok=True)
+        (self.work / "input.txt").write_text(text, encoding="utf-8")
+        for f in ("choose.json", "edit.json", "script.json"):
+            (self.work / f).unlink(missing_ok=True)
+        self.save(step="plan", format=fmt or self.state.get("format", "long"), music=music or self.state.get("music", ""),
+                  voice=voice or self.state.get("voice", ""), look=0, tried=[], layers="")
+
+    def plan(self) -> None:
+        text = (self.work / "input.txt").read_text(encoding="utf-8")
+        lang = "ur" if words_en.is_urdu(text) else "en"
+        script = script_writer.parse_formatted(text, lang) or director.plain_script(text, lang)
+        if any(YOUR_TAKE_MARKER in s.narration for s in script.scenes):
+            raise llm.LLMError("the script still has the [[YOUR TAKE]] mark: ask the user for one honest sentence of their own opinion")
+        director.direct(script, log=self.log)
+        classic = any(s.motion for s in script.scenes)
+        style = self.state.get("style") or self._style(classic)
+        self.save(style=style)
+        script.options |= {"pace": "fast", "caption_script": "roman" if lang == "ur" else None, "formats": [self.state["format"]],
+                           "voice_id": self.state["voice"] or None, "variation": style["variation"], "grade": style["grade"]}
+        script.save(self.work / "script.json")
+        visual = deliver.write_script(self.folder, script, director.to_text(script))
+        self.save(step="approve")
+        letters = sum(len(s.narration) for s in script.scenes)
+        words = sum(len(s.narration.split()) for s in script.scenes)
+        self.log(f"SCRIPT READY: {self.name} \"{script.title}\", {len(script.scenes)} scenes, about {words / (2.3 if lang == 'ur' else 2.5) + 0.35 * len(script.scenes):.0f} s, "
+                 f"{letters} characters of ElevenLabs credit. Visual script: {visual}")
+
+    def _style(self, classic: bool) -> dict:
+        v = variation.pick_variation(history.recent("template"), "heritage" if classic else None)
+        grade = grading.pick_grade()
+        if classic:
+            v |= {"captionPosition": "lower", "transition": "fade", "accent": random.choice(CLASSIC)}
+            grade["look"] = history.fresh(variation.CLASSIC_GRADES, "look")
+        v["edit"] = history.fresh(variation.EDITS, "edit")
+        return {"variation": v, "grade": grade}
+
+    # ------------------------------------------------------------ 2) the video
+
+    def make(self) -> None:
+        fmt, script = self.state["format"], self.script
+        while True:
+            matching.choose(script, self.work, config.SIZES[fmt], self.log)
+            timeline = pipeline.prepare_project(self.work, [fmt], False, progress=pipeline.Progress(self.log))[fmt]
+            script = self.script
+            if self.state["look"] >= LOOKS:
+                break
+            tried = set(self.state["tried"])
+            changed = eyes.improve(self.work, script, fmt, timeline, self.log, tried)
+            script.save(self.work / "script.json")
+            self.save(look=self.state["look"] + 1 if changed else LOOKS, tried=sorted(tried))
+        d = pipeline.assets_dir(self.work, fmt)
+        if self.state["layers"] != timeline["fingerprint"]:
+            auto.add_layers(self.work, script, timeline, script.options.get("tone", ""), pipeline.Progress(self.log))
+            self.save(layers=timeline["fingerprint"])
+        edits = editing.load(self.work)
+        drawn = draw.pieces(d, timeline, script.options["variation"], edits, self.work / "drawn", self.log)
+        self.log("🔊 sound ...")
+        music = Path(self.state["music"]) if self.state["music"] else None
+        sounds = sound.build(d, timeline, edits, music, self.work / "sound")
+        final = draw.join(drawn, self.work / "sound" / "mix.wav", timeline["fps"], self.work / "final.mp4", self.log)
+
+        assets = pipeline.voice_assets(False) + [Asset(**a) for a in json.loads((d / "assets.json").read_text(encoding="utf-8"))]
+        assets += nature.ledger({(o.get("src") or "").removeprefix("sfx:") for o in edits["overlays"]})
+        if music:
+            assets.append(Asset(0, "audio", "User", f"Music: {music.name}", "user-provided", "", "The user must own the rights", ""))
+        visual = director.to_text(script, [s["durationInFrames"] / timeline["fps"] for s in timeline["scenes"]])
+        plan = deliver.hand_over(self.folder, script, timeline, drawn, sounds, assets, final, visual)
+        davinci.write(self.folder, plan, sound.library())
+        if not self.state.get("counted"):
+            history.add({"template": script.options["variation"]["template"], "edit": script.options["variation"]["edit"], "look": script.options["grade"]["look"],
+                         "vfx": next((o.get("label") for o in edits["overlays"] if o.get("group") == "tpl"), None),
+                         "kinds": " > ".join(m["kind"] for s in script.scenes for m in s.motions())})
+        self.save(step="check", counted=True)
+        self.log(f"VIDEO READY: {self.folder / 'final-video.mp4'}")
+
+    def check(self) -> None:
+        """The last look: measured, then seen second by second."""
+        fmt, script = self.state["format"], self.script
+        timeline = json.loads((pipeline.assets_dir(self.work, fmt) / "timeline.json").read_text(encoding="utf-8"))
+        eyes.review(self.work / "final.mp4", self.work, script, fmt, timeline, self.log)
+        self.save(step="done")
+
+    # ------------------------------------------------------------ run
+
+    def go(self, approved: bool = False) -> None:
+        if self.state.get("step") == "plan":
+            self.plan()
+        if self.state["step"] == "approve":
+            if not approved:
+                raise Stop(f"APPROVAL: show the user the narration and what is seen in every scene. Only after a clear yes run: go {self.name} --approved. "
+                           f"For changes: write the new text to a file and run: new <file> --video {self.name}")
+            script = self.script
+            script.approved = True
+            script.save(self.work / "script.json")
+            self.save(step="make")
+        if self.state["step"] == "make":
+            self.make()
+        if self.state["step"] == "check":
+            self.check()
+
+
+def tidy() -> list[str]:
+    """Work files of old videos go; the finished videos in the user's folder are never touched."""
+    gone = videos()[KEEP:]
+    for name in gone:
+        shutil.rmtree(_shelf() / name, ignore_errors=True)
+    return gone
+
+

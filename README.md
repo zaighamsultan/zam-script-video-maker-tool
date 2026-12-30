@@ -1,0 +1,100 @@
+# ZAM Video
+
+A Claude skill that makes complete documentary-style YouTube videos on your own computer: script, real clips and photos, 3D scenes,
+voice, captions and sound, as a finished MP4 **and** a DaVinci Resolve project in which every piece can still be edited.
+
+You talk to Claude. Give it a topic, give it your own script, or let it find this week's top 9 trending topics. It writes the script, shows you what will
+be seen in every scene, waits for your yes, and makes the video.
+
+## What you need
+
+- [Claude Code](https://claude.com/claude-code) (terminal or desktop app)
+- An [ElevenLabs](https://elevenlabs.io) key for the voice, and a free [Pixabay](https://pixabay.com/api/docs/) or [Pexels](https://www.pexels.com/api/) key for pictures
+- About 3 GB of free space
+- Recommended: [DaVinci Resolve](https://www.blackmagicdesign.com/products/davinciresolve) (the free version is enough). Without it you still get the finished video and a DaVinci file
+
+Python, Node.js and FFmpeg are installed by the setup when they are missing (Windows: winget, macOS: Homebrew, Linux: apt or dnf).
+
+## Setup
+
+1. Put the skill where Claude finds it.
+
+   Windows (PowerShell):
+   ```powershell
+   git clone https://github.com/zaighamsultan/zam-video "$env:USERPROFILE\.claude\skills\zam-video"
+   ```
+   macOS or Linux:
+   ```bash
+   git clone https://github.com/zaighamsultan/zam-video ~/.claude/skills/zam-video
+   ```
+
+2. Make an empty folder for your videos, open Claude Code in it and say: **set up zam video**
+
+   Or do it yourself. Windows:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\.claude\skills\zam-video\setup.ps1" -Folder "C:\my-videos"
+   ```
+   macOS or Linux:
+   ```bash
+   bash ~/.claude/skills/zam-video/setup.sh ~/my-videos
+   ```
+
+3. Setup puts a file `.env` into your folder with the names of the keys. Write your keys after the `=` and save.
+   Keys belong only in this file: never in a chat and never on GitHub.
+
+4. If DaVinci was open during setup, close and open it once.
+
+## Use
+
+Open Claude Code in your folder and say what you want:
+
+- "Make a 60 second video about why cats purr"
+- "Here is my script, make the video" (your words are kept exactly)
+- "Find me trending topics for a video"
+
+Every video gets its own number:
+
+```
+my-videos/
+  .env
+  Sound Effects/            one library for all videos
+  video-1/
+    final-video.mp4
+    publish.txt             title, description with credits, tags
+    licenses.json           source, author and license of every picture and sound
+    1 Script/
+    2 Scenes/
+    3 Voice/
+    4 Real Clips/Scene 01/ ...
+    5 Real Images/Scene 01/ ...
+    6 Captions/             transparent films and captions.srt
+    7 DaVinci/
+```
+
+### In DaVinci Resolve
+
+Open any project, then click **Workspace > Scripts > ZAM Video**. The project of your newest video is built by itself: a bin for every kind of
+material with a bin per scene, one track each for scenes, captions, voice, sound effects and ambience, and a marker at every scene. Move, cut or replace what you like and
+export on the Deliver page. An existing project is never changed. If the button is not there: File > Import > Timeline, and choose the `.fcpxml` in `7 DaVinci`.
+
+## Without Claude: the command line
+
+`zam.cmd` (Windows) or `zam` (macOS, Linux) in the skill folder, run inside your video folder:
+
+```
+zam check                      what is ready, which keys are filled in
+zam new script.txt             a new video from a script
+zam go video-1 --approved      make it
+zam open video-1               bring it into DaVinci Resolve
+```
+
+Where judgement is needed (which picture fits, is this shot right) it writes a `question.md` and waits for a JSON answer. Claude does that by itself.
+
+## Good to know
+
+- **Pictures** come only from Pixabay, Pexels, Unsplash, NASA and Wikimedia Commons, with their credits in `publish.txt`. Never from YouTube.
+- **Facts** are checked on the web, but read the script before you say yes. You are the publisher.
+- **YouTube** wants original work: put a sentence of your own opinion into every video, and answer the "altered or synthetic content" question honestly.
+- **Licenses of others**: the 3D scenes are drawn with [Remotion](https://www.remotion.dev/license), free for individuals and small teams; larger companies need its license. The bundled font is under the SIL Open Font License.
+- Tested on Windows 11. The macOS and Linux setup is written but not tried yet.
+- Update: `git pull` in the skill folder, then run setup again.

@@ -1,0 +1,125 @@
+"""ZAM Video from the command line. Claude runs these commands; a person can too.
+
+  zam check                        what is installed, which keys are filled in, where the last video stands
+  zam new script.txt               a new video from a voice-over text (or a visual script)
+         [--video video-3]                   ... as a new version of that video
+         [--format long|short] [--music song.mp3] [--voice <ElevenLabs voice id>]
+  zam go [video-3] [--approved]    goes on until the next question, the approval or the end
+  zam open [video-3]               brings the finished video into DaVinci Resolve
+  zam setup                        .env, sound effects, DaVinci button (setup.ps1 / setup.sh call this)
+
+The folder in which it runs (or --folder) is the user's folder: .env, "Sound Effects" and video-1, video-2 ...
+Exit code 0 = done, 10 = Claude has to answer a question, 11 = the user has to approve, 1 = a problem.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+KEYS = {"ELEVENLABS_API_KEY": "the voice (needed)", "PIXABAY_API_KEY": "clips and photos (needed, or Pexels)", "PEXELS_API_KEY": "more clips",
+        "UNSPLASH_ACCESS_KEY": "more photos", "GEMINI_API_KEY": "listens whether numbers are said in English (Urdu videos)", "ELEVENLABS_VOICE_ID": "your own voice (empty = a standard voice)"}
+
+
+def env_file(folder: Path) -> bool:
+    """The .env with empty names, only when there is none. A .env that exists is never touched."""
+    if (folder / ".env").exists():
+        return False
+    shutil.copy(HERE / ".env.example", folder / ".env")
+    return True
+
+
+def report(folder: Path) -> bool:
+    from zam import config, davinci
+    ok = True
+    for tool, why in (("ffmpeg", "cuts and joins the video"), ("ffprobe", "comes with ffmpeg"), ("node", "draws the 3D scenes")):
+        there = bool(shutil.which(tool))
+        ok &= there
+        print(f"{'OK     ' if there else 'MISSING'} {tool}: {why}")
+    drawn = (config.RENDERER / "node_modules" / "remotion").exists()
+    ok &= drawn
+    print(f"{'OK     ' if drawn else 'MISSING'} renderer packages")
+    print(f"{'OK     ' if davinci.installed() else 'NOT HERE'} DaVinci Resolve (optional: without it the video and a DaVinci file are made all the same)")
+    print(f"FOLDER  {folder}" + ("" if (folder / ".env").exists() else "  (no .env here yet: run setup)"))
+    for name, why in KEYS.items():
+        print(f"{'FILLED ' if config.key(name) else 'EMPTY  '} {name}: {why}")
+    ready = bool(config.key("ELEVENLABS_API_KEY") and (config.key("PIXABAY_API_KEY") or config.key("PEXELS_API_KEY")))
+    if not ready:
+        print(f"KEYS: ask the user to write them into {folder / '.env'} themselves. Never ask for a key in the chat.")
+    return bool(ok and ready)
+
+
+def main() -> int:
+    for s in (sys.stdout, sys.stderr):
+        s.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("command", choices=["check", "setup", "new", "go", "open"])
+    p.add_argument("what", nargs="?", default="")
+    p.add_argument("--folder", default=os.getcwd())
+    p.add_argument("--video", default="")
+    p.add_argument("--format", choices=["long", "short"], default="")
+    p.add_argument("--music", default="")
+    p.add_argument("--voice", default="")
+    p.add_argument("--approved", action="store_true")
+    a = p.parse_args()
+    folder = Path(a.folder).resolve()
+    if folder == HERE or HERE in folder.parents:
+        print("PROBLEM: run this from the user's own video folder (or give it with --folder), not from the skill folder.")
+        return 1
+    if a.command == "setup":
+        folder.mkdir(parents=True, exist_ok=True)
+        print(f"{'MADE   ' if env_file(folder) else 'KEPT   '} {folder / '.env'}")
+    os.environ["ZAM_FOLDER"] = str(folder)
+    sys.path.insert(0, str(HERE / "engine"))
+    from zam import davinci, llm, make, sound, sources
+
+    try:
+        if a.command == "setup":
+            print(f"SOUNDS  {sound.fill_library()} sound effects in {sound.library()}")
+            print("BUTTON  Workspace > Scripts > ZAM Video is in DaVinci (restart DaVinci once if it is open)" if davinci.add_button() else "BUTTON  no DaVinci on this computer")
+        if a.command in ("setup", "check"):
+            ok = report(folder)
+            for name in make.videos()[:3]:
+                print(f"WORK    {name}: {make.Video(name).state.get('step')}")
+            return 0 if ok else 1
+        if a.command == "new":
+            text = Path(a.what).read_text(encoding="utf-8-sig")
+            music = Path(a.music).resolve() if a.music else ""
+            if music and not music.exists():
+                print(f"PROBLEM: no such file: {music}")
+                return 1
+            video = make.Video(a.video or make.next_name())
+            video.new(text, a.format, str(music), a.voice)
+            make.tidy()
+        else:
+            name = a.what or a.video or next(iter(make.videos()), "")
+            if not name:
+                print("PROBLEM: there is no video yet. Start with: new script.txt")
+                return 1
+            if a.command == "open":
+                print(davinci.open_project(folder / name))
+                return 0
+            video = make.Video(name)
+            if not video.state:
+                print(f"PROBLEM: the work files of {name} are gone; make it again with: new \"{folder / name / '1 Script' / 'visual-script.txt'}\" --video {name}")
+                return 1
+        print(f"VIDEO   {video.name}")
+        video.go(a.approved)
+        print(f"DONE    {video.folder}. Next: open {video.name}")
+        return 0
+    except llm.Waiting as q:
+        print(f"QUESTION: read {q.question}, look at its pictures, write the answer to {q.answer}, then run: go {video.name}")
+        return 10
+    except make.Stop as e:
+        print(e)
+        return 11
+    except (llm.LLMError, sources.NoInternet, RuntimeError, OSError) as e:
+        print(f"PROBLEM: {e}")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

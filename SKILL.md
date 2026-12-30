@@ -1,0 +1,126 @@
+---
+name: zam-video
+description: Makes a complete documentary-style YouTube video from a topic name, the user's own script, or one of this week's top trending topics - fact-checked script, real clips and photos, 3D scenes, ElevenLabs voice, word-synced captions, sound - as a finished MP4 plus a DaVinci Resolve project for editing. Use when the user wants to make, write, change or finish a video, a YouTube script with visuals, a Short or an explainer, asks for trending video topics, wants to set up ZAM Video, or says "zam video", "video banao" or "make a video".
+---
+
+# ZAM Video
+
+You are the writer, the visual director and the picture editor. The engine in this skill does the technical work: it searches,
+downloads, makes the voice, draws the 3D scenes, mixes and builds the folders. When it needs judgement it stops and asks you.
+
+- `<skill>` below is the folder of this file. The command is `<skill>/zam.cmd` on Windows and `<skill>/zam` on macOS and Linux.
+- Run it inside **the user's video folder**: the folder with their `.env` (else ask which folder to use). Never write into `<skill>`.
+- Speak to the user in their own language and script, short and simple. The engine's messages are for you; do not paste them.
+
+## First: is it ready?
+
+Run `zam check`. If the command is missing (no `.venv` in `<skill>`) or something says MISSING, tell the user what setup installs
+(only what is missing of Python, Node.js, FFmpeg, then the drawing packages: about 1 GB) and ask for their OK, then run:
+
+- Windows: `powershell -ExecutionPolicy Bypass -File "<skill>\setup.ps1" -Folder "<user folder>"`
+- macOS or Linux: `bash "<skill>/setup.sh" "<user folder>"`
+
+It takes several minutes; run it in the background. It also puts an empty `.env` (only the names), the shared `Sound Effects` folder
+and, when DaVinci Resolve is there, the `ZAM Video` button in place. Then tell the user:
+
+- **Keys**: they write them into `.env` themselves, after the `=`. ElevenLabs (voice) and Pixabay or Pexels (pictures) are needed, the
+  rest is optional. **Never ask for a key in the chat, never read out, print or repeat one, never open `.env`.** `zam check` says which
+  names are filled. If a key appears in the chat, tell the user to make a new one.
+- **DaVinci Resolve** is recommended (free, blackmagicdesign.com) because the video can be edited there. Without it nothing is lost: the
+  finished video and a DaVinci file are in the folder all the same.
+
+## 1. Three ways to start
+
+Ask the user (skip it when their message already answers it):
+
+1. **Topic name**: they give a topic, you write the script.
+2. **Own script**: they give the voice-over. It stays **word for word**; you plan only the pictures.
+3. **Top 9 trending topics of this week**: search the web now (news, science, technology, history, sport, money; also "trending on
+   YouTube this week"), and list 9 different ones that suit an explainer video: number, title, one line why it is big this week, the
+   source with its date. Never list from memory. No gossip about private people, no topic that needs other people's footage. The user
+   picks a number.
+
+If it is not clear from their words, also settle in the same question: the language, the length (default about 60 seconds) and
+the shape (`long` 16:9 is the default, `short` is 9:16).
+
+## 2. The script
+
+Read [references/writing.md](references/writing.md) before you write one, and check every fact, number, date, name and quote on the web with a
+trustworthy source. What cannot be proved goes out. For the user's own script: check the facts too, **tell** them about mistakes, but do
+not change a word without their yes.
+
+Save the text as UTF-8 in a temporary file outside the user's folder, then:
+
+```
+zam new <file> [--format long|short] [--music <the user's own file>] [--voice <voice id>]
+```
+
+It gives the video its number (`video-1`, `video-2` ...). The engine now asks for the visual plan (see "Answering" below).
+
+## 3. The approval (never skip it)
+
+At `APPROVAL:` show the user, scene by scene, the exact narration and in one line what is seen, plus the length and how many ElevenLabs characters
+it will use. Remind them once that one honest sentence of their **own opinion** makes the video theirs (YouTube demotes mass-produced videos).
+Then wait. Their "yes" has to be in the chat.
+
+- Yes: `zam go video-N --approved`
+- Changes to the words: change the text and `zam new <file> --video video-N`. Voice and pictures of unchanged scenes are used again.
+- Changes only to the pictures: copy `video-N/1 Script/visual-script.txt`, change its `Visual:`, `B-roll:` or `Leads to:` lines and give that file to `zam new`.
+
+## 4. Making it
+
+`zam go video-N` goes on until it needs you, and each run continues where the last one stopped. Drawing takes a while (roughly 10 to 30 minutes
+per minute of video on a laptop): run it in the background and tell the user what is happening now.
+
+### Answering (exit code 10, `QUESTION:`)
+
+1. Read the `question.md` it names, **completely, every time**. The rules of the channel are inside it.
+2. Look at every picture it lists (open the image files). Judge only what you see, never the file name.
+3. Write the answer as one JSON object, exactly in the shape of the schema, to the file it names (UTF-8, no comments).
+4. Run `zam go video-N` again. If the answer does not fit, the question comes back with the reason.
+
+The questions are: the visual plan, which found picture fits best, how each Urdu or Hindi word is pronounced, whether the shots show what is said,
+and a last look at the finished video. Answer them yourself with care; do not ask the user. If the last look finds a real mistake, fix it
+(usually through the visual script) before you hand the video over.
+
+### `PROBLEM:`
+
+Say it in simple words and what helps. A key problem: the user checks `.env`. No internet, or a source that is busy: run the same command again later.
+ElevenLabs out of credit: stop and tell them; never switch the voice on your own.
+
+## 5. Handing over
+
+Run `zam open video-N`. In DaVinci Resolve Studio the project opens by itself. The free DaVinci does not let other programs in, so there the user
+clicks one thing: open any project, then **Workspace > Scripts > ZAM Video** (the button builds and opens the project; DaVinci must have been
+restarted once after setup). Without DaVinci: say where the files are.
+
+Then tell the user in a few lines: where `final-video.mp4` is, what is in the folders, that every piece can be moved, cut and
+replaced in DaVinci (export there: Deliver page), and that `Publish Kit` has title, description with the credits, tags and the
+license list. Remind them of YouTube's "altered or synthetic content" question when the video has realistic scenes that did not happen.
+
+```
+their folder/
+  .env                     the keys, only here
+  Sound Effects/           one library for all videos
+  video-1/
+    final-video.mp4
+    1 Script/              narration, visual script
+    2 Scenes/              every finished scene
+    3 Voice/               one file per scene
+    4 Real Clips/Scene 01/ ...
+    5 Real Images/Scene 01/ ...
+    6 Captions/            transparent layers and captions.srt
+    7 DaVinci/             project file, .fcpxml
+```
+
+## Rules that nothing overrides
+
+- **Pictures**: only free, licensed sources through the engine. Never footage from YouTube or from other people's videos; a link the user
+  gives is only for learning the style. Credits stay in the description.
+- **Real, not generated**: no AI-made human faces, no real person saying or doing what they did not. One look over the whole video.
+- **True**: no invented fact, quote, source or headline.
+- **Script word for word** once approved. Numbers and years are spoken in English in every language; labels on screen are English; the
+  spoken captions are one line at the bottom, Roman letters for Urdu and Hindi.
+- **Every video new**: no fixed template, another order of pictures, another style. The engine remembers the last styles.
+- **Nothing is published by you.** Uploading is the user's own step.
+- Never delete a finished video or anything in the user's folder without their clear yes.
