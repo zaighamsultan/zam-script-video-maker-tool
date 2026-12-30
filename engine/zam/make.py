@@ -184,6 +184,9 @@ class Video:
             script.approved = True
             script.save(self.work / "script.json")
             self.save(step="make")
+        done = self.folder / "final-video.mp4"
+        if self.state["step"] not in ("plan", "clips", "approve") and done.exists() and any(f.stat().st_mtime > done.stat().st_mtime for f in (self.work / "own").glob("s*_*.tsx")):
+            self.save(step="make")  # a scene was corrected after the video was ready: draw what changed again
         if self.state["step"] == "make":
             self.make()
         if self.state["step"] == "check":

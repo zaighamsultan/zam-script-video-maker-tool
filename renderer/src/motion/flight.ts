@@ -4,6 +4,7 @@ import type { Edit, MotionKind, MotionPicture, Opening, Overlay, Timeline } from
 import { plan, type Move, type Shot } from "./footage";
 
 const SHORT = 0.9;  // اس سے کم خالی وقت: پچھلا منظر ہی چلتا رہے
+const NAMED = 0.6;  // a clip that the script names is never left out for that: it shows through the opening before anyway
 const GLIMPSE = 0.8; // اس سے چھوٹا shot ساتھ والے میں مل جائے
 const LEG = 8;      // ایک سفر میں زیادہ سے زیادہ اتنے shots
 
@@ -63,17 +64,18 @@ export function flight(overlays: Overlay[], timeline: Timeline, edit: Edit, star
   const solids = timed.filter((s) => !isFootage(s.o));
   const soft = timed.filter((s) => isFootage(s.o));
 
+  const base = baseClips(timeline, edit);
+  const named = (a: number, b: number) => base.some((s) => s.label && s.from >= a - 0.1 && s.from < b - 0.3);
   const gaps: [number, number][] = [];
   let at = 0;
   solids.forEach((s, i) => {
-    if (s.from - at >= (i ? SHORT : 0.15)) gaps.push([at, s.from]);
+    if (s.from - at >= (i ? (named(at, s.from) ? NAMED : SHORT) : 0.15)) gaps.push([at, s.from]);
     else if (i) solids[i - 1].to = Math.max(solids[i - 1].to, s.from);
     at = Math.max(at, s.to);
   });
   if (total - at >= (solids.length ? SHORT : 0)) gaps.push([at, total]);
   else if (solids.length) solids[solids.length - 1].to = total;
 
-  const base = baseClips(timeline, edit);
   const pictures = soft.flatMap(({ o, from, to }) => {
     const items = o.items?.length ? o.items : [{ label: o.text, at: 0.2 }];
     const camera = timeline.scenes.find((x) => x.id === o.anchorScene)?.camera;
