@@ -1,0 +1,55 @@
+"""The script as a page with text fields: the user changes a word themselves and gives only the changes back to Claude."""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+TEMPLATE = Path(__file__).resolve().parents[2] / "assets" / "editor.html"
+PAGE = "edit-script.html"
+_HEAD = re.compile(r"^\s*\[(?:SCENE\s*(\d+)|([A-Z ]+))\s*(?:\|\s*([^\]]*))?\]\s*(.*?)\s*(?:\([\d.:\s\-–s]+\))?\s*$", re.I)
+_SHOT = re.compile(r"^\s*(\d+)\.\s")
+_LINE = re.compile(r"^\s*(Voice|Narration|See|Camera|B-roll|Text on screen)\s*:\s*(.+?)\s*$", re.I)
+# a page in a browser has no colours of its own; in the chat these names come from the app
+_LOOK = """:root{color-scheme:light dark;--surface-2:#fff;--text-primary:#1b1b1a;--text-secondary:#5f5e5a;--text-danger:#a32d2d;--border:#0002;--border-accent:#378add;--bg-accent:#e6f1fb}
+@media(prefers-color-scheme:dark){:root{--surface-2:#262625;--text-primary:#eee;--text-secondary:#b3b3b3;--text-danger:#f09595;--border:#fff2;--border-accent:#85b7eb;--bg-accent:#0c447c}}
+body{font-family:system-ui,sans-serif;max-width:720px;margin:24px auto;padding:0 16px}textarea{border:1px solid var(--border);border-radius:8px;background:transparent}
+button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit;cursor:pointer}.sr-only{position:absolute;clip-path:inset(50%)}"""
+
+
+def read(text: str) -> dict:
+    """Title, and for every scene its voice and what is seen; reads script.txt and a plain script with Narration lines."""
+    title, scenes, shot = "", [], ""
+    for raw in text.lstrip("\ufeff").splitlines():
+        if head := _HEAD.match(raw):
+            step = (head[3] or head[2] or "").strip()
+            scenes.append({"id": int(head[1] or len(scenes) + 1), "title": head[4].strip() or step.capitalize(), "voice": "", "more": []})
+            shot = ""
+        elif not scenes:
+            title = title or re.sub(r"^\s*TITLE\s*:\s*", "", raw, flags=re.I).strip()
+        elif found := _LINE.match(raw):
+            name, value = found[1].capitalize(), found[2]
+            if name in ("Voice", "Narration"):
+                scenes[-1]["voice"] = f"{scenes[-1]['voice']} {value}".strip()
+            else:
+                scenes[-1]["more"].append([f"Shot {shot}, {name}" if shot and name in ("See", "Camera") else name, value])
+        elif number := _SHOT.match(raw):
+            shot = number[1]
+    return {"title": title, "scenes": [s for s in scenes if s["voice"]]}
+
+
+def widget(text: str) -> str:
+    """The piece of HTML for the chat."""
+    script = read(text)
+    if not script["scenes"]:
+        raise RuntimeError("no scenes found in this script: every scene needs a line [SCENE 1] and a line Voice: or Narration:")
+    data = json.dumps(script, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c").replace("\u2028", " ").replace("\u2029", " ")
+    return TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", data)
+
+
+def write(folder: Path, text: str) -> Path:
+    """The same as a page for the browser, for everybody whose chat cannot show it."""
+    page = folder / PAGE
+    page.write_text(f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Edit the script</title>'
+                    f"<style>{_LOOK}</style></head><body>\n{widget(text)}</body></html>\n", encoding="utf-8")
+    return page

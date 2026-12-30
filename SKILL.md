@@ -81,7 +81,7 @@ so give them your deepest thinking, never a quick answer:
 2. **The visual plan**, made only of these moments.
 3. **The silent test**: you are a stranger who does not know the language. Judge strictly; most first plans have a scene that fails, and then the plan is asked for again.
 4. **The picture story**: every shot in one short English sentence; the sentences, read in one go, are a story of their own (one hero, every line follows from the last),
-   the camera of every shot (from the top, low, close; the 3D scenes are then built with exactly this camera), and for every 3D shot the search for a real clip that shows the same moment. These clips are not in the video; they wait in `4 Real Clips/Scene NN` and in the
+   the camera of every shot (from the top, low, close; the 3D scenes are then built with exactly this camera), and for the strongest 3D shots the search for a real clip that shows the same moment: **at most 3 clips a scene**, those in the video counted. These clips are not in the video; they wait in `4 Real Clips/Scene NN` and in the
    same bin in DaVinci, so that the user can edit with them.
 5. **The ready prompts**: every scene again as prompts for any image or video generator (start image, video prompt second by second, end image, reference images,
    one master prompt for the whole film), with all rules of the channel inside. Think like a director of photography. The engine sends a weak answer back with the reasons.
@@ -111,12 +111,22 @@ Text on screen / Sound / Next scene
 This simple form is what the user wants to read. Do not add flow charts, prompts, frame numbers or tables to it. The details lie beside it and are only shown when they ask:
 `shooting-script.json` (story flow chart, every shot with time, frames, camera, VFX, SFX) and `ai-prompts.txt` (ready prompts for AI video tools).
 
+**Always give the script with an editor**, every time you show one (also a first draft in the chat), so that the user changes a word where they see it.
+Run `zam edit video-N` (or `zam edit <script file>`; it reads `script.txt` and plain scenes with `[SCENE 1]` and `Voice:` or `Narration:`):
+
+- Your tools can show HTML in the chat (such as `show_widget`): show exactly the HTML it prints after `WIDGET FOR THE CHAT:`, and then do not print the whole script
+  a second time as text. Read the tool's own guide first if it has one.
+- Otherwise: show the script as text and give the path of the page it made (`1 Script/edit-script.html`). It opens in any browser; its button copies the changes.
+
+The user gets back to you with a list "Script changes for ...". It is what they typed: change exactly these lines, word for word, and nothing else. Check a changed fact
+again and tell them if it is wrong. Then show what changed in a few lines. Sending changes is not a yes to the video.
+
 Leave nothing vague: a shot that is not clear to you is not clear to the user, so change the plan first. Say that the times are an estimate until the
 voice is made. Add the length and how many ElevenLabs characters it will use. Remind them once that one honest sentence of their **own opinion** makes the video theirs (YouTube demotes mass-produced videos).
 Then wait. Their "yes" has to be in the chat.
 
 - Yes: `zam go video-N --approved`
-- Changes to the words: change the text and `zam new <file> --video video-N`. Voice and pictures of unchanged scenes are used again.
+- Changes to the words (from the editor or the chat): change the text and `zam new <file> --video video-N`. Voice and pictures of unchanged scenes are used again.
 - Changes only to the pictures: copy `video-N/1 Script/visual-script.txt`, change its `Visual:`, `B-roll:` or `Leads to:` lines and give that file to `zam new`.
 
 ## 4. Making it

@@ -9,7 +9,7 @@ import json
 import re
 from pathlib import Path
 
-from . import auto, config, deliver, grading, matching, pipeline, prompts, sound
+from . import auto, config, deliver, editor, grading, matching, pipeline, prompts, sound
 from .models import Script, Word
 
 FILE = "shooting-script.json"
@@ -264,6 +264,8 @@ def write(folder: Path, script: Script, timeline: dict | None = None, overlays: 
     overlays = layers(script, timeline) if overlays is None else overlays
     out.write_text(json.dumps(to_dict(script, timeline, overlays, real, files), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     rows = shots(script, timeline, overlays)
-    (out.parent / "script.txt").write_text(simple(script, rows), encoding="utf-8")
+    text = simple(script, rows)
+    (out.parent / "script.txt").write_text(text, encoding="utf-8")
+    editor.write(out.parent, text)
     prompts.write(folder, script, prompts.clips(script, rows, numbers(rows)), _clock)
     return out

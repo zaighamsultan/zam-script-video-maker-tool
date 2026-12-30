@@ -1,0 +1,56 @@
+<style>
+#ed{font-size:14px;color:var(--text-primary);padding:4px 0}
+#ed .s{background:var(--surface-2);border:.5px solid var(--border);border-radius:12px;padding:12px 16px;margin:0 0 10px}
+#ed .h{display:flex;justify-content:space-between;gap:12px;margin:0 0 6px;font-weight:500}
+#ed .m,#ed label{color:var(--text-secondary);font-size:13px;font-weight:400}
+#ed label{display:block;margin:8px 0 3px}
+#ed textarea{width:100%;box-sizing:border-box;resize:none;overflow:hidden;font:inherit;line-height:1.5;padding:7px 10px;min-height:36px;color:inherit}
+#ed textarea.c{border-color:var(--border-accent);background:var(--bg-accent)}
+#ed summary{cursor:pointer;margin-top:10px;font-size:13px;color:var(--text-secondary)}
+#ed .f{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#ed .e{color:var(--text-danger);font-size:13px}
+</style>
+<h2 class="sr-only">Script editor: change the text of any scene, then send the changes</h2>
+<div id="ed"></div>
+<script>
+(()=>{
+const D=__DATA__;
+const ed=document.getElementById('ed'),all=[];
+const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x)n.textContent=x;return n};
+const secs=x=>Math.round((x.match(/\S+/g)||[]).length/2.5+.5);
+const line=x=>x.trim().replace(/\s+/g,' ');
+function field(box,name,where,label,text){
+  const id='f'+all.length,l=el('label','',label),a=el('textarea'),e=el('div','e');
+  l.htmlFor=id;a.id=id;a.rows=1;a.value=text;a.dataset.shareEdit=where;
+  e.id=id+'e';e.setAttribute('aria-live','polite');a.setAttribute('aria-describedby',e.id);
+  const f={a,e,name,where,text};all.push(f);
+  a.oninput=()=>{e.textContent='';fit(a);a.classList.toggle('c',line(a.value)!==line(text));count()};
+  box.append(l,a,e);return f}
+const fit=a=>{if(!a.offsetWidth)return;a.style.height='auto';a.style.height=a.scrollHeight+2+'px'};
+const changed=()=>all.filter(f=>line(f.a.value)!==line(f.text));
+const time=el('span','m'),state=el('span','m'),clocks=[];
+time.setAttribute('aria-live','off');state.setAttribute('aria-live','polite');
+function count(){let t=0;for(const c of clocks){const s=secs(c.v.a.value);t+=s;c.n.textContent='about '+s+' s'}
+  time.textContent='Whole video: about '+t+' s';const n=changed().length;state.textContent=n?n+(n>1?' changes':' change'):'No changes yet'}
+D.scenes.forEach(s=>{
+  const b=el('div','s'),h=el('div','h'),n=el('span','m');
+  h.append(el('span','','Scene '+s.id+(s.title?': '+s.title:'')),n);b.append(h);
+  const v=field(b,'Voice','Scene '+s.id+', Voice','Voice',s.voice);clocks.push({v,n});
+  if(s.more.length){const d=el('details');d.append(el('summary','','Pictures and camera'));
+    s.more.forEach(([w,x])=>field(d,w,'Scene '+s.id+', '+w,w,x));
+    d.ontoggle=()=>d.querySelectorAll('textarea').forEach(fit);b.append(d)}
+  ed.append(b)});
+const last=el('div','s');field(last,'Note','Note','Anything else to change? Write it here',' '.trim());ed.append(last);
+const foot=el('div','f'),go=el('button','',window.sendPrompt?'Put my changes in the message ↗':'Copy my changes');
+foot.append(go,state,time);ed.append(foot);
+go.onclick=async()=>{
+  const c=changed(),bad=all.find(f=>f.name==='Voice'&&!line(f.a.value));
+  if(bad){bad.e.textContent='This scene has no voice. Write a line, or ask in the note to remove the scene.';bad.a.focus();return}
+  if(!c.length){state.textContent='Change a text first';return}
+  const t='Script changes for "'+D.title+'":\n'+c.map(f=>'- '+f.where+': '+(line(f.a.value)||'(remove)')).join('\n');
+  if(window.sendPrompt){window.sendPrompt(t);state.textContent='Your changes are in the message box. Send it.';return}
+  try{await navigator.clipboard.writeText(t)}catch(_){const x=el('textarea');x.value=t;document.body.append(x);x.select();document.execCommand('copy');x.remove()}
+  state.textContent='Copied. Paste it into the chat with Claude.'};
+count();requestAnimationFrame(()=>all.forEach(f=>fit(f.a)));addEventListener('resize',()=>all.forEach(f=>fit(f.a)));
+})();
+</script>

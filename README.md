@@ -54,6 +54,9 @@ Open Claude Code in your folder and say what you want:
 - "Here is my script, make the video" (your words are kept exactly)
 - "Find me trending topics for a video"
 
+You see the script before anything is made, with text fields: change a word right there and send only your changes. Without a chat that can show it,
+open `1 Script/edit-script.html` in your browser.
+
 Every video gets its own number:
 
 ```
@@ -87,6 +90,7 @@ export on the Deliver page. An existing project is never changed. If the button 
 zam check                      what is ready, which keys are filled in
 zam new script.txt             a new video from a script
 zam go video-1 --approved      make it
+zam edit video-1               the script with text fields, to change words yourself
 zam open video-1               bring it into DaVinci Resolve
 ```
 

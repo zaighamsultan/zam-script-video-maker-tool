@@ -129,6 +129,8 @@ def parse(value: str) -> dict:
 
 # ---------------------------------------------------------------- the pictures as one story, with the camera and the B-roll of every shot
 
+TOP = 3  # clips of one scene, those in the video counted: more only cost time and nobody uses them
+
 _PICTURES = {
     "type": "object",
     "properties": {"shots": {"type": "array", "items": {
@@ -156,7 +158,8 @@ the same in your words and add nothing.
 broll: a real clip for the editor's folder that shows the same moment of the story with real footage: an ENGLISH stock search of 2 to 4 simple
 words for a common thing a camera really films, moving, somebody or something doing the verb of this line. The clips of all shots in a
 row must tell the same story too. Never the same search twice, no names of people, never futuristic, neon, hologram, digital, abstract, 3D.
-"" only for a shot that is a real clip already.
+A scene has at most 3 clips, its shots marked REAL CLIP counted. Search only for the strongest moments of the scene, the ones an editor would
+really use, and write "" for all its other shots and for every shot that is a real clip already.
 
 Read all your see lines in a row before you answer. Where a stranger would ask "why now this?", write the line again."""
 
@@ -172,10 +175,12 @@ def picture_story(script: Script, rows: list[dict], numbers: list[str], m: dict 
     a = llm.ask_json(_PICTURES_SYSTEM, "PICTURE STORY\n\n" + about + "\n\nTHE SHOTS\n" + "\n".join(lines), _PICTURES, effort="high")
     by = {x["shot"].strip(): x for x in a["shots"]}
     out, seen = [], set()
+    room = {r["scene"]: TOP - sum(q["real"] for q in rows if q["scene"] == r["scene"]) for r in rows}
     for n, r in zip(numbers, rows):
         x = by.get(n, {})
         clip = " ".join(x.get("broll", "").lower().split()[:5])
-        clip = "" if r["real"] or clip in seen else clip
+        clip = "" if r["real"] or clip in seen or room[r["scene"]] < 1 else clip
+        room[r["scene"]] -= bool(clip)
         seen.add(clip)
         out.append({"scene": r["scene"], "key": r["key"], "shot": n, "see": " ".join(x.get("see", "").split()) or r["drawn"],
                     "camera": " ".join(x.get("camera", "").split()) or r["moves"], "broll": clip})

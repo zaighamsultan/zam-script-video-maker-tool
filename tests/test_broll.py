@@ -91,3 +91,13 @@ def test_the_script_says_honestly_what_was_found(monkeypatch):
     tl = shooting.estimate(s)
     shots = [x for scene in shooting.to_dict(s, tl, shooting.layers(s, tl), False)["scenes"] for x in scene["shots"]]
     assert shots[0]["b-roll"]["look at it"] == "https://x/2" and shots[-1]["b-roll"]["use"] == "no fitting clip was found"
+
+
+def test_a_scene_has_at_most_three_clips(monkeypatch):
+    s, _ = _script(monkeypatch)
+    rows = [{"scene": sc, "key": f"k{sc}{i}", "start": i, "end": i + 1, "voice": "w", "real": sc == 2 and i < 2, "drawn": "d", "text": "", "moves": "m"} for sc in (1, 2) for i in range(6)]
+    names = [f"{r['scene']}.{i}" for i, r in enumerate(rows)]
+    monkeypatch.setattr(llm, "ask_json", lambda *a, **k: {"shots": [{"shot": n, "see": "s", "camera": "c", "broll": f"clip {n}"} for n in names]})
+    story.picture_story(s, rows, names)
+    have = [sum(bool(p["broll"]) for p in s.options["pictures"] if p["scene"] == sc) for sc in (1, 2)]
+    assert have == [3, 1]  # scene 2 has two real clips in the video already

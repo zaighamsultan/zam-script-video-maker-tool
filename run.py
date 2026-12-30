@@ -5,6 +5,7 @@
          [--video video-3]                   ... as a new version of that video
          [--format long|short] [--music song.mp3] [--voice <ElevenLabs voice id>]
   zam go [video-3] [--approved]    goes on until the next question, the approval or the end
+  zam edit [video-3 | script.txt]  the script with text fields: the user changes words themselves
   zam open [video-3]               brings the finished video into DaVinci Resolve
   zam setup                        .env, sound effects, DaVinci button (setup.ps1 / setup.sh call this)
 
@@ -57,11 +58,17 @@ def report(folder: Path) -> bool:
     return bool(ok and ready)
 
 
+def show_editor(editor, file: Path) -> int:
+    text = file.read_text(encoding="utf-8-sig")
+    print(f"PAGE FOR THE BROWSER: {editor.write(file.parent, text)}\nWIDGET FOR THE CHAT:\n{editor.widget(text)}")
+    return 0
+
+
 def main() -> int:
     for s in (sys.stdout, sys.stderr):
         s.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=["check", "setup", "new", "go", "open"])
+    p.add_argument("command", choices=["check", "setup", "new", "edit", "go", "open"])
     p.add_argument("what", nargs="?", default="")
     p.add_argument("--folder", default=os.getcwd())
     p.add_argument("--video", default="")
@@ -79,7 +86,7 @@ def main() -> int:
         print(f"{'MADE   ' if env_file(folder) else 'KEPT   '} {folder / '.env'}")
     os.environ["ZAM_FOLDER"] = str(folder)
     sys.path.insert(0, str(HERE / "engine"))
-    from zam import davinci, llm, make, own, sound, sources
+    from zam import davinci, deliver, editor, llm, make, own, sound, sources
 
     try:
         if a.command == "setup":
@@ -92,6 +99,8 @@ def main() -> int:
             for name in make.videos()[:3]:
                 print(f"WORK    {name}: {make.Video(name).state.get('step')}")
             return 0 if ok else 1
+        if a.command == "edit" and Path(a.what or ".").is_file():
+            return show_editor(editor, Path(a.what))
         if a.command == "new":
             if not Path(a.what or ".").is_file():
                 print(f"PROBLEM: there is no script file {Path(a.what).resolve()}" if a.what else "PROBLEM: which script? For example: new script.txt")
@@ -112,6 +121,12 @@ def main() -> int:
             if not (folder / name).exists() and name not in make.videos():
                 print(f"PROBLEM: there is no {name} in {folder}. Here are: {', '.join(make.videos()) or 'no videos yet'}")
                 return 1
+            if a.command == "edit":
+                file = folder / name / deliver.SCRIPT / "script.txt"
+                if not file.exists():
+                    print(f"PROBLEM: {name} has no script yet: run go {name} first")
+                    return 1
+                return show_editor(editor, file)
             if a.command == "open":
                 print(davinci.open_project(folder / name))
                 return 0
