@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 
 from . import nature
+from . import story as story_map
 from .models import Scene, Script
 
 # ---------------------------------------------------------------- copy-paste فارمیٹ
@@ -47,6 +48,7 @@ _LEADS = re.compile(r"^\s*(leads\s*to|bridge|آگے|جوڑ)\s*[:：]\s*(.*)$", r
 
 # "STORY: ایک جملے میں کہانی | ساتھ چلنے والی چیز"، اور ہر سین کا قدم: "Plan: turn | camera in"
 _STORY = re.compile(r"^\s*story\s*[:：]\s*(.*)$", re.I)
+_STAGE = re.compile(r"^\s*stage\s*:\s*(.*)$", re.I)
 _PLAN = re.compile(r"^\s*plan\s*[:：]\s*([a-z]*)\s*\|\s*(?:camera\s*)?([a-z]*)\s*$", re.I)
 
 
@@ -86,8 +88,11 @@ def parse_formatted(text: str, language: str) -> Script | None:
     title, scenes, cur, story = "", [], None, None
     for line in text.splitlines():
         if cur is None and (found := _STORY.match(line)):
-            a, _, b = found.group(1).partition("|")
-            story = {"line": a.strip()[:240], "thread": b.strip()[:240]}
+            a, b, c = ([p.strip()[:400] for p in found.group(1).split("|")] + ["", ""])[:3]
+            story = {"line": a, "thread": b, **({"life": c} if c else {})}
+            continue
+        if cur is not None and (found := _STAGE.match(line)):
+            cur["bridge"] |= story_map.parse(found.group(1))
             continue
         if cur is not None and (found := _PLAN.match(line)):
             step, camera = (x.lower() for x in found.groups())

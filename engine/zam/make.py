@@ -76,7 +76,7 @@ class Video:
         script = script_writer.parse_formatted(text, lang) or director.plain_script(text, lang)
         if any(YOUR_TAKE_MARKER in s.narration for s in script.scenes):
             raise llm.LLMError("the script still has the [[YOUR TAKE]] mark: ask the user for one honest sentence of their own opinion")
-        director.direct(script, log=self.log)
+        director.direct(script, log=self.log, deep=True)
         style = self.state.get("style") or self._style()
         self.save(style=style)
         script.options |= {"pace": "fast", "caption_script": "roman" if lang == "ur" else None, "formats": [self.state["format"]],

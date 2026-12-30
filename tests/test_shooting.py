@@ -1,5 +1,7 @@
 """The shooting script: no hole in time, every sound named, and the plan's words are found even when a word is said twice."""
-from zam import auto, director, script_writer, shooting
+import json
+
+from zam import auto, director, llm, script_writer, shooting
 
 TEXT = """TITLE: Salt
 [SCENE 1 | HOOK]
@@ -31,8 +33,10 @@ def test_every_frame_is_told_and_every_sound_has_its_time(tmp_path):
     own = [r for r in rows if "stone" in r["see"].lower() and "slab" not in r["see"]]
     assert own[0]["see"].startswith("A low row") and own[-1]["see"].startswith("The last stone")
     assert any(name == "Wind gust" for r in rows if r["scene"] == 2 for _, name in r["sfx"])  # real clips are not silent at the join
-    text = shooting.write(tmp_path, s).read_text(encoding="utf-8")
-    assert "frames 0 to" in text and "**SFX:**" in text and "estimate" in text
+    told = json.loads(shooting.write(tmp_path, s).read_text(encoding="utf-8"))
+    assert [x["scene"] for x in told["scenes"]] == [1, 2, 3] and "estimate" in told["times"]
+    first = told["scenes"][0]["shots"][0]
+    assert first["frames"].startswith("0 - ") and {"voice", "you see", "camera", "vfx", "sfx"} <= first.keys()
 
 
 def test_a_word_said_twice_does_not_lose_the_shot():
@@ -44,3 +48,32 @@ def test_a_join_with_its_own_sound_gets_no_second_one():
     s = script_writer.parse_formatted(TEXT, "ur")
     laid = [{"type": "sfx", "anchorScene": 2, "offset": 0.1}]
     assert [o["anchorScene"] for o in auto.join_layers(s, {}, laid)] == [3]
+
+
+MAP = {"line": "Rain carries salt from the rocks to the sea.", "life": "a journey: start -> road -> home", "thread": "one drop of water",
+       "scenes": [{"id": i, "stage": f"Stage {i}", "means": "m", "before": "b", "after": "a", "silent": "Water moves on.",
+                   "steps": [{"i": 0, "step": "rain falls", "inside": ["a drop hits a rock", "it runs down"]}, {"i": 3, "step": "the drop goes on", "inside": []}]} for i in (1, 2, 3)]}
+
+
+def test_the_story_comes_before_the_pictures_and_a_stranger_after_them(monkeypatch):
+    bare = "[SCENE 1]\nNarration: Barish pathron par girti hai aur behti hai.\n[SCENE 2]\nNarration: Darya namak ko saath le jata hai.\n[SCENE 3]\nNarration: Samandar mein namak hamesha rehta hai."
+    s = script_writer.parse_formatted(bare, "ur")
+    asked = []
+
+    def answer(system, prompt, schema, effort=""):
+        asked.append(prompt)
+        if prompt.startswith("STORY MAP"):
+            return MAP
+        if prompt.startswith("SILENT TEST"):
+            assert "Barish" not in prompt  # the stranger does not get the words
+            return {"told": "", "scenes": [{"id": 2, "understood": "a river", "clear": "SILENT TEST 2" in prompt, "better": "show the salt going along"}]}
+        return director.by_rules(s) | {"title": "", "description": "", "tags": []}
+    monkeypatch.setattr(llm, "ask_json", answer)
+    director.direct(s, log=lambda m: None, deep=True)
+    assert [p.split()[0] for p in asked] == ["STORY", "Narration", "SILENT", "Narration", "SILENT"]
+    assert "one drop of water" in asked[1] and "show the salt going along" in asked[3]
+    assert s.scenes[1].bridge["stage"] == "Stage 2" and s.options["story"]["life"].startswith("a journey")
+    again = script_writer.parse_formatted(director.to_text(s), "ur")  # the map survives copy and paste
+    assert [x.bridge for x in again.scenes] == [x.bridge for x in s.scenes] and again.options["story"] == s.options["story"]
+    chart = shooting.to_dict(s, tl := shooting.estimate(s), shooting.layers(s, tl), False)["story"]["flow chart"]
+    assert chart["1. Stage 1"]["rain falls"] == ["a drop hits a rock", "it runs down"]

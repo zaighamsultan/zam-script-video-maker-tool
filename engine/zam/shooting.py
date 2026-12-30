@@ -5,13 +5,14 @@ Before the voice exists the times are an estimate; when the video is ready the f
 """
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
 from . import auto, config, deliver, grading, pipeline, sound
 from .models import Script, Word
 
-FILE = "shooting-script.md"
+FILE = "shooting-script.json"
 CAMERA = {"in": "slow push in", "out": "slow pull back", "left": "slow slide to the left", "right": "slow slide to the right"}
 JOIN = {
     "light": "a bright round light opens and the next scene is inside it", "crack": "a crack breaks open and the next scene is behind it",
@@ -165,31 +166,32 @@ def _clock(t: float) -> str:
     return f"{int(t // 60)}:{t % 60:04.1f}"
 
 
-def to_text(script: Script, timeline: dict, overlays: list[dict], real: bool) -> str:
+def to_dict(script: Script, timeline: dict, overlays: list[dict], real: bool) -> dict:
+    """Everything in its order, to be read by a person: the story first, then its scenes, then the shots of each scene."""
     fps, rows = timeline["fps"], shots(script, timeline, overlays)
-    grade = script.options.get("grade") or {}
+    grade, tale = script.options.get("grade") or {}, script.options.get("story") or {}
     bed = [sound.label(o["src"].removeprefix("sfx:")) for o in overlays if o.get("type") == "sfx" and o["src"].startswith("sfx:amb_")]
-    out = [f"# {script.title}", "",
-           f"{len(script.scenes)} scenes, {len(rows)} shots, {timeline['durationInFrames'] / fps:.1f} seconds, {timeline['durationInFrames']} frames ({fps} per second). "
-           + ("Times of the finished video." if real else "Times are an estimate: the real voice sets them, then this file is written again."), "",
-           "**In the whole video**", "",
-           f"- Colour: {grading.LOOKS[grade.get('look', 'none')][0]}, light film grain, every picture on the whole screen",
-           "- Captions: one line at the bottom, a border round the word that is spoken",
-           f"- Sound under everything: {', '.join(bed) or 'only the voice'}, very quiet"]
+    out: dict = {"video": script.title, "length": f"{timeline['durationInFrames'] / fps:.1f} seconds, {timeline['durationInFrames']} frames, {fps} frames per second",
+                 "times": "of the finished video" if real else "an estimate until the voice is made; then this file is written again"}
+    if tale:
+        out["story"] = {"in one sentence": tale["line"], **({"order": tale["life"]} if tale.get("life") else {}), "what we follow": tale.get("thread", ""),
+                        "flow chart": {f"{s.id}. {s.bridge.get('stage') or s.bridge.get('step', '')}": {p["step"]: p["inside"] for p in s.bridge.get("steps", [])} for s in script.scenes}}
+    out["whole video"] = {"colour": f"{grading.LOOKS[grade.get('look', 'none')][0]}, light film grain, every picture on the whole screen",
+                          "captions": "one line at the bottom, a border round the word that is spoken", "sound under everything": f"{', '.join(bed) or 'none'} (very quiet)"}
+    out["scenes"] = []
     for n, s in enumerate(script.scenes):
         mine = [r for r in rows if r["scene"] == s.id]
-        out += ["", f"## Scene {s.id} ({_clock(mine[0]['start'])} to {_clock(mine[-1]['end'])})", "", f"Voice: \"{s.narration}\""]
+        scene = {"scene": s.id, "stage": s.bridge.get("stage", ""), "time": f"{_clock(mine[0]['start'])} - {_clock(mine[-1]['end'])}", "voice": s.narration,
+                 "understood without sound": s.bridge.get("silent", ""), "shots": []}
         for k, r in enumerate(mine, 1):
-            a, b = round(r["start"] * fps), round(r["end"] * fps) - 1
-            out += ["", f"### Shot {s.id}.{k} | {_clock(r['start'])} to {_clock(r['end'])} | frames {a} to {b}", "",
-                    f"- **Voice:** {r['voice'] or '(silence)'}", f"- **You see:** {r['see']}"]
-            if r["text"]:
-                out.append(f"- **Text on screen:** {r['text']}")
-            out += [f"- **Camera:** {r['camera']}", f"- **VFX:** {r['vfx']}",
-                    "- **SFX:** " + (", ".join(f"{name} at {_clock(t)} (frame {round(t * fps)})" for t, name in r["sfx"]) or "none, only the quiet sound under everything")]
+            scene["shots"].append({
+                "shot": f"{s.id}.{k}", "time": f"{_clock(r['start'])} - {_clock(r['end'])}", "frames": f"{round(r['start'] * fps)} - {round(r['end'] * fps) - 1}",
+                "voice": r["voice"] or "(silence)", "you see": r["see"], "text on screen": r["text"], "camera": r["camera"], "vfx": r["vfx"],
+                "sfx": [f"{name} at {_clock(t)} (frame {round(t * fps)})" for t, name in r["sfx"]]})
         if n + 1 < len(script.scenes):
-            out += ["", f"**Join to scene {script.scenes[n + 1].id}:** {JOIN.get(s.bridge.get('opens', ''), 'the camera flies on into the next scene')}."]
-    return "\n".join(out) + "\n"
+            scene["goes to the next scene"] = f"{JOIN.get(s.bridge.get('opens', ''), 'the camera flies on into the next scene')}. {s.bridge.get('link', '')}".strip()
+        out["scenes"].append({k: v for k, v in scene.items() if v})
+    return out
 
 
 def write(folder: Path, script: Script, timeline: dict | None = None, overlays: list[dict] | None = None) -> Path:
@@ -197,5 +199,5 @@ def write(folder: Path, script: Script, timeline: dict | None = None, overlays: 
     timeline = timeline or estimate(script)
     out = folder / deliver.SCRIPT / FILE
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(to_text(script, timeline, layers(script, timeline) if overlays is None else overlays, real), encoding="utf-8")
+    out.write_text(json.dumps(to_dict(script, timeline, layers(script, timeline) if overlays is None else overlays, real), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return out

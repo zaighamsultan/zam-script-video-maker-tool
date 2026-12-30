@@ -73,15 +73,24 @@ Save the text as UTF-8 in a temporary file outside the user's folder, then:
 zam new <file> [--format long|short] [--music <the user's own file>] [--voice <voice id>]
 ```
 
-It gives the video its number (`video-1`, `video-2` ...). The engine now asks for the visual plan (see "Answering" below).
+It gives the video its number (`video-1`, `video-2` ...). The engine now asks three things (see "Answering" below). They decide how the whole video looks,
+so give them your deepest thinking, never a quick answer:
+
+1. **The story map**, before any picture: the whole story as a flow chart, in an order everybody knows from life (birth, child, teen, young, old), every stage opened
+   into its steps and every step into the small moments that can be filmed.
+2. **The visual plan**, made only of these moments.
+3. **The silent test**: you are a stranger who does not know the language. Judge strictly; most first plans have a scene that fails, and then the plan is asked for again.
 
 ## 3. The approval (never skip it)
 
-At `APPROVAL:` the engine has written the **shooting script**, `video-N/1 Script/shooting-script.md`: every shot with its time, frames, words, what is
-seen, text on screen, camera, VFX and SFX. Read it, then show **all of it** in the chat in the user's language, scene by scene, one table per scene
-(time and frames | voice | what is seen and its text | camera and VFX | SFX) and how the scene joins the next one; a summary is not enough. Leave nothing vague: a shot that
-is not clear to you is not clear to the user, so change the plan first. Say that the times are an estimate until the voice is made. Add the length and how
-many ElevenLabs characters it will use. Remind them once that one honest sentence of their **own opinion** makes the video theirs (YouTube demotes mass-produced videos).
+At `APPROVAL:` the engine has written the **shooting script**, `video-N/1 Script/shooting-script.json`. Read it, then show **all of it** in the chat, in the
+user's language and in the same easy order, like JSON (short `name: value` lines, one thing per line, no wide tables):
+
+1. the story in one sentence, the order of life it follows, the one thing we follow, and its **flow chart** as a tree: stage -> steps -> small moments;
+2. then scene by scene: stage, time, voice, what is understood without sound, and every shot with time, frames, voice, what is seen, text, camera, VFX, SFX, and how it goes on to the next scene.
+
+Leave nothing vague: a shot that is not clear to you is not clear to the user, so change the plan first. Say that the times are an estimate until the
+voice is made. Add the length and how many ElevenLabs characters it will use. Remind them once that one honest sentence of their **own opinion** makes the video theirs (YouTube demotes mass-produced videos).
 Then wait. Their "yes" has to be in the chat.
 
 - Yes: `zam go video-N --approved`
@@ -100,7 +109,7 @@ per minute of video on a laptop): run it in the background and tell the user wha
 3. Write the answer as one JSON object, exactly in the shape of the schema, to the file it names (UTF-8, no comments).
 4. Run `zam go video-N` again. If the answer does not fit, the question comes back with the reason.
 
-The questions are: the visual plan, which found picture fits best, the scenes of its own (you write each as a small TSX file; read
+The questions are: the story map, the visual plan, the silent test, which found picture fits best, the scenes of its own (you write each as a small TSX file; read
 [references/own-scenes.md](references/own-scenes.md) first, then judge its still frames as strictly as the user would: change the file until a child understands it), how each Urdu or Hindi word is pronounced, whether the shots show what is said,
 and a last look at the finished video. Answer them yourself with care; do not ask the user. If the last look finds a real mistake, fix it
 (usually through the visual script) before you hand the video over.

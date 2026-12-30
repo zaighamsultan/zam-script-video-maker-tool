@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from typing import Callable
 
-from . import history, llm, nature, rules, words_en
+from . import history, llm, nature, rules, story, words_en
 from .models import YOUR_TAKE_MARKER, Scene, Script
 
 # ---------------------------------------------------------------- 1) سینز (الفاظ وہی رہتے ہیں)
@@ -260,7 +260,7 @@ def recent_kinds(limit: int = 3) -> list[str]:
     return list(dict.fromkeys(history.recent("kinds", 12)))[:limit]
 
 
-def _ask(script: Script) -> dict:
+def _ask(script: Script, mapped: dict | None = None, notes: list[str] = ()) -> dict:
     parts = []
     for s in script.scenes:
         parts.append(f"SCENE {s.id} ({s.section})\n" + " ".join(f"{i}:{w}" for i, w in enumerate(tokens_of(s))))
@@ -269,6 +269,11 @@ def _ask(script: Script) -> dict:
     if old := recent_kinds():
         prompt += ("The visuals of the last videos, in order (make this one clearly different where the words allow it):\n"
                    + "\n".join(f"- {x}" for x in old) + "\n\n")
+    if mapped:
+        prompt += ("THE STORY MAP, thought through before (follow it: every step in it is seen, in this order, on its word; the thread comes back changed; "
+                   "each scene must be understood without sound)\n" + story.told(mapped) + "\n\n")
+    if notes:
+        prompt += "THE SILENT TEST OF YOUR LAST PLAN. A stranger did not understand these scenes. Change them, keep the others:\n" + "\n".join(f"- {x}" for x in notes) + "\n\n"
     prompt += "First read the whole narration and understand the story. Then direct every scene, shot by shot."
     return llm.ask_json(_SYSTEM, prompt, _SCHEMA, effort="high")
 
@@ -725,7 +730,7 @@ def english_labels(script: Script, plan: dict) -> None:
     # the plan's own sentences are English too: a word used there ("human", "world") may stay in a name
     told = " ".join(f"{s.get('idea', '')} {(s.get('bridge') or {}).get('link', '')}" for s in plan["scenes"])
     english = set(re.findall(r"[a-z]+", shows.lower())) | set(re.findall(r"\b[a-z]+\b", told)) | _LOAN
-    spoken = [w for s in script.scenes for w in tokens_of(s)]
+    spoken = [w for s in script.scenes if words_en.is_urdu(s.narration) for w in tokens_of(s)]  # one English sentence in an Urdu script stays English
     urdu = {w for x in spoken if x[:1].islower() and (w := _bare(x).lower()).isascii() and w not in english}
 
     def clean(text: str) -> str:
@@ -842,7 +847,7 @@ def link_scenes(script: Script) -> None:
         if moves[-1:] == [camera]:  # ساتھ والے دو سینز میں کیمرہ الگ چلے
             camera = {"in": "out", "out": "in", "left": "in", "right": "out"}[camera]
         moves.append(camera)
-        s.bridge = {"opens": opens, "link": link, "question": s.bridge.get("question", ""), "camera": camera, **({"step": s.bridge["step"]} if s.bridge.get("step") else {})}
+        s.bridge = {"opens": opens, "link": link, "question": s.bridge.get("question", ""), "camera": camera, **{k: s.bridge[k] for k in ("step", "stage", "steps", "silent") if s.bridge.get(k)}}
 
 
 def by_rules(script: Script) -> dict:
@@ -855,17 +860,24 @@ def by_rules(script: Script) -> dict:
 
 # ---------------------------------------------------------------- سب ایک ساتھ
 
-def direct(script: Script, demo: bool = False, fresh: bool = False, log: Callable[[str], None] = print) -> Script:
-    """جن سینز میں منظر یا بی رول نہیں لکھا، انہیں director مکمل کرے۔ fresh: سب کچھ نئے سرے سے (AI کی لکھی اسکرپٹ)۔"""
+def direct(script: Script, demo: bool = False, fresh: bool = False, log: Callable[[str], None] = print, deep: bool = False) -> Script:
+    """جن سینز میں منظر یا بی رول نہیں لکھا، انہیں director مکمل کرے۔ fresh: سب کچھ نئے سرے سے (AI کی لکھی اسکرپٹ)۔
+    deep: first the story map, then the pictures, then the silent test (story.py)."""
     todo = {s.id for s in script.scenes if fresh or not s.motion and not s.broll_keywords}
     if not todo:
         link_scenes(script)
         return script
     log(f"🎬 director: {len(todo)} سین لفظ بہ لفظ پڑھے جا رہے ہیں...")
-    plan = None
+    plan = mapped = None
     if not demo and llm.provider():
         try:
-            plan = _house_rules(script, _ask(script))
+            mapped = story.map_story(script) if deep else None
+            plan = _house_rules(script, _ask(script, mapped))
+            if mapped and (notes := story.silent_test(mapped, plan, 1)):
+                log(f"   🔇 silent test: {len(notes)} scenes are not understood without sound, they are planned again")
+                plan = _house_rules(script, _ask(script, mapped, notes))
+                if notes := story.silent_test(mapped, plan, 2):
+                    log("   ⚠️ still not clear without sound: " + " / ".join(notes))
         except llm.LLMError as e:
             log(f"   ⚠️ AI director ابھی دستیاب نہیں، سادہ اصولوں سے مناظر بنے: {e}")
     if plan is None and fresh and any(s.motion for s in script.scenes):
@@ -877,7 +889,9 @@ def direct(script: Script, demo: bool = False, fresh: bool = False, log: Callabl
     if used_ai:
         script.description = script.description if len(script.tags) else plan["description"] or script.description
         script.tags = script.tags or plan["tags"][:15]
-        if (plan.get("story") or {}).get("line"):
+        if mapped:
+            story.keep(script, mapped)
+        elif (plan.get("story") or {}).get("line"):
             script.options["story"] = {k: str(plan["story"].get(k, "")).strip()[:240] for k in ("line", "thread")}
     for s in script.scenes:  # AI نے کوئی سین چھوڑ دیا ہو
         if not s.broll_keywords:
@@ -897,8 +911,8 @@ def to_text(script: Script, seconds: list[float] | None = None) -> str:
     """Script → وہی copy-paste فارمیٹ جو parse_formatted پڑھتا ہے۔
     ہر سین کا وقت سرخی میں: seconds (اصل آواز کی لمبائی)، ورنہ الفاظ کی گنتی سے اندازہ۔"""
     out, t = [f"TITLE: {script.title}"], 0.0
-    if story := script.options.get("story"):  # پوری ویڈیو کی ایک کہانی، اور وہ چیز جو شروع سے آخر تک ساتھ چلتی ہے
-        out.append(f"STORY: {story['line']} | {story.get('thread', '')}")
+    if tale := script.options.get("story"):  # پوری ویڈیو کی ایک کہانی، اور وہ چیز جو شروع سے آخر تک ساتھ چلتی ہے
+        out.append(f"STORY: {tale['line']} | {tale.get('thread', '')}" + (f" | {tale['life']}" if tale.get("life") else ""))
     for n, s in enumerate(script.scenes):
         length = seconds[n] if seconds and n < len(seconds) else len(tokens_of(s)) / (2.3 if script.language == "ur" else 2.5) + 0.35
         when, t = f" | {_clock(t)} - {_clock(t + length)}", t + length
@@ -920,6 +934,8 @@ def to_text(script: Script, seconds: list[float] | None = None) -> str:
             out.append("B-roll: " + ", ".join(f"{b['show']}@{b['word']}" + (f"#{b['label']}" if b.get("label") else "") for b in s.beats))
         elif s.broll_keywords:
             out.append("B-roll: " + ", ".join(s.broll_keywords))
+        if s.bridge.get("stage"):
+            out.append(story.line(s.bridge))
         if s.bridge.get("step") or s.bridge.get("camera"):
             out.append(f"Plan: {s.bridge.get('step', '')} | camera {s.bridge.get('camera', '')}")
         if s.bridge.get("opens"):

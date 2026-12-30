@@ -53,9 +53,10 @@ def test_names_of_things_stay_on_the_clips():
     from zam import director, script_writer
     assert director._names_the_thing("Data Center", "engineer walking data center")
     assert not director._names_the_thing("Geoffrey Hinton", "Geoffrey Hinton portrait")
-    s = script_writer.parse_formatted("[SCENE 1]\nNarration: 1969 mein human history ka naya safar shuru hua.\n\n[SCENE 2]\nNarration: Chand par pehla qadam rakha gaya.\n", "ur")
+    s = script_writer.parse_formatted("[SCENE 1]\nNarration: 1969 mein human history ka naya safar shuru hua.\n\n[SCENE 2]\nNarration: This was one small step for the whole planet.\n", "ur")
     text = "One slab of the human history rises."
     plan = {"scenes": [{"id": 1, "idea": "A year rises above human history.", "shots": [],
-                        "visuals": [{"kind": "own", "text": text, "i": 0, "items": [{"label": "Human History", "i": 1, "image": ""}]}]}]}
+                        "visuals": [{"kind": "own", "text": text, "i": 0, "items": [{"label": "Human History", "i": 1, "image": ""}, {"label": "Small Step", "i": 2, "image": ""}]}]}]}
     director.english_labels(s, plan)
     assert plan["scenes"][0]["visuals"][0]["text"] == text and plan["scenes"][0]["visuals"][0]["items"][0]["label"] == "Human History"
+    assert plan["scenes"][0]["visuals"][0]["items"][1]["label"] == "Small Step"  # words of an English sentence are not Urdu
