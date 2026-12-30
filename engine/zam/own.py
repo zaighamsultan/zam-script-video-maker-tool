@@ -1,0 +1,149 @@
+"""Scenes of its own: when no camera has filmed what a sentence tells, Claude writes the 3D scene that shows it happen.
+
+The plan says in words what happens ("own"). After the approval every such scene is asked for once (question.md): Claude writes
+a small TSX file with the building blocks of the renderer (references/own-scenes.md). It is checked by the compiler, drawn as
+still frames, looked at, and only then used. The files stay with the work of the video and are copied to renderer/src/own.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Callable
+
+from . import config, draw, eyes, llm, sound
+
+HOME = config.RENDERER / "src" / "own"
+GUIDE = config.SKILL / "references" / "own-scenes.md"
+_SOUNDS = re.compile(r"export\s+const\s+SOUNDS\s*=\s*(\[.*?\])\s*;", re.S)
+_CHECK = {"type": "object", "properties": {"scenes": {"type": "array", "items": {
+    "type": "object", "properties": {"name": {"type": "string"}, "ok": {"type": "boolean"}, "problem": {"type": "string"}},
+    "required": ["name", "ok", "problem"], "additionalProperties": False}}}, "required": ["scenes"], "additionalProperties": False}
+_LOOK = """You are the strictest viewer of a documentary channel. You see still frames of scenes that were made for one sentence each.
+Cover the caption and look only at the picture: can a child tell what HAPPENS (who or what does it, to what, and how it ends)? Say ok only when
+- the action of the sentence is seen, with its beginning, its course and its end, and each beat is there at its moment;
+- a time or a number that the voice says is seen running or changing, large and readable;
+- nothing important is cut off at the edge or lies behind the captions (the lowest fifth of the picture);
+- it looks like nature or real material, not like a toy, a diagram or neon.
+Otherwise ok = false and problem says exactly what to change. Then change the scene file itself and run the same command again."""
+
+
+def name(scene, motion: dict) -> str:
+    """The same sentence and the same description keep the same scene file."""
+    told = json.dumps([scene.narration, motion["text"], [(i["label"], i.get("word")) for i in motion["items"]]], ensure_ascii=False)
+    return f"s{scene.id}_{hashlib.sha1(told.encode()).hexdigest()[:8]}"
+
+
+def _question(folder: Path, parts: list[str], answer: Path) -> None:
+    llm.ask_dir.mkdir(parents=True, exist_ok=True)
+    question = llm.ask_dir / "question.md"
+    question.write_text("\n\n".join(parts) + "\n", encoding="utf-8")
+    raise llm.Waiting(question, answer)
+
+
+def install(folder: Path, names: list[str]) -> None:
+    """The scenes of this video, and only these, are what the renderer sees in src/own."""
+    HOME.mkdir(parents=True, exist_ok=True)
+    want = {f"{n}.tsx": (folder / f"{n}.tsx").read_text(encoding="utf-8") for n in names}
+    lines = ['import type { OwnProps } from "../motion/parts";', *[f'import {n} from "./{n}";' for n in names],
+             f"export const OWN: Record<string, React.FC<OwnProps>> = {{ {', '.join(names)} }};"]
+    want["index.ts"] = "\n".join(lines) + "\n"
+    for f in HOME.iterdir():
+        if f.name not in want:
+            f.unlink()
+    for file, text in want.items():
+        if not (HOME / file).exists() or (HOME / file).read_text(encoding="utf-8") != text:
+            (HOME / file).write_text(text, encoding="utf-8")
+
+
+def sounds_of(text: str) -> list[dict]:
+    """export const SOUNDS = [{"name": "boom", "at": 1.2, "volume": 0.6, "seconds": 2.5}]; written as JSON"""
+    m = _SOUNDS.search(text)
+    try:
+        found = json.loads(m.group(1)) if m else []
+        return [{"name": str(x["name"]), "at": max(0.0, float(x["at"])), "volume": min(1.0, float(x.get("volume", 0.4))), "seconds": float(x.get("seconds", 2.5))} for x in found]
+    except (ValueError, KeyError, TypeError, AttributeError) as e:
+        raise ValueError(f"SOUNDS must be a JSON list with name, at, volume, seconds ({e})") from None
+
+
+def _mistakes(names: list[str], folder: Path) -> list[str]:
+    out = []
+    for n in names:
+        text = (folder / f"{n}.tsx").read_text(encoding="utf-8")
+        try:
+            sounds_of(text)
+        except ValueError as e:
+            out.append(f"{n}.tsx: {e}")
+        if re.search(r"Math\.random|Date\.now|new Date|performance\.now|setTimeout|setInterval|requestAnimationFrame", text):
+            out.append(f"{n}.tsx: everything must follow from t; no Math.random, clock or timer (every frame is drawn on its own)")
+        if bad := sorted(set(re.findall(r"""from\s+["']([^"']+)["']""", text)) - {"react", "three", "@react-three/fiber", "../motion/kit", "../motion/parts", "../motion/bridge", "../motion/heritage"}):
+            out.append(f"{n}.tsx: only the building blocks may be imported, not {', '.join(bad)}")
+    tsc = config.RENDERER / "node_modules" / "typescript" / "bin" / "tsc"
+    done = subprocess.run([shutil.which("node"), str(tsc), "-p", "."], cwd=config.RENDERER, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    lines = (done.stdout + done.stderr).splitlines()
+    return out + [x for x in lines if x.startswith("src/own/")] + ([] if not done.returncode or any("src/own/" in x for x in lines) else lines[:8])
+
+
+def _facts(scene, motion: dict, layer: dict, timeline: dict, file: Path) -> str:
+    tl = next(s for s in timeline["scenes"] if s["id"] == scene.id)
+    a, b = layer["offset"], layer["offset"] + layer["duration"]
+    heard = [f"{w['text']} {w['start'] - a:.2f}" for w in tl.get("words") or [] if a - 0.3 <= w["start"] < b]
+    beats = [f"items[{i}] \"{it['label']}\" at {it['at']:.2f} s" + (f", {it['mediaKind']} \"{m.get('image')}\" is ready as a real picture (RealView i={i})" if it.get("src") else "")
+             for i, (it, m) in enumerate(zip(layer["items"], motion["items"]))]
+    return "\n".join([f"## FILE: {file}", f"What happens: {motion['text']}", f"The whole sentence: {scene.narration}",
+                      f"Length (dur): {layer['duration']:.2f} s. Heard, with its second in this scene: {', '.join(heard) or 'nothing'}",
+                      "Beats: " + ("; ".join(beats) or "none"), f"Next picture: {scene.bridge.get('link', '') or 'free'}",
+                      f"Shape of the video: {timeline['width']} x {timeline['height']}"])
+
+
+def build(work: Path, script, timeline: dict, edits: dict, d: Path, log: Callable[[str], None] = print) -> None:
+    """Gets every own scene of the video written, checked and looked at; adds their sounds to the edits (in memory)."""
+    folder = work / "own"
+    folder.mkdir(exist_ok=True)
+    made = {name(s, m): (s, m) for s in script.scenes for m in s.motions() if m["kind"] == "own"}
+    layers = [o for o in edits["overlays"] if o["type"] == "motion" and o.get("motion") == "own" and o.get("own") in made and not o.get("hidden")]
+    files = {o["own"]: folder / f"{o['own']}.tsx" for o in layers}
+    if missing := [o for o in layers if not files[o["own"]].exists()]:
+        log(f"✍️ {len(missing)} scenes of its own are to be written")
+        _question(folder, [f"WRITE {len(missing)} SCENE FILE(S), each to the path after FILE. First read {GUIDE} (building blocks, rules, worked examples).",
+                           *[_facts(*made[o["own"]], o, timeline, files[o["own"]]) for o in missing],
+                           "Sounds that can be named in SOUNDS: " + ", ".join(sorted(sound.names()))], files[missing[0]["own"]])
+    names = sorted(files)
+    install(folder, names)
+    note = folder / "checked.json"
+    checked = json.loads(note.read_text(encoding="utf-8")) if note.exists() else {}
+    marks = {}
+    for o in layers:
+        text = files[o["own"]].read_text(encoding="utf-8")
+        marks[o["own"]] = hashlib.sha1(json.dumps([text, o["duration"], [i["at"] for i in o["items"]]]).encode()).hexdigest()[:12]
+        o["ownKey"] = marks[o["own"]]  # a changed file is drawn again
+    if new := [o for o in layers if checked.get(o["own"]) != marks[o["own"]]]:
+        if wrong := _mistakes(names, folder):
+            _question(folder, ["THE SCENE FILES HAVE MISTAKES. Correct them (paths src/own/NAME are copies, change the file in " + str(folder) + "):", *wrong[:25], f"The building blocks are described in {GUIDE}"], files[new[0]["own"]])
+        fps, start = timeline["fps"], {s["id"]: s for s in timeline["scenes"]}
+        wanted, shown = [], []
+        for o in new:
+            s, dur = start[o["anchorScene"]], o["duration"]
+            times = sorted({round(min(dur - 0.45, max(0.3, x)), 1) for x in (0.4, *[i["at"] + 0.45 for i in o["items"]], dur * 0.33, dur * 0.66, dur - 0.45)})
+            for x in times:
+                frame = min(s["from"] + s["durationInFrames"] - 1, s["from"] + round((o["offset"] + x) * fps))
+                wanted.append((folder / f"{o['own']}_{x:.1f}.jpg", frame))
+                shown.append((f"{o['own'][:8]} {x:.1f}s", wanted[-1][0]))
+        log(f"👀 a first look at {len(new)} scenes of its own ({len(wanted)} frames) ...")
+        draw.stills(d, timeline, script.options["variation"], edits, wanted)
+        lines = [f"{o['own']}: \"{made[o['own']][0].narration}\" must show: {made[o['own']][1]['text']}" for o in new]
+        seen = llm.look(_LOOK, "\n".join(lines), eyes.sheets(shown, folder, "look", columns=3, cell=(640, 640)), _CHECK)
+        by = {x["name"]: x for x in seen["scenes"]}
+        if weak := [o["own"] for o in new if not by.get(o["own"], {}).get("ok")]:
+            _question(folder, ["THESE SCENES ARE NOT GOOD ENOUGH YET. Change the files, then run the same command again:",
+                               *[f"- {files[n]}: {by.get(n, {}).get('problem', 'not judged')}" for n in weak]], files[weak[0]])
+        note.write_text(json.dumps(checked | {o["own"]: marks[o["own"]] for o in new}), encoding="utf-8")
+    from .auto import _layer
+    for o in layers:
+        for x in sounds_of(files[o["own"]].read_text(encoding="utf-8")):
+            if x["name"] in sound.names() and x["at"] < o["duration"]:
+                edits["overlays"].append(_layer(type="sfx", src=f"sfx:{x['name']}", mediaKind="audio", offset=round(o["offset"] + x["at"], 2), duration=x["seconds"],
+                                                volume=x["volume"], anchorScene=o["anchorScene"], group="motion", label="3D"))

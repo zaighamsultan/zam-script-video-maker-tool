@@ -11,6 +11,18 @@
         "The narration is final: not one word is changed, added or left out."
       ]
     },
+    "event": {
+      "title": "SHOW WHAT THE SENTENCE SAYS HAPPENS (the first and most important rule)",
+      "rules": [
+        "Never show the topic, show the event. Before you choose any picture write the sentence as an action: WHO or WHAT does WHAT to WHOM, and how does it END. The picture shows exactly this action, from its start to its end. Sentence: the light of the Sun reaches the Earth in 8 minutes. Wrong: a picture of the Sun, then a picture of the Earth. Right: light bursts out of the Sun, flies through space and hits the Earth while the minutes are counted.",
+        "The verb must be seen. Goes, reaches, falls, dies, breaks, grows, waits, looks, turns dark: if the viewer cannot see the verb without sound, the picture is wrong, however beautiful it is.",
+        "A time, a distance or an amount that the voice says is seen running on the picture: a clock that counts up, a countdown that reaches zero, a number that grows, a distance that is travelled. It runs while the event runs, and something happens when it ends.",
+        "If ... then ... after ...: show all three in this order. The cause happens, the time runs, the result comes. Sentence: if the Sun went out now, we would not know for 8 minutes. The Sun bursts and goes dark; over the land, still in sunshine, 8 minutes count down; at zero the land turns dark.",
+        "You, we, us, people: show a person living exactly this moment. The sunshine you are seeing right now: a person standing in the sunshine and looking toward the Sun.",
+        "Real first, then the idea: first a real clip or photo of the thing (light coming out of the Sun), and right after it the 3D picture that shows what no camera can film (the way of the light to the Earth, with its time).",
+        "First ask: can a camera film this event? Then use the real clip that shows the action itself (footage), not only the object. If no camera can film it, use own and describe the event; a ready made scene is used only when it shows exactly this event."
+      ]
+    },
     "story": {
       "title": "ONE STORY FROM THE FIRST PICTURE TO THE LAST (plan this before any single scene)",
       "rules": [
@@ -23,8 +35,8 @@
     "space": {
       "title": "ONE MOVING 3D WORLD (the 4D style: space plus time)",
       "rules": [
-        "The whole video is one continuous flight through 3D space. The camera never stands still and never jumps: it flies into a picture, pulls back, turns, and travels on to the next one.",
-        "Never a flat full-screen clip and never a hard cut. Real clips and photos hang in the 3D world as big framed pictures with depth, light and shadow, and the camera moves among them. The tool builds this by itself for every clip.",
+        "The whole video is one continuous flight. The camera never stands still and never jumps: it moves into a picture, on through it, and arrives in the next one.",
+        "Never a hard cut. Real clips and photos fill the whole screen from edge to edge. No picture frame, no film strip with holes, no border, no photo card, no album page, no wall or desk around them, never. The camera moves inside the real picture, and one picture turns into the next.",
         "Time is visible too: things grow, burn, break, get built, the sun crosses the sky, years pass, a small machine becomes a big one. In every shot something changes from its start to its end.",
         "Mix three things in every video: crafted 3D scenes, real photos of the real thing, and real video clips. After a crafted scene show real proof, after real proof show the idea in 3D.",
         "Decide the camera for every scene from its feeling: a slow push in for a secret, a face, a worry; a slow pull back to show how big, how lonely or how much; a slide to follow a movement or go from one thing to another. Neighbouring scenes move differently.",
@@ -36,7 +48,7 @@
       "rules": [
         "Time is the fourth dimension: every frame is the link between the frame before it and the frame after it. For each scene decide three things: what is the last thing the eye sees, what in it announces the next scene, and what does the viewer want to know at that moment.",
         "The two scenes must be alike in one real thing: the same shape, colour, light, object, place or movement. A round lamp and the moon, a road and a river, a train window and a picture frame, a hand giving a key and a hand taking it. The link must have a meaning in THIS script.",
-        "Do not use one way of joining for the whole video. Choose what fits these two scenes: the camera keeps moving the same way and the next scene slides in (follow), it tilts up through the sky and comes down in the new place (rise), it pulls back until the scene is one small picture (back), a shape stays while the world around it changes (match), something passes close to the lens (pass), or a thing opens and the next scene is inside it (light, crack, door, burn). Opening is only one of these ways: use it where a thing in the scene really opens.",
+        "Do not use one way of joining for the whole video. Choose what fits these two scenes: the camera keeps moving the same way and the next scene slides in (follow), it tilts up through the sky and comes down in the new place (rise), it pulls back until the scene is far away in a bigger world (back), a shape stays while the world around it changes (match), something passes close to the lens (pass), or a thing opens and the next scene is inside it (light, crack, door, burn). Opening is only one of these ways: use it where a thing in the scene really opens.",
         "The question stays open until the next picture answers it, and that answer opens the next question. Never answer everything before a scene closes.",
         "Inside one scene it is the same: while the eye is on one thing, the next one is already moving at the edge of the picture.",
         "Only the very last picture of the video is allowed to come to rest, on a question for the viewer."
@@ -50,7 +62,7 @@
         "100 years, a century, in the past, how it changed, evolution, step by step until today: the years really move and real pictures of each age come by, oldest first: evolution. The first great inventions of mankind: history.",
         "A journey, a road, a path, going, leaving, a train, a car, walking: the eye must travel too. Show the road or the rails really moving, with the name of the place on a sign that comes by: travel.",
         "A machine that builds a better machine, version after version: generations. The same change in far less time: window. Two things weighed against each other, small against big: compare. Jobs or money falling: collapse. Several possible futures: paths. A closing question: door.",
-        "A real name, place, company, machine or event: footage with the real thing. When no crafted scene fits the sentence exactly, use footage: a wrong scene is worse than none."
+        "A real name, place, company, machine or event: footage with the real thing. When no ready made scene fits the sentence exactly, never force one: footage of the action itself, or own."
       ]
     },
     "real": {
@@ -68,6 +80,7 @@
     "words": {
       "title": "SHOW EXACTLY WHAT IS SAID",
       "rules": [
+        "The thing alone is not enough. Say in one sentence what the picture shows; if it has no verb, or another verb than the narration, choose again.",
         "If the voice says brain, show a real brain: a scan, a model, an anatomy drawing. If it says electricity, show power lines, sparks, a bulb. If it says city, show that city. Never a vague mood picture.",
         "For the body, science and very old times, an old book drawing is clear and premium: ask for brain anatomy drawing, old map, old ship engraving. The camera then flies over the paper.",
         "Big or technical ideas are shown through physical things everybody knows: fire, stone, wood, coins, paper, sky, tools, craftsmen, food, animals.",
@@ -122,12 +135,12 @@
     }
   },
   "visuals": {
+    "footage": "1 to 5 real clips or real photos, each on the whole screen, the camera moving inside it, with its name on it. THE way to show real people, places, machines, events, companies, animals and things doing what the sentence says. Use it most often. For a real person, place, machine or event write its exact name in Title Case and a real photo is taken from Wikipedia",
+    "own": "a 3D scene made only for this sentence, for an event no camera can film or that must be seen with its time, distance or number: light flying from the Sun to the Earth while minutes are counted, blood running through a heart, a wall growing year by year, a country turning dark after a countdown. text = 1 to 3 plain English sentences (up to 90 words) that say what is seen at the start, what moves where, which clock or number runs from what to what, and how it ends. items (0 to 4) = its beats: label = what happens or is written there, i = the word on which it happens. When the event takes place in a real place (a field, a city, a room), give that item an image search: the real clip becomes the ground of the scene and the event happens on it. Needs at least 3 seconds",
     "sun": "a year or one short word made of burning rock comes OUT OF THE SUN, falls on a stone slab, breaks it and lands in rising dust. THE opening when the narration starts with a year or a big number, and only then. Any other video opens on its own real thing, close and strong, with footage. 1 item",
-    "footage": "1 to 5 real clips or real photos in the 3D world; the camera flies from one to the next, into each picture and out again, with its name beside it. THE way to show real people, places, machines, events, companies, animals and things. Use it most often. For a real person, place, machine or event write its exact name in Title Case and a real photo is taken from Wikipedia",
     "compare": "exactly 2 items: two real pictures side by side, the first on the left, then the second comes in from the right and grows bigger",
     "history": "a stone road through inventions, only when the sentence speaks about history, centuries or inventions. Only these can stand on it: Fire, Wheel, Printing Press, Steam Engine, Electricity, Internet; the LAST item is the big year or word it leads to, which then cracks open. For any other history use footage with the real pictures",
     "evolution": "3 to 6 ages of one thing, oldest first, on a road of years: the camera flies along it, days and nights race past, the dirt road becomes a highway, huts become towers, and a real picture of each age (the oldest brown, the newest in colour) stands up on its word. text = the span exactly as said, such as 100 Years (it counts down to Today) or 1920 - 2020. Example for travel: Horse Carriage, Steam Train, First Cars, Air Travel. THE picture for a line about change over many years",
-    "gallery": "3 to 5 kinds of people or things at work as REAL clips on photo cards on a wooden desk, then about 100 more matching cards join them in one network. Use it when the voice describes people doing real work one after the other (someone is baking, someone is repairing). The LAST item is not a person: it is the closing word or number (Everyone, 100x)",
     "network": "3 to 5 kinds of people, each at a desk doing their own work with their own tools (Doctor, Teacher, Farmer, Engineer, Chef, Lawyer, Programmer, Scientist, Artist, Tailor, Mechanic, Musician). Light comes down from the AI above to each one on their word, then the camera rises and dozens more are joined at once. text = the one power all are joined to, taken from this narration (AI, Sun, Queen, Water; AI only when the narration is about AI or machines). The LAST item is not a person: it is the closing word or number (Everyone, 100x). THE picture for a line about AI and every human. With things instead of people (Hospital, Bank, School) it shows named brass coins joined to one turning sphere",
     "generations": "2 to 4 versions in a wooden workshop, each building the next, better one (a machine or software that improves itself; the steps of a craft are footage)",
     "window": "1 or 2 spans of time such as 1000 Years, then 10 Years: a still room while years rush by outside the window",
@@ -139,6 +152,9 @@
     "travel": "a journey that really moves, under a real open sky: a steam train running on its rails, a car on a road, or a person walking down a path. text = train, car or walk, with the word night when it happens at night (train night). 1 to 4 signs come by on their words: real place names or short words the narration says (Amritsar, Lahore). THE picture for safar, journey, road, path, leaving, travelling"
   },
   "checks": [
+    "Say the sentence as WHO does WHAT, and how it ends: is exactly this seen happening, or only its topic?",
+    "Is every time, number or distance the voice says seen running, and does something happen when it ends?",
+    "Is there a person when the voice says you, we or people?",
     "Would a tired viewer on a phone understand this shot in one second?",
     "Does the picture prove the words heard at this moment?",
     "Does it look filmed, not generated?",
@@ -147,6 +163,7 @@
     "Is there a new shot at least every 4 seconds?",
     "Is it different from the shot before it?",
     "Seen without sound, do the scenes tell one story, step by step?",
-    "Are the joins different from each other, each with a reason in the story?"
+    "Are the joins different from each other, each with a reason in the story?",
+    "Are all real pictures on the whole screen, without any frame around them?"
   ]
 }

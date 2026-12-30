@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from zam import auto, director, eyes, jobs, llm, motion_media, pipeline, publish, rules, script_writer, variation
+from zam import auto, director, eyes, jobs, llm, motion_media, pipeline, publish, rules, script_writer
 from zam.models import Asset, Scene, Script, Word
 
 WEB = Path(__file__).resolve().parents[1] / "renderer" / "src"
@@ -135,12 +135,13 @@ def test_nothing_is_invented():
     assert director.true_card({"kind": "headline", "text": "AI risk", "sub": "OpenAI researchers"}, tokens)
 
 
-def test_every_gallery_ends_in_the_network():
+def test_photo_cards_become_full_screen_pictures():
     tokens = "kal ek computer doctor scientist lawyer aur programmer ka kaam karega".split()
     v = {"kind": "gallery", "text": "", "i": 0, "items": [{"i": i, "label": x, "image": x.lower() + " working hands"} for i, x in
                                                         ((3, "Doctor"), (4, "Scientist"), (5, "Lawyer"), (7, "Programmer"))]}
-    items = director._check_visual(v, tokens, set())["items"]
-    assert [i["label"] for i in items][-2:] == ["Programmer", "Everyone"] and items[3]["image"] and "image" not in items[-1]
+    m = director._check_visual(v, tokens, set())
+    assert m["kind"] == "footage" and [i["label"] for i in m["items"]] == ["Doctor", "Scientist", "Lawyer", "Programmer"]
+    assert "gallery" not in rules.book()["visuals"]
 
 
 def test_footage_waits_for_its_word():
@@ -570,4 +571,4 @@ def test_each_video_gets_another_style(tmp_path, monkeypatch):
     monkeypatch.setattr(history.config, "WORK_DIR", tmp_path)
     for e in ("cinema", "album"):
         history.add({"edit": e})
-    assert {history.fresh(variation.EDITS, "edit") for _ in range(30)} == {"wall", "archive"}
+    assert {history.fresh(("cinema", "album", "wall", "archive"), "edit") for _ in range(30)} == {"wall", "archive"}

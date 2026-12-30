@@ -27,7 +27,7 @@ from . import config, jobs, matching, media, render, sources, storyboard
 from .models import Asset
 from .sources import Candidate
 
-FULL = ("footage", "tv", "compare")  # پوری اسکرین والے: بڑا سائز، اور لمبے وقت کے لیے دوسری clip بھی
+FULL = ("footage", "tv", "compare", "own")  # پوری اسکرین والے: بڑا سائز، اور لمبے وقت کے لیے دوسری clip بھی
 KINDS = ("gallery", *FULL, "monument", "window", "evolution")
 PRINT = (960, 960)
 SIZES = {"gallery": (640, 640), "monument": (1600, 900), "window": (1024, 768), "evolution": (1280, 902)}
@@ -280,7 +280,7 @@ def prepare(scene_id: int, motion: dict, d: Path, secs: float, grade: str = "", 
     for i, item in enumerate(motion.get("items") or []):
         last_in_gallery = kind == "gallery" and i > 0 and i == len(motion["items"]) - 1
         label = (labels or {}).get(item["label"], item["label"])
-        query = item.get("image") or ("" if re.search(r"[\u0600-\u06FF]", label) else label)
+        query = item.get("image") or ("" if kind == "own" or re.search(r"[\u0600-\u06FF]", label) else label)
         if kind in BACKDROP:
             query = "" if i else item.get("image") or BACKDROP[kind]
         if last_in_gallery and i >= 3 and (found := jobs.atlas(log)):  # باقی پیشوں کے ایک جیسے cards
@@ -293,8 +293,8 @@ def prepare(scene_id: int, motion: dict, d: Path, secs: float, grade: str = "", 
             out.append(None)
             continue
         slot = f"pic_{scene_id:02d}_{first + i}"  # ایک سین میں کئی مناظر ہوں تو نام نہ ٹکرائیں
-        want = 2 if full and spans and i < len(spans) and spans[i] > 4.4 else 1
-        key = hashlib.sha1(f"{VERSION}|{kind}|{query}|{secs:.1f}|{grade}|{size}|{want}|{matching.picks.get(query, '')}".encode()).hexdigest()[:12]
+        want = 2 if full and kind != "own" and spans and i < len(spans) and spans[i] > 4.4 else 1
+        key = hashlib.sha1(f"{VERSION}|{kind}|{query}|{secs:.1f}|{grade}|{size}|{want}|{matching.picks.get(query, '')}{matching.picks.get(query + matching.MIDDLE, '')}".encode()).hexdigest()[:12]
         old = index.get(slot)
         if old and old["key"] == key and all((d / f["src"]).exists() for f in (old["file"], *old["file"].get("more", []))):
             out.append(old["file"])
@@ -327,6 +327,8 @@ def prepare(scene_id: int, motion: dict, d: Path, secs: float, grade: str = "", 
             made = {"src": name, "kind": "video" if as_video else "image"}
             if full:
                 made["aspect"] = shape_of(d / name, made["kind"], size)
+                if not as_video and c.key == matching.picks.get(query) and (middle := matching.picks.get(query + matching.MIDDLE)):
+                    made["focus"] = int(middle) / 100
                 if credit := _credit(c):
                     made["credit"] = credit
             mine.append(asset)

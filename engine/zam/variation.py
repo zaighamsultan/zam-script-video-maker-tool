@@ -35,8 +35,6 @@ FONTS = {
 AVOID_LAST = 2
 
 
-# اصلی فوٹیج کی editing کا انداز (web/src/remotion/motion/footage.tsx): پس منظر، frame، نام کی لکھائی اور cuts
-EDITS = ("cinema", "album", "wall", "archive")
 CLASSIC_GRADES = ("warm_film", "natural", "clean_bright")
 
 
@@ -58,5 +56,4 @@ def pick_variation(recent: list[str], template: str | None = None, seed: int | N
         "captionPosition": rng.choice(POSITIONS),
         "zoom": round(rng.uniform(1.04, 1.15), 3),  # Ken Burns: کلپ آہستہ آہستہ کتنا بڑا ہو
         "font": rng.choice(FONTS[template]),
-        "edit": rng.choice(EDITS),
     }

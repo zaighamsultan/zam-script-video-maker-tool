@@ -4,12 +4,12 @@ import { AbsoluteFill, Sequence, continueRender, delayRender, getRemotionEnviron
 import { ThreeCanvas } from "@remotion/three";
 import { loadFont } from "@remotion/fonts";
 import type { Edit, MotionKind, Overlay, Style, Timeline } from "../types";
-import { RealSky, ease, type MotionItem, type SceneProps } from "./kit";
+import { Atmosphere, RealSky, ease, type MotionItem, type SceneProps } from "./kit";
 import { Credit, Name, plan } from "./footage";
 import { AFTER, Early, LeavingBy, Link, hintFor, useJoints, useSceneTime } from "./bridge";
 import { Evolution, yearCount } from "./evolution";
 import { flight, openingAt, type Run } from "./flight";
-import { Journey, panelsOf } from "./journey";
+import { Full, panelsOf } from "./full";
 import { Clip, Drawn, Gallery, Gate, GateState, PreviewVideos, useClips, useImages, type Channel, type ClipProps } from "./heritage";
 import { Collapse, Monument, Passing } from "./nature";
 import { SunWord } from "./sun";
@@ -19,11 +19,15 @@ import { Paths } from "./paths";
 import { People } from "./people";
 import { Travel } from "./travel";
 import { tradeOf } from "./workers";
+import { OWN } from "../own";
 
 /** اصلی clips/تصاویر والے مناظر؛ فائلیں zam/motion_media.py بناتا ہے */
-const CLIP_SCENES = { gallery: Gallery, monument: Monument, window: Passing, evolution: Evolution } satisfies Partial<Record<MotionKind, React.FC<SceneProps & ClipProps>>>;
+const CLIP_SCENES = { gallery: Gallery, monument: Monument, window: Passing, evolution: Evolution, own: Gallery } satisfies Partial<Record<MotionKind, React.FC<SceneProps & ClipProps>>>;
 type ClipKind = keyof typeof CLIP_SCENES;
 const hasClips = (k?: MotionKind): k is ClipKind => !!k && k in CLIP_SCENES;
+
+/** "own": a scene written for one sentence of this video (zam/own.py puts it into src/own) */
+const Empty: React.FC<SceneProps & ClipProps> = () => <Atmosphere bg="#0A0C12" fogNear={20} fogFar={60} />;
 
 /** compare: دونوں کی اصلی تصویر ہو تو اصلی چیزیں، ورنہ 3D ڈھانچہ */
 const isVersus = (o: Overlay) => o.motion === "compare" && !!o.items?.[1]?.src && !!o.items[0].src;
@@ -81,7 +85,7 @@ function Real({ o, run, dur, start, cards, timeline, src, style }: { o?: Overlay
   const { width, height, fps } = useVideoConfig();
   const t = useSceneTime();
   const early = useContext(Early);
-  const [look, seed, tall, u] = [style.edit ?? "cinema", style.seed % 97, height > width, Math.min(width, height)] as const;
+  const [seed, tall, u] = [style.seed % 97, height > width, Math.min(width, height)] as const;
   const { shots, panels, which, stops } = useMemo(() => {
     const shots = run?.shots ?? plan(o?.items ?? [], dur, seed);
     return { shots, stops: run?.stops ?? [], ...panelsOf(shots) };
@@ -100,15 +104,15 @@ function Real({ o, run, dur, start, cards, timeline, src, style }: { o?: Overlay
   const at = start + (stop?.at ?? 0);
   const busy = cards.some((c) => c.type === "card" && !c.hidden && startOf(c, timeline) < at + 2.4 && startOf(c, timeline) + c.duration > at);
   // نام اپنی ہی تصویر پر رہے: کیمرہ اگلی کی طرف چلے تو ہٹ جائے
-  const until = stop ? Math.min(stop.end, stop.at + 3.6, shots.find((s) => s.from > stop.at + 0.4)?.from ?? 99, o ? 99 : Math.max(stop.at + 1, dur - 0.85)) : 0; // کیمرہ نکلنے لگے تو نام captions پر نہ پھسلے
-  const show = !stop || busy ? 0 : ease(t, stop.at + 0.05, stop.at + 0.5) * (1 - ease(t, until - 0.45, until - 0.15));
+  const until = stop ? Math.min(stop.end, stop.at + 3.6, shots.find((s) => s.from > stop.at + 0.4)?.from ?? 99, o ? 99 : Math.max(stop.at + 1, dur - 0.5)) : 0; // کیمرہ نکلنے لگے تو نام captions پر نہ پھسلے
+  const show = !stop || busy ? 0 : ease(t, stop.at - 0.05, stop.at + 0.28) * (1 - ease(t, until - 0.45, until - 0.15));
   return (
     <Stage width={width} height={height}
-      scene={<Journey t={t} dur={dur} tall={tall} look={look} seed={seed} accent={style.accent} shots={shots} panels={panels} which={which} versus={versus} pictures={pictures} channels={channels} videoRefs={refs} />}>
+      scene={<Full t={t} dur={dur} tall={tall} seed={seed} shots={shots} panels={panels} which={which} versus={versus} pictures={pictures} channels={channels} videoRefs={refs} />}>
       <PreviewVideos channels={channels} refs={refs} fps={fps} early={early} />
       <AbsoluteFill style={{ background: "linear-gradient(0deg, rgba(8,5,2,.6) 0%, rgba(8,5,2,.18) 24%, transparent 38%)" }} />
       <div style={{ position: "absolute", left: "6%", right: "6%", bottom: tall ? "22%" : "16.5%", display: "flex", justifyContent: tall ? "center" : nth % 2 ? "flex-end" : "flex-start" }}>
-        <Name text={stop?.label ?? ""} look={look} u={u} k={show} accent={style.accent} large={false} align={tall ? "center" : nth % 2 ? "right" : "left"} />
+        <Name text={stop?.label ?? ""} u={u} k={show} accent={style.accent} align={tall ? "center" : nth % 2 ? "right" : "left"} />
       </div>
       <Credit text={shot?.pic?.credit} u={u} />
     </Stage>
@@ -188,8 +192,6 @@ function Stage({ width, height, scene, children, sky, secs = 0 }: { sky?: string
         </Gate.Provider>
       </ThreeCanvas>
       {above && <PreviewVideos channels={[above]} refs={skyRefs} fps={fps} early={early} />}
-      {/* کیمرے کا کنارہ: ہلکا vignette */}
-      <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(0,0,0,.55) 100%)" }} />
       {children}
     </AbsoluteFill>
   );
@@ -208,7 +210,7 @@ function PictureMotion({ o, kind, font, src }: { o: Overlay; kind: ClipKind; fon
   const refs = useMemo(() => Array.from({ length: items.length }, () => createRef<HTMLVideoElement>()), [items.length]);
   if (!pictures) return null;
   const props = { t, dur: o.duration, text: o.text, items, font, tall: height > width, pictures, channels, videoRefs: refs };
-  const Scene = CLIP_SCENES[kind];
+  const Scene = kind === "own" ? OWN[o.own ?? ""] ?? Empty : CLIP_SCENES[kind];
   return (
     <Stage width={width} height={height} sky={o.sky ? src(o.sky.src) : undefined} secs={o.duration} scene={<Scene {...props} />}>
       {kind === "evolution" && <Hud o={o} t={t} items={items} font={font} />}

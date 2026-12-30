@@ -96,9 +96,9 @@ def plain_script(text: str, language: str) -> Script:
 # ہر منظر میں کتنی چیزیں ہو سکتی ہیں
 LIMITS = {"sun": (1, 1), "footage": (1, 5), "history": (3, 7), "evolution": (2, 6), "gallery": (3, 7), "tv": (1, 5), "compare": (2, 2), "generations": (2, 4),
           "window": (1, 2), "collapse": (2, 2), "compress": (2, 2), "paths": (3, 5), "door": (1, 1), "monument": (1, 2),
-          "network": (2, 6), "crowd": (1, 4), "travel": (1, 4)}
+          "network": (2, 6), "crowd": (1, 4), "travel": (1, 4), "own": (0, 4)}
 
-FREE = ("footage",)  # اصلی فوٹیج: جتنی بار چاہیں؛ باقی ہر منظر ایک ویڈیو میں زیادہ سے زیادہ دو بار
+FREE = ("footage", "own")  # اصلی فوٹیج: جتنی بار چاہیں؛ باقی ہر منظر ایک ویڈیو میں زیادہ سے زیادہ دو بار
 # history کی راہ پر صرف وہی چیزیں کھڑی ہو سکتی ہیں جو 3D میں بنی ہیں؛ باقی تاریخ اصلی تصویروں سے
 _RELICS = re.compile(r"fire|\baag\b|wheel|print|press|book|steam|train|engine|factory|electric|light|bulb|internet|web|computer|phone|"
                      r"bijli|chaap|kitab|bhaap|آگ|پہی|چھاپ|کتاب|بھاپ|انجن|ریل|بجلی|بلب|انٹرنیٹ|کمپیوٹر", re.I)
@@ -110,7 +110,7 @@ OPENINGS = {"light": "a shining round thing opens: the sun, a lamp, a bulb, the 
             "burn": "a photo, a paper, a map or a film burns through from its middle",
             "follow": "the camera keeps moving the same way and the next scene slides in: a train, a road, a walk, a hand passing something on",
             "rise": "the camera tilts up through the sky and comes down in the next place or time: a new day, another city, years later",
-            "back": "the camera pulls back until this scene is one small picture in a much bigger world: a memory, one life among many",
+            "back": "the camera pulls back until this scene is far away and small in a much bigger world: a memory, one life among many",
             "match": "a shape stays where it is while the world around it changes: a lamp becomes the moon, a wheel becomes a clock",
             "pass": "something dark passes close to the lens: a door post, a train, a person, smoke"}
 INSIDE = ("light", "crack", "door", "burn")
@@ -178,19 +178,21 @@ HOW TO WRITE THE PLAN
 - story, before any scene: line = the whole video in one sentence, as a path from the first picture to the last. thread = the one real
   thing of this narration that is seen again and again and changes on the way ("the house key").
 - step: what this scene does on that path. idea and pictures must do exactly this step, and lead to the step of the next scene.
-- idea: in one sentence, what must the viewer understand and feel in this scene, and which picture proves it?
+- idea: the sentence as an action: WHO or WHAT does WHAT, and how does it end? Then what the eye sees of it. Every visual and every shot
+  of this scene must show this action. This is the most important line of the plan.
 - visuals: 1 to 3 per scene, in spoken order; a scene without any is allowed only when it is shorter than 6 words. "i" = the number of the word where that visual takes over the screen (0 = from the
   start). When the sentence moves to a new idea, start a new visual there; each needs at least 2 seconds, about 5 words. A visual
   leaves about 3 seconds after its last item and your shots take over, so plan shots for the whole scene.
-- About half of the scenes use footage, so that the video stays real; the others use the crafted visuals where an idea cannot be
-  filmed or a journey moves (travel). Never the same crafted visual in two scenes that follow each other.
+- For every scene in this order: can a camera film this very action? footage. Can it not, or does a time or a number run? own, best
+  right after one real shot of the same thing. Is one of the ready made visuals exactly this event? Then that one. About half of the
+  video stays real footage. Never the same ready made visual in two scenes that follow each other.
 - items: in spoken order, each on a DIFFERENT word number, not before the visual's own "i". label = 1 to 3 words.
-- image: for footage, evolution, compare, gallery and item 1 of window: an ENGLISH search of 2 to 4 words that shows exactly that thing as a
+- image: for footage, evolution, compare, item 1 of window, and an own beat that happens in a real place: an ENGLISH search of 2 to 4 words that shows exactly that thing as a
   camera films it, close and clear ("doctor stethoscope patient", "power lines sunset", "human brain scan"). For one specific
   real person, building, machine or event: its exact name in Title Case ("Geoffrey Hinton", "ENIAC Computer", "Moon Landing"),
   and nothing else. For evolution name the old thing itself in lower case ("vintage steam locomotive", "horse carriage street",
-  "vintage car 1920s"). Empty for everything else and for the last gallery item.
-- shots: real footage for every scene, one for about every 8 words: "i" = the word it illustrates, first one i = 0, "show" = an
+  "vintage car 1920s"). Empty for everything else.
+- shots: real footage that shows the ACTION ("man looking at sunrise", not "sun"), for every scene, one for about every 8 words: "i" = the word it illustrates, first one i = 0, "show" = an
   ENGLISH search of 2 to 4 words for something a camera really films, matching the words heard from there on. Every shot shows
   something different. label = its name on the screen: 1 to 3 plain English words, true for this picture ("House Key", "Night
   Train"), "" when it needs no name. Never the words futuristic, neon, hologram, glowing, digital, 3D, abstract, concept.
@@ -217,7 +219,7 @@ BEFORE YOU ANSWER, go through your plan shot by shot and ask
 {rules.checks()}
 Change every shot that fails.
 
-FOR EVERY SCENE go through all the rules above and apply each one that fits this scene; leave out what does not fit it. The two
+FOR EVERY SCENE go through all the rules above and apply each one that fits this scene; leave out what does not fit it. The
 examples teach the method on two subjects. Never reuse their pictures: every picture comes from the narration in front of you.
 
 EXAMPLE 1, a sentence about history: "0:2027 1:insani 2:tareekh 3:ka 4:ek 5:naya 6:mor 7:shayad 8:ban 9:sakta 10:hai. 11:Ek 12:aisi 13:duniya
@@ -234,7 +236,19 @@ comb becomes the gold coins on the market table of the next scene", "Why was it 
 EXAMPLE 3, a journey: "0:Barish 1:mein 2:postman 3:pahar 4:ke 5:raste 6:se 7:gaon 8:tak 9:pahuncha."
 -> travel "walk" at 0 with Mountain Path@5, Village@7; shots "rain on mountain path"@0 label "Mountain Path", "old village houses"@7
 label "Village". camera: out. bridge: follow, "his steps on the path become the steps at the door of the next scene", "Who is waiting
-for the letter?"."""
+for the letter?".
+
+EXAMPLE 4, events nobody can film, with a time in them: "0:Suraj 1:ki 2:roshni 3:8 4:minute 5:mein 6:zameen 7:tak 8:pohanchti 9:hai." /
+"0:Yaani 1:jo 2:dhoop 3:aap 4:abhi 5:dekh 6:rahe 7:hain, 8:woh 9:8 10:minute 11:purani 12:hai." /
+"0:Agar 1:suraj 2:abhi 3:bujh 4:jaye, 5:to 6:hamein 7:8 8:minute 9:tak 10:pata 11:hi 12:nahi 13:chalega."
+-> scene 1: footage at 0 with Sunlight@0 ("sun surface solar flare": light really coming out of the Sun); own at 4: "The Sun on the left, the Earth far
+on the right. An arrow of light leaves the Sun and flies to the Earth. Above it the minutes run from 0 to 8. When it hits the Earth, its
+day side lights up and 8 Minutes stands there.", items Light Leaves@4, 8 Minutes@8.
+-> scene 2: footage at 0 with Sunlight@2 ("man looking at sunrise"), 8 Minutes Old@9 ("woman face sunlight field"): a person who sees this very light.
+-> scene 3: own at 0: "The Sun shines, then it bursts and collapses into a dark ember. The Earth beside it is still lit.", items Sun Dies@3; own at
+5: "A real land in bright sunshine. In the sky above it a countdown runs from 8:00 to 0:00. At zero darkness falls over the land and stars
+come out.", items Countdown@6 ("sunny green valley"), Darkness@13.
+Look at the method: each picture is the verb of its sentence, each time is seen running, each end has a result."""
 
 
 def tokens_of(scene: Scene) -> list[str]:
@@ -405,6 +419,8 @@ def _check_visual(v: dict, tokens: list[str], said: set[str]) -> dict | None:
         v = {**v, "kind": "footage"}
     if v["kind"] == "history" and v["items"] and not all(_RELICS.search(it["label"]) for it in v["items"][:-1]):
         v = _as_footage(v, tokens)
+    if v["kind"] == "gallery":  # photo cards on a desk: real pictures now always fill the screen
+        v = _as_footage({**v, "items": [it for it in v["items"] if it.get("image", "").strip()] or v["items"]}, tokens)
     lo, hi = LIMITS[v["kind"]]
     n, start = len(tokens), max(0, v["i"])
     if start >= n:
@@ -424,6 +440,13 @@ def _check_visual(v: dict, tokens: list[str], said: set[str]) -> dict | None:
     items = [it for it in items if it["label"]]
     text = v["text"].strip()[:80] if _true_numbers(v["text"], said) else ""
     text = words_en.name_en(text)
+    if v["kind"] == "own":  # what happens, in words, for the one who builds the scene; only its labels are read by the viewer
+        text = re.sub(r"\s+", " ", v["text"].replace("|", ",")).strip()[:600]
+        if len(text.split()) < 6:
+            return None
+        for it in items:
+            if not it.get("image"):
+                it.pop("image", None)
     if v["kind"] == "sun" and items:
         items = items[:1]
         text = text or items[0]["label"]
@@ -446,17 +469,6 @@ def _check_visual(v: dict, tokens: list[str], said: set[str]) -> dict | None:
         elif len(text) > 14:  # بیچ کا نام بڑا لکھا جاتا ہے، لمبا ہو تو فریم سے نکل جائے گا
             short = "".join(w[0] for w in text.split() if w[0].isupper())
             text = short if 2 <= len(short) <= 5 and _bare(short) in map(_bare, tokens) else "AI" if any(_MACHINE.match(_bare(w)) for w in tokens) else items[-1]["label"]
-    if v["kind"] == "gallery" and items and not _CLOSING.search(items[-1]["label"]) and len(items) < hi:
-        # آخری چیز بھی ایک انسان ہے: اسے تصویر دیں، اور network کے لیے آخر میں "Everyone"
-        items[-1].setdefault("image", picture_search(f"{items[-1]['label'].lower()} working"))
-        end = tokens[min(prev + 2, n - 1)]
-        items.append({"label": "Everyone", "word": end.strip(_MARKS) or end})
-    if v["kind"] == "gallery" and items:
-        items[-1].pop("image", None)
-        if re.search(r"\d", text) or not text:  # بیچ میں ایک لفظ (AI)؛ عدد آخری چیز میں ہے
-            text = "AI" if {"ai", "اے"} & set(map(_bare, tokens)) else ""
-        if number := re.search(r"\d[\d,]*\s?[xX%]?", items[-1]["label"]):  # "100x AI" → "100x"
-            items[-1]["label"] = number.group(0).strip()
     if v["kind"] == "travel":  # سواری narration سے: ریل، گاڑی، ورنہ پیدل
         text = travel_text(" ".join(tokens), v["text"])
         items = [{k: x for k, x in it.items() if k != "image"} for it in items]
@@ -575,8 +587,7 @@ def _rules_for(scene: Scene, last: bool, opening: bool) -> list[dict]:
             if stop is not None and ai is not None and ai > stop:
                 out.append(_visual("network", "AI", stop + 1, ["Work", "Science", "Money", "Life"], _spread(stop + 1, n - 1, 4)))
     elif len(jobs) >= 3:
-        out.append(_visual("gallery", "AI" if ai is not None else "", 0, [*(j for _, j in jobs[:5]), "Everyone"],
-                           [*(i for i, _ in jobs[:5]), n - 1] if jobs[:5][-1][0] < n - 1 else []))
+        out.append(_visual("footage", "", 0, [j for _, j in jobs[:5]], [i for i, _ in jobs[:5]]))
     elif sum(_bare(w) in ("ai", "اے", "machine", "مشین") for w in t) >= 2 and n >= 6 \
             and _has(t, "banane", "banaya", "banana", "build", "create", "بنایا", "بنانے", "بنانا") is not None:
         out.append(_visual("generations", "AI", 0, ["v1", "v2", "v3", "v4"], _spread(min(2, n - 4), n - 1, 4)))
@@ -783,7 +794,7 @@ def _thing(scene: Scene, first: bool) -> str:
 _HOW = {"light": "becomes a light, and inside it we already see", "crack": "cracks open, and behind it we already see",
         "door": "opens like a door, and behind it we already see", "burn": "burns through, and under it we already see",
         "follow": "moves on, and the same movement brings in", "rise": "is left below as the camera goes up through the sky and comes down on",
-        "back": "becomes one small picture in the bigger world of", "match": "keeps its shape and turns into", "pass": "passes close to the lens, and behind it is"}
+        "back": "goes far away, and around it is the bigger world of", "match": "keeps its shape and turns into", "pass": "passes close to the lens, and behind it is"}
 
 
 def link_scenes(script: Script) -> None:

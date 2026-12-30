@@ -95,6 +95,6 @@ Where judgement is needed (which picture fits, is this shot right) it writes a `
 - **Pictures** come only from Pixabay, Pexels, Unsplash, NASA and Wikimedia Commons, with their credits in `publish.txt`. Never from YouTube.
 - **Facts** are checked on the web, but read the script before you say yes. You are the publisher.
 - **YouTube** wants original work: put a sentence of your own opinion into every video, and answer the "altered or synthetic content" question honestly.
-- **Licenses of others**: the 3D scenes are drawn with [Remotion](https://www.remotion.dev/license), free for individuals and small teams; larger companies need its license. The bundled font is under the SIL Open Font License.
+- **Licenses of others**: the 3D scenes are drawn with [Remotion](https://www.remotion.dev/license), free for individuals and small teams; larger companies need its license. The bundled font is under the SIL Open Font License. The map of the Earth is Natural Earth III by Tom Patterson (shadedrelief.com), public domain.
 - Tested on Windows 11. The macOS and Linux setup is written but not tried yet.
 - Update: `git pull` in the skill folder, then run setup again.

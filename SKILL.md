@@ -29,6 +29,24 @@ and, when DaVinci Resolve is there, the `ZAM Video` button in place. Then tell t
 - **DaVinci Resolve** is recommended (free, blackmagicdesign.com) because the video can be edited there. Without it nothing is lost: the
   finished video and a DaVinci file are in the folder all the same.
 
+## The most important rule: show what the sentence says happens
+
+Never show the topic, show the event. Say every sentence as **who or what does what, and how does it end**, and show exactly that, with a
+real clip or, when no camera can film it, with a 3D scene made for this one sentence (`own`).
+
+| Voice | Wrong (the topic) | Right (the event) |
+|---|---|---|
+| The light of the Sun reaches the Earth in 8 minutes | a Sun, then an Earth | real light bursts out of the Sun; then in 3D an arrow of light flies to the Earth while 0 to 8 Minutes run above it |
+| The sunshine you see now is 8 minutes old | a wheat field | a person standing in the sunshine, looking toward the Sun |
+| If the Sun went out now, we would not know for 8 minutes | an eclipse, a door | the Sun bursts and goes dark; over a sunny land 8:00 counts down; at 0:00 the land turns dark |
+
+- The verb is seen. A spoken time, number or distance **runs** on the screen, and something happens when it ends.
+- "You, we, people" = a person in exactly this moment.
+- First the real thing, then the 3D that explains it.
+- Real pictures always fill the **whole screen**: no picture frames, film strips, borders or photo cards around them.
+
+If one picture of your plan only shows the topic, the plan is not ready for the user.
+
 ## 1. Three ways to start
 
 Ask the user (skip it when their message already answers it):
@@ -59,7 +77,7 @@ It gives the video its number (`video-1`, `video-2` ...). The engine now asks fo
 
 ## 3. The approval (never skip it)
 
-At `APPROVAL:` show the user, scene by scene, the exact narration and in one line what is seen, plus the length and how many ElevenLabs characters
+At `APPROVAL:` show the user, scene by scene, the exact narration and in one line what **happens** on the screen, plus the length and how many ElevenLabs characters
 it will use. Remind them once that one honest sentence of their **own opinion** makes the video theirs (YouTube demotes mass-produced videos).
 Then wait. Their "yes" has to be in the chat.
 
@@ -79,7 +97,8 @@ per minute of video on a laptop): run it in the background and tell the user wha
 3. Write the answer as one JSON object, exactly in the shape of the schema, to the file it names (UTF-8, no comments).
 4. Run `zam go video-N` again. If the answer does not fit, the question comes back with the reason.
 
-The questions are: the visual plan, which found picture fits best, how each Urdu or Hindi word is pronounced, whether the shots show what is said,
+The questions are: the visual plan, which found picture fits best, the scenes of its own (you write each as a small TSX file; read
+[references/own-scenes.md](references/own-scenes.md) first, then judge its still frames as strictly as the user would: change the file until a child understands it), how each Urdu or Hindi word is pronounced, whether the shots show what is said,
 and a last look at the finished video. Answer them yourself with care; do not ask the user. If the last look finds a real mistake, fix it
 (usually through the visual script) before you hand the video over.
 
@@ -117,6 +136,7 @@ their folder/
 
 - **Pictures**: only free, licensed sources through the engine. Never footage from YouTube or from other people's videos; a link the user
   gives is only for learning the style. Credits stay in the description.
+- **The event, not the topic**: see the rule at the top. It counts for every subject and every sentence.
 - **Real, not generated**: no AI-made human faces, no real person saying or doing what they did not. One look over the whole video.
 - **True**: no invented fact, quote, source or headline.
 - **Script word for word** once approved. Numbers and years are spoken in English in every language; labels on screen are English; the

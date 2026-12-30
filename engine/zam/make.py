@@ -14,7 +14,7 @@ import shutil
 from pathlib import Path
 from typing import Callable
 
-from . import auto, config, davinci, deliver, director, draw, editing, eyes, grading, history, llm, matching, nature, pipeline, script_writer, sound, variation, words_en
+from . import auto, config, davinci, deliver, director, draw, editing, eyes, grading, history, llm, matching, nature, own, pipeline, script_writer, sound, variation, words_en
 from .models import YOUR_TAKE_MARKER, Asset, Script
 
 LOOKS = 2  # how often weak shots are replaced after a look at them
@@ -71,7 +71,8 @@ class Video:
 
     def plan(self) -> None:
         text = (self.work / "input.txt").read_text(encoding="utf-8")
-        lang = "ur" if words_en.is_urdu(text) else "en"
+        told = "\n".join(re.findall(r"^\s*Narration\s*:\s*(.+)$", text, re.M | re.I)) or text  # the plan lines around it are always English
+        lang = "ur" if words_en.is_urdu(told) else "en"
         script = script_writer.parse_formatted(text, lang) or director.plain_script(text, lang)
         if any(YOUR_TAKE_MARKER in s.narration for s in script.scenes):
             raise llm.LLMError("the script still has the [[YOUR TAKE]] mark: ask the user for one honest sentence of their own opinion")
@@ -95,7 +96,6 @@ class Video:
         if classic:
             v |= {"captionPosition": "lower", "transition": "fade", "accent": random.choice(CLASSIC)}
             grade["look"] = history.fresh(variation.CLASSIC_GRADES, "look")
-        v["edit"] = history.fresh(variation.EDITS, "edit")
         return {"variation": v, "grade": grade}
 
     # ------------------------------------------------------------ 2) the video
@@ -117,6 +117,7 @@ class Video:
             auto.add_layers(self.work, script, timeline, script.options.get("tone", ""), pipeline.Progress(self.log))
             self.save(layers=timeline["fingerprint"])
         edits = editing.load(self.work)
+        own.build(self.work, script, timeline, edits, d, self.log)
         drawn = draw.pieces(d, timeline, script.options["variation"], edits, self.work / "drawn", self.log)
         self.log("🔊 sound ...")
         music = Path(self.state["music"]) if self.state["music"] else None
@@ -131,7 +132,7 @@ class Video:
         plan = deliver.hand_over(self.folder, script, timeline, drawn, sounds, assets, final, visual)
         davinci.write(self.folder, plan, sound.library())
         if not self.state.get("counted"):
-            history.add({"template": script.options["variation"]["template"], "edit": script.options["variation"]["edit"], "look": script.options["grade"]["look"],
+            history.add({"template": script.options["variation"]["template"], "look": script.options["grade"]["look"],
                          "vfx": next((o.get("label") for o in edits["overlays"] if o.get("group") == "tpl"), None),
                          "kinds": " > ".join(m["kind"] for s in script.scenes for m in s.motions())})
         self.save(step="check", counted=True)

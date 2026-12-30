@@ -20,6 +20,8 @@ NEAR = 2.5  # seconds around a scene in which another layer can still be seen in
 def _sources() -> str:
     h = hashlib.sha1()
     for f in sorted((config.RENDERER / "src").rglob("*.ts*")):
+        if f.parent.name == "own":  # scenes of one video: only the piece that shows one depends on it (ownKey in the layer)
+            continue
         h.update(f.read_bytes())
     return h.hexdigest()[:12]
 
@@ -96,6 +98,17 @@ def pieces(d: Path, timeline: dict, style: dict, edits: dict, out: Path, log: Ca
     if proc.wait():
         raise RuntimeError("drawing stopped; what is finished is kept, run the same command again.\n" + "\n".join(tail[-12:]))
     return items
+
+
+def stills(d: Path, timeline: dict, style: dict, edits: dict, wanted: list[tuple[Path, int]]) -> None:
+    """Single frames of the picture layer, for a look before everything is drawn."""
+    job = wanted[0][0].parent / "stills.json"
+    props = {"timeline": timeline, "style": style, "edit": edits, "brand": None, "layer": "picture"}
+    job.write_text(json.dumps({"publicDir": str(d.resolve()), "props": props, "items": [],
+                               "stills": [{"out": str(f.resolve()), "frame": n} for f, n in wanted]}, ensure_ascii=False), encoding="utf-8")
+    done = subprocess.run([shutil.which("node"), "render.mjs", str(job.resolve())], cwd=config.RENDERER, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if done.returncode:
+        raise RuntimeError("a scene could not be drawn:\n" + "\n".join((done.stdout + done.stderr).strip().splitlines()[-14:]))
 
 
 def _listing(items: list[dict], out: Path) -> Path:

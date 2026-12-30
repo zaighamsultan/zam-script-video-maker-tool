@@ -6,6 +6,7 @@ import json
 import math
 import random
 import shutil
+import subprocess
 from dataclasses import asdict
 from pathlib import Path
 from typing import Callable
@@ -73,7 +74,6 @@ def make_voices(script: Script, project: Path, demo: bool, progress: Progress) -
     fresh: set[int] = set()  # جن کی آواز ابھی بنی: صرف انہی کے عدد سنے جاتے ہیں
 
     def make(scene: Scene, again: bool = False) -> SceneAudio:
-        cache = audio_dir / f"voice_{scene.id:02d}.json"
         text = voice.spoken_text(scene)
         tokens = shown = speak = text.split()
         entry = reading.get("scenes", {}).get(str(scene.id))
@@ -84,6 +84,8 @@ def make_voices(script: Script, project: Path, demo: bool, progress: Progress) -
         elif script.language == "ur" and not demo:  # captions کا انداز کچھ بھی ہو، عدد انگریزی میں ہی بولے جائیں
             speak = english_numbers(tokens, tokens)
             text = " ".join(speak) if speak != tokens else text
+        # every spoken text keeps its own file: going back to an earlier version of a scene costs nothing
+        cache = audio_dir / f"voice_{scene.id:02d}_{hashlib.sha1(f'{engine}|{text}'.encode()).hexdigest()[:8]}.json"
         audio = None if again else _load_cached_voice(cache, engine, text)
         if audio:
             progress.step(f"🎙️ سین {scene.id}: آواز (پہلے سے بنی ہوئی)")
@@ -92,6 +94,10 @@ def make_voices(script: Script, project: Path, demo: bool, progress: Progress) -
                 progress.step(f"🎙️ سین {scene.id}: آواز بن رہی ہے...")
             audio = voice.elevenlabs_voice(scene, audio_dir, voice_id, script.language, text)
             fresh.add(scene.id)
+            kept = cache.with_suffix(audio.path.suffix)
+            if audio.path.exists():
+                audio.path.replace(kept)
+                audio.path = kept
             cache.write_text(json.dumps({
                 "engine": engine, "text": text, "scene_id": audio.scene_id,
                 "path": str(audio.path), "duration": audio.duration,
@@ -105,9 +111,52 @@ def make_voices(script: Script, project: Path, demo: bool, progress: Progress) -
         by_id = {s.id: s for s in script.scenes}
         heard = {v.scene_id: v for v in hearing.check([v for v in voices if v.scene_id in fresh], lambda i: make(by_id[i], again=True), progress.log)}
         voices = [heard.get(v.scene_id, v) for v in voices]
-    return [cinematic_pause(s, v, audio_dir) for s, v in zip(script.scenes, voices)]
+    return [room_for_event(s, cinematic_pause(s, clean_voice(v, audio_dir), audio_dir), audio_dir, s is script.scenes[-1]) for s, v in zip(script.scenes, voices)]
 
 
+
+
+def speech_end(path: Path) -> float:
+    """The second in which the last sound of the voice is over."""
+    import numpy as np
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", "8000", "-f", "s16le", "-"], capture_output=True).stdout
+    wave = np.frombuffer(raw[:len(raw) // 2 * 2], np.int16).astype(np.float32) / 32768
+    level = np.sqrt((wave[:len(wave) // 160 * 160].reshape(-1, 160) ** 2).mean(axis=1))  # 20 ms
+    loud = np.where(level > 0.012)[0]
+    return float(loud[-1] + 1) * 0.02 if len(loud) else 0.0
+
+
+def spread_words(words: list[Word], end: float) -> list[Word]:
+    """The voice service sometimes gives several words one and the same moment: they share the real time until the next word."""
+    out = [Word(w.text, w.start, min(w.end, max(end, w.start)), w.raw) for w in words]
+    i = 0
+    while i < len(out):
+        j = i
+        while j < len(out) and out[j].end - out[j].start < 0.02:
+            j += 1
+        if j == i:
+            i += 1
+            continue
+        a, b = out[i].start, out[j].start if j < len(out) else max(end, out[i].start + 0.12 * (j - i))
+        size = [len(w.text) + 1 for w in out[i:j]]
+        for k in range(i, j):
+            t0, t1 = a + (b - a) * sum(size[:k - i]) / sum(size), a + (b - a) * sum(size[:k - i + 1]) / sum(size)
+            out[k] = Word(out[k].text, round(t0, 3), round(t1, 3), out[k].raw)
+        i = j
+    return out
+
+
+def clean_voice(audio: SceneAudio, folder: Path) -> SceneAudio:
+    """Words at their real time, and no dead silence after the last one."""
+    end = speech_end(audio.path)
+    if not end:
+        return audio
+    words = spread_words(audio.words, end)
+    if audio.duration - end < 0.4:
+        return SceneAudio(audio.scene_id, audio.path, audio.duration, words)
+    out, length = folder / f"voice_{audio.scene_id:02d}_clean.wav", round(end + 0.15, 3)
+    media.ffmpeg("-i", str(audio.path.resolve()), "-t", f"{length}", "-af", f"afade=t=out:st={length - 0.1:.3f}:d=0.1", str(out.resolve()))
+    return SceneAudio(audio.scene_id, out, length, words)
 
 
 def cinematic_pause(scene, audio: SceneAudio, folder: Path) -> SceneAudio:
@@ -138,6 +187,28 @@ def cinematic_pause(scene, audio: SceneAudio, folder: Path) -> SceneAudio:
                  f"[y]atrim={cut},asetpts=PTS-STARTPTS[b];[1:a]{form}[s];[a][s][b]concat=n=3:v=0:a=1", str(out.resolve()))
     moved = [w if w.start < split else Word(w.text, w.start + gap, w.end + gap, w.raw) for w in audio.words]
     return SceneAudio(audio.scene_id, out, audio.duration + gap, moved)
+
+
+def room_for_event(scene, audio: SceneAudio, folder: Path, closing: bool) -> SceneAudio:
+    """A scene of its own ("own") shows something happen: silence after the voice when the words are over too early for it.
+    The same for the name of a real picture that comes with the last words."""
+    from .auto import NAME_SECONDS, OWN_AFTER, OWN_SECONDS, item_times, motion_starts
+    motions = scene.motions()
+    if not motions or motions[-1]["kind"] not in ("own", "footage"):
+        return audio
+    words, whole = [{"text": w.text, "raw": w.raw, "start": w.start} for w in audio.words], audio.duration + PAD
+    start = motion_starts(motions, words, whole)[-1] or 0.0
+    if motions[-1]["kind"] == "own":
+        gap = max(OWN_SECONDS - (whole - start), OWN_AFTER if closing else 0.0)
+    else:
+        last = item_times(motions[-1], words, start, whole)
+        gap = min(0.9, NAME_SECONDS - (whole - last[-1])) if last else 0.0
+    gap = round(gap, 2)
+    if gap < 0.1:
+        return audio
+    out = folder / f"voice_{scene.id:02d}_room.wav"
+    media.ffmpeg("-i", str(audio.path.resolve()), "-af", f"apad=pad_dur={gap}", str(out.resolve()))
+    return SceneAudio(audio.scene_id, out, audio.duration + gap, audio.words)
 
 
 def _starts_with(w: Word, wanted: str) -> bool:

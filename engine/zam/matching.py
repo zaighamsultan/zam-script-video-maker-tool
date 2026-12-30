@@ -18,27 +18,30 @@ from .sources import USER_AGENT, Candidate
 
 SHOWN = 6   # how many results of one search are looked at; two of them photos where a photo may stand
 ROUNDS = 2  # a search that found nothing good is replaced this many times
-picks: dict[str, str] = {}  # search -> "Source:id"
+picks: dict[str, str] = {}  # search -> "Source:id", and search + MIDDLE -> how high the main thing is in it (0..100)
+MIDDLE = "#middle"
 
 _SCHEMA = {
     "type": "object",
     "properties": {"searches": {"type": "array", "items": {
         "type": "object",
-        "properties": {"n": {"type": "integer"}, "best": {"type": "integer"}, "better": {"type": "string"}},
-        "required": ["n", "best", "better"], "additionalProperties": False}}},
+        "properties": {"n": {"type": "integer"}, "best": {"type": "integer"}, "better": {"type": "string"}, "middle": {"type": "integer"}},
+        "required": ["n", "best", "better", "middle"], "additionalProperties": False}}},
     "required": ["searches"], "additionalProperties": False,
 }
 
 _SYSTEM = f"""You are the picture editor of a documentary channel. Every search has a number n; its results are the cells n.1, n.2 ...
 on the sheets ("film" moves, "photo" is still). For each search you are told the words heard and what should be seen.
 
-{rules.text("real", "words")}
+{rules.text("event", "real", "words")}
 
 For every n answer:
 - best: the number after the dot of the one result that proves the words best: real, clear, one subject, well lit, no big watermark
   or foreign text, not computer-made. Take a film before a photo when both prove it equally well. Never the same picture for two
   searches. 0 when none of them would make a viewer think of these words.
-- better: only when best is 0: a new ENGLISH search of 2 to 4 simple words for a common, filmable thing. Otherwise ""."""
+- better: only when best is 0: a new ENGLISH search of 2 to 4 simple words for a common, filmable thing. Otherwise "".
+- middle: how high the thing that matters sits in the chosen picture, 0 = at the top, 50 = in the middle, 100 = at the bottom. A tall
+  photo is cut to the screen around this height (a person: the chest, so that the head stays in)."""
 
 
 def thumb_path(c: Candidate) -> Path:
@@ -91,6 +94,8 @@ def wanted(script) -> list[dict]:
         for m, motion in enumerate(scene.motions()):
             if motion["kind"] in motion_media.KINDS and motion["kind"] not in motion_media.BACKDROP:
                 for i, item in enumerate(motion.get("items") or []):
+                    if motion["kind"] == "own" and not item.get("image"):  # drawn, not filmed
+                        continue
                     if motion["kind"] == "gallery" and i and i == len(motion["items"]) - 1:
                         continue
                     add(scene, item.get("image") or item["label"], item=(m, i), full=motion["kind"] in motion_media.FULL,
@@ -144,6 +149,7 @@ def choose(script, project: Path, size: tuple[int, int], log: Callable[[str], No
             a = said.get(n, {"best": 1, "better": ""})
             if 1 <= a["best"] <= len(row):
                 picks[w["want"]] = row[a["best"] - 1].key
+                picks[w["want"] + MIDDLE] = str(min(100, max(1, a.get("middle", 40))))
             elif a["better"].strip() and done["round"] < ROUNDS:
                 weak.append({"n": n, "ok": False, "better": a["better"]})
             else:

@@ -26,7 +26,9 @@ def test_vfx_templates_anchor_to_scenes():
         assert layers and all(o["group"] == "tpl" and o["label"] == name for o in layers)
         assert all(o.get("anchorScene") in (None, 1, 2, 3) for o in layers)
     cine = auto.vfx_template_layers("cinematic", TIMELINE)
-    assert {o.get("effect") for o in cine} >= {"letterbox", "vignette", "light_leak"}
+    assert {o.get("effect") for o in cine} >= {"light_leak"}
+    for name in auto.VFX_TEMPLATES:  # never a frame around the picture: no black bars, no dark edges, no film edge
+        assert not {o.get("effect") for o in auto.vfx_template_layers(name, TIMELINE)} & {"letterbox", "vignette", "film_burn"}
     assert sum(1 for o in cine if o["type"] == "sfx") == 2  # ہر کٹ پر whoosh
 
 

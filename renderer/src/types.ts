@@ -50,14 +50,11 @@ export interface Style {
   captionScale?: number; // editor: captions کا سائز
   zoom: number;
   font: string;
-  edit?: EditLook;
 }
 
-/** اصلی فوٹیج کی editing کا انداز (motion/footage.tsx)؛ ہر ویڈیو کو نیا */
-export type EditLook = "cinema" | "album" | "wall" | "archive";
 
 /** ایک اصلی تصویر یا clip */
-export interface MotionPicture { src: string; mediaKind?: "image" | "video" | null; aspect?: number | null; credit?: string }
+export interface MotionPicture { src: string; mediaKind?: "image" | "video" | null; aspect?: number | null; focus?: number; credit?: string } // focus: how high the main thing sits in a photo (0 top .. 1 bottom)
 
 /** Brand Kit کا logo (render میں assets کی فائل کا نام، preview میں پورا URL) */
 export interface BrandProps {
@@ -83,7 +80,7 @@ export type VfxName =
   | "letterbox" | "tint" | "film_burn" | "bw";
 
 /** 3D concept scenes (motion/scenes.tsx) */
-export type MotionKind = "history" | "compare" | "network" | "generations" | "compress" | "crowd" | "paths" | "door" | "gallery" | "footage" | "tv" | "monument" | "window" | "collapse" | "sun" | "evolution" | "travel";
+export type MotionKind = "history" | "compare" | "network" | "generations" | "compress" | "crowd" | "paths" | "door" | "gallery" | "footage" | "tv" | "monument" | "window" | "collapse" | "sun" | "evolution" | "travel" | "own";
 
 /** Editor کی ایک layer (Canva کی طرح) */
 /** ایک منظر اگلے سے کیسے جڑتا ہے (motion/bridge.tsx)۔ پہلے چار: چیز کھلتی ہے اور اگلا منظر اس کے اندر سے نکلتا ہے */
@@ -119,6 +116,7 @@ export interface Overlay {
   cardKind?: "date" | "place" | "stat" | "headline" | "quote" | "name"; // explainer card
   sub?: string;
   motion?: MotionKind; // 3D منظر
+  own?: string; // motion "own": which scene of src/own
   items?: ({ label: string; at: number; more?: MotionPicture[] } & Partial<MotionPicture>)[]; // منظر کی چیزیں؛ at = layer کے شروع سے سیکنڈ
   opens?: Opening; // اگلا منظر کس چیز سے کھلے؛ نہ ہو تو منظر کی قسم سے طے
   sky?: MotionPicture; // پیچھے اصلی فلمایا ہوا آسمان

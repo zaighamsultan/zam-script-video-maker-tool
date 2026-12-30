@@ -69,8 +69,8 @@ def test_house_rules_correct_the_ai(monkeypatch):
     assert [m["kind"] for m in s.scenes[0].motions()] == ["sun", "network"]  # سال سے شروع: ہمیشہ سورج
     assert s.scenes[0].broll_keywords == ["old stone ruins"]              # نقلی چمکتی clips نہیں
     g = s.scenes[1].motion
-    assert g["text"] == "AI" and g["items"][-1] == {"label": "100x", "word": g["items"][-1]["word"]}
-    assert not s.scenes[1].cards and not s.scenes[2].cards                   # دہرایا ہوا، اور نہ بولا گیا عدد
+    assert g["kind"] == "footage" and [i["label"] for i in g["items"]][:3] == ["Doctor", "Teacher", "Pilot"]  # photo cards: now on the whole screen
+    assert not s.scenes[2].cards                   # دہرایا ہوا، اور نہ بولا گیا عدد
     assert s.scenes[2].motion["kind"] == "collapse"                          # AI نے چھوڑا، اصول نے بھرا
 
 

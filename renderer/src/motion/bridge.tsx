@@ -108,26 +108,24 @@ export class Joint {
         inn.filter = mid > 0.05 ? `blur(${mid * 5}px)` : "";
         hole.maskImage = `linear-gradient(${side ? (dir > 0 ? "to right" : "to left") : "to top"}, transparent 0%, #000 ${(1 - k) * 24 + 0.01}%)`;
       }
-    } else if (kind === "back") { // پچھلا منظر چھوٹی سی تصویر بنتا جاتا ہے، اس کے گرد اگلی دنیا
-      const q = mix(1 - 0.3 * early, 0, k);
-      const cy = mix(50, 42, early);
+    } else if (kind === "back") { // the old scene goes away into the distance, with soft edges (never a small framed picture)
+      const q = mix(1 - 0.12 * early, 0.12, k);
       if (out) {
-        out.transform = n.hint > 0 ? `translateY(${cy - 50}%) scale(${q})` : "";
+        out.transform = n.hint > 0 ? `scale(${q})` : "";
         out.filter = "";
       }
       if (inn && hole && !done) {
-        const big = mix(1.32, 1, k);
-        inn.transform = `scale(${big})`;
-        const at = (v: number) => 50 + (v - 50) / big;
-        const [x0, x1, y0, y1] = [at(50 - 50 * q), at(50 + 50 * q), at(cy - 50 * q), at(cy + 50 * q)];
-        hole.clipPath = `polygon(evenodd, 0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, ${x0}% ${y0}%, ${x1}% ${y0}%, ${x1}% ${y1}%, ${x0}% ${y1}%, ${x0}% ${y0}%)`;
-        edge = `M${x0} ${y0 * n.ratio}L${x1} ${y0 * n.ratio}L${x1} ${y1 * n.ratio}L${x0} ${y1 * n.ratio}Z`;
+        inn.transform = `scale(${mix(1.3, 1, k)})`;
+        const wide = q * mix(2.4, 1, early);
+        hole.maskImage = `radial-gradient(ellipse farthest-corner at 50% 50%, transparent ${wide * 34 * (1 - k)}%, #000 ${wide * 66}%)`;
       }
     } else if (kind === "match") { // چیز اپنی جگہ رہتی ہے، اس کے گرد دنیا بدل جاتی ہے
       const [x, y] = [Math.min(0.8, Math.max(0.2, this.spot.x)), Math.min(0.6, Math.max(0.2, this.spot.y))];
       if (out) {
         out.transformOrigin = `${x * 100}% ${y * 100}%`;
-        out.transform = n.hint > 0 ? `translate(${(0.5 - x) * 100 * (early * 0.35 + k * 0.65)}%, ${(0.46 - y) * 100 * (early * 0.35 + k * 0.65)}%) scale(${1 + early * 0.22 + k * 0.5})` : "";
+        const grow = early * 0.22 + k * 0.5;
+        const slide = (to: number, a: number) => Math.min(a * grow, Math.max(-(1 - a) * grow, (to - a) * (early * 0.35 + k * 0.65))) * 100; // never so far that the edge of the picture shows
+        out.transform = n.hint > 0 ? `translate(${slide(0.5, x)}%, ${slide(0.46, y)}%) scale(${1 + grow})` : "";
         out.filter = n.fly > 0.4 ? `blur(${(n.fly - 0.4) * 8}px)` : "";
       }
       if (inn && !done) {
@@ -207,8 +205,7 @@ const EDGE: Record<Opening, [string, number, number][]> = { // رنگ، موٹا
   burn: [["#1B0D06", 7, 3], ["#FF7A1E", 3, 2.6], ["#FFD58A", 0.8, 0.5]],
   crack: [["#FFB865", 7, 7], ["#1A100A", 2.6, 1.6], ["#FFE2B0", 0.7, 0.7]],
   door: [["#FFCF85", 8, 7], ["#3A2414", 1.5, 0.5]],
-  follow: [], rise: [], match: [],
-  back: [["rgba(0,0,0,.6)", 5, 5], ["#F1E7D0", 1.7, 0]],
+  follow: [], rise: [], match: [], back: [],
   pass: [["#0A0705", 38, 5], ["#0A0705", 26, 0]],
 };
 

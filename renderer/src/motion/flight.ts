@@ -21,7 +21,8 @@ export function openingAt(at: number, solid: Overlay | null, overlays: Overlay[]
   const s = timeline.scenes.find((x) => at >= x.from / timeline.fps && at <= (x.from + x.durationInFrames) / timeline.fps + 0.05);
   const closing = !!s && Math.abs((s.from + s.durationInFrames) / timeline.fps - at) < 0.5;
   // سین کے اندر کا جوڑ: ہر بار الگ (پرانے پراجیکٹ ویسے ہی رہیں)
-  if (!closing) return s?.camera ? ([own, "follow", "match", "pass", "back"] as const)[Math.round(at * 7) % 5] : own;
+  // "own": the camera goes into the thing the scene marked with Exit, and the next place is there
+  if (!closing) return solid?.motion === "own" ? "match" : s?.camera ? ([own, "follow", "match", "pass"] as const)[Math.round(at * 7) % 4] : own;
   const said = s.opens ?? overlays.findLast((o) => o.type === "motion" && !o.hidden && o.anchorScene === s.id && o.opens)?.opens;
   if (said && !INSIDE.includes(said)) return said;
   // 3D منظر کھلے تو اپنی ہی شکل میں (پتھر میں دراڑ، دروازہ، روشنی)

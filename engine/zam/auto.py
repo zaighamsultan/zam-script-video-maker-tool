@@ -9,7 +9,7 @@ from __future__ import annotations
 import random
 import re
 
-from . import editing, history, llm, motion_media, nature
+from . import editing, history, llm, motion_media, nature, own
 from .models import YOUR_TAKE_MARKER, Scene, Script
 
 # ---------------------------------------------------------------- VFX templates (web کے vfx-templates.ts جیسے)
@@ -27,7 +27,6 @@ def _layer(**kw) -> dict:
 def vfx_template_layers(name: str, timeline: dict) -> list[dict]:
     """template کی layers: ہر سین سے جڑی (سین ہلیں تو ساتھ ہلیں)، group="tpl"۔"""
     fps = timeline["fps"]
-    total = timeline["durationInFrames"] / fps
     out: list[dict] = []
 
     def vfx(effect, sid, dur, k):
@@ -51,7 +50,7 @@ def vfx_template_layers(name: str, timeline: dict) -> list[dict]:
                 sfx("riser", s["id"], min(2.2, sec), 0.4)
         elif name == "retro":
             if i % 2 == 1:
-                vfx("film_burn", s["id"], min(1.0, sec), 0.7)
+                vfx("light_leak", s["id"], min(1.0, sec), 0.5)
             if cut:
                 sfx("shutter", s["id"], 0.15, 0.7)
         elif name == "glitch" and cut:
@@ -60,9 +59,7 @@ def vfx_template_layers(name: str, timeline: dict) -> list[dict]:
         elif name == "calm":
             vfx("blur_in", s["id"], 0.6, 0.6)
 
-    whole = {"cinematic": [("letterbox", 0.8), ("vignette", 0.6)], "retro": [("vignette", 0.8)],
-             "calm": [("vignette", 0.4)]}.get(name, [])
-    out = [_layer(effect=e, start=0.0, duration=total, intensity=k) for e, k in whole] + out
+    # nothing lies around the whole picture: no black bars, no dark edges, no film frame
     for o in out:
         o["label"] = name
     return out
@@ -165,8 +162,10 @@ MOTION_SFX = {  # منظر کی ہر چیز کے آنے کی آواز؛ آخری
     "paths": ("drop", "santoor"), "door": ("wood", "bell"),
     "gallery": ("page", "santoor_rise"), "footage": ("page", "page"), "tv": ("page", "page"),
     "monument": ("wood", "drum"), "window": ("page", "santoor"), "collapse": ("gust", "drum"),
-    "sun": ("whoosh", "boom"), "evolution": ("gust", "santoor_rise"), "travel": ("gust", "gust"),
+    "sun": ("whoosh", "boom"), "evolution": ("gust", "santoor_rise"), "travel": ("gust", "gust"), "own": ("gust", "drum"),
 }
+NAME_SECONDS = 2.4  # the last name of a scene has to be read before the next scene comes
+OWN_SECONDS, OWN_AFTER = 3.2, 1.6  # an event needs time to happen; the last one also time to be seen when the voice is silent
 SUN_SECONDS = 3.5  # سورج والا منظر: لفظ نکلے، تختے پر گرے، ٹوٹے اور دھول اٹھے؛ اس سے کم میں آنکھ نہیں پکڑتی
 
 
@@ -243,7 +242,9 @@ def motion_plan(motions: list[dict], words: list[dict], sec: float) -> list[dict
             continue
         end = next((s for s in starts[n + 1:] if s is not None), sec)
         at = item_times(m, words, start, end)
-        if m["kind"] == "sun" and at:
+        if m["kind"] == "own":  # the event goes on until the next picture
+            leave = end
+        elif m["kind"] == "sun" and at:
             leave = start + max(sun_hit(at[0] - start, end - start) + 2.3, SUN_SECONDS + 0.8)
         else:
             leave = max((at[-1] if at else start) + HOLD.get(m["kind"], HOLD_ELSE), start + 3.4)
@@ -263,6 +264,8 @@ def _motion_sfx(kind: str, items: list[dict]) -> list[tuple[str, float, float, f
         a, b = items[0]["at"], items[-1]["at"]
         return [("whoosh", a, 1.4, 0.4), ("crackle", a, 2.6, 0.35), ("drum", a + (b - a) * 0.52, 2.0, 0.35),
                 ("drum", a + (b - a) * 0.7, 2.0, 0.3), ("boom", b, 2.6, 0.65), ("gust", b + 0.15, 2.4, 0.3)]
+    if kind == "own":  # the scene file names its own sounds (own.py)
+        return []
     first, final = MOTION_SFX[kind]
     if kind in ("footage", "tv", "compare"):  # اصلی فوٹیج: ہر نئی تصویر پر بس ہلکی سی آواز
         return [(first, it["at"], 1.4, 0.22) for it in items]
@@ -290,6 +293,8 @@ def motion_layers(script: Script, timeline: dict) -> list[dict]:
             if when:
                 made = _one_motion(scene.id, m, files, labels, when, when["end"] >= whole)
                 made[0] |= {"opens": scene.bridge["opens"]} if scene.bridge.get("opens") else {}
+                if m["kind"] == "own":
+                    made[0]["own"] = own.name(scene, m)
                 if (sky := tl.get("sky")) and sky["src"] == f"sky_{motion_media.sky_for(m)}.mp4":
                     made[0]["sky"] = _file(sky)
                 out += made
@@ -298,7 +303,7 @@ def motion_layers(script: Script, timeline: dict) -> list[dict]:
 
 def _file(f: dict) -> dict:
     """تیار فائل → layer کی چیز (نام web والے)۔"""
-    return {"src": f["src"], "mediaKind": f["kind"], **{k: f[k] for k in ("aspect", "credit") if f.get(k)},
+    return {"src": f["src"], "mediaKind": f["kind"], **{k: f[k] for k in ("aspect", "focus", "credit") if f.get(k)},
             **({"more": [_file(x) for x in f["more"]]} if f.get("more") else {})}
 
 

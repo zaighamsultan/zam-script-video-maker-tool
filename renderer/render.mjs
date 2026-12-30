@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { bundle } from "@remotion/bundler";
-import { ensureBrowser, openBrowser, renderMedia, selectComposition } from "@remotion/renderer";
+import { ensureBrowser, openBrowser, renderMedia, renderStill, selectComposition } from "@remotion/renderer";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 await ensureBrowser();
@@ -18,6 +18,11 @@ let browser;
 try {
   const serveUrl = await bundle({ entryPoint: path.join(here, "src", "index.ts"), publicDir: job.publicDir, outDir });
   browser = await openBrowser("chrome", { chromiumOptions });
+  for (const s of job.stills ?? []) {
+    const composition = await selectComposition({ serveUrl, id: "ZamVideo", inputProps: job.props, puppeteerInstance: browser, chromiumOptions, timeoutInMilliseconds: 180_000 });
+    await renderStill({ serveUrl, composition, inputProps: job.props, output: s.out, frame: s.frame, imageFormat: "jpeg", jpegQuality: 88, scale: 0.5,
+      puppeteerInstance: browser, chromiumOptions, timeoutInMilliseconds: 180_000, logLevel: "error" });
+  }
   for (const [n, item] of job.items.entries()) {
     const inputProps = { ...job.props, ...item.props };
     const composition = await selectComposition({ serveUrl, id: "ZamVideo", inputProps, puppeteerInstance: browser, chromiumOptions, timeoutInMilliseconds: 180_000 });

@@ -36,7 +36,7 @@ _CARD_KIND = {"date": "date", "تاریخ": "date", "place": "place", "جگہ": 
 # gallery/footage میں: "Doctor@doctors#doctor with patient"  (# کے بعد تصویر کی انگریزی تلاش)
 # label@لفظ = آواز میں یہ لفظ آئے تو یہ چیز آئے؛ آخری حصہ (اختیاری) = کس لفظ پر بی رول سے 3D منظر پر cut
 _VISUAL = re.compile(r"^\s*(visual|scene\s*3d|منظر)\s*[:：]\s*(.*)$", re.I)
-MOTION_KINDS = ("history", "compare", "network", "generations", "compress", "crowd", "paths", "door", "gallery", "footage", "tv", "monument", "window", "collapse", "sun", "evolution", "travel")
+MOTION_KINDS = ("history", "compare", "network", "generations", "compress", "crowd", "paths", "door", "gallery", "footage", "tv", "monument", "window", "collapse", "sun", "evolution", "travel", "own")
 # قدرتی آواز: "Sound: dog@bark"  (نام nature.REAL میں سے)
 _SOUND = re.compile(r"^\s*(sound|nature|قدرتی آواز)\s*[:：]\s*(.*)$", re.I)
 
@@ -69,7 +69,7 @@ def parse_visual(value: str) -> dict | None:
         if label.strip():
             items.append({"label": label.strip()[:60], "word": (word.strip() or label.strip())[:60],
                           **({"image": image.strip()[:60]} if image.strip() else {})})
-    return {"kind": kind, "text": parts[1][:80], "items": items[:8], "start": parts[3][:60]}
+    return {"kind": kind, "text": parts[1][:600 if kind == "own" else 80], "items": items[:8], "start": parts[3][:60]}
 
 
 def parse_sounds(value: str) -> list[dict]:

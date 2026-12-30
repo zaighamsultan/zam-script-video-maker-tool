@@ -30,7 +30,7 @@ _CHECK = {
 _LOOK = f"""You are the picture editor of a documentary channel. You see one frame of every shot, each with its number, before the
 video is made. For every shot you are told the words heard while it is on screen and what it was supposed to show.
 
-{rules.text("real", "words")}
+{rules.text("event", "real", "words")}
 
 For every number answer:
 - sees: what is really in the frame, in a few words.
@@ -209,7 +209,7 @@ _NOTES = {
 _REVIEW = f"""You are the strictest viewer of a documentary channel. You see one frame of every second of a finished video, numbered by its
 second, and the words that are heard. Judge it by these rules:
 
-{rules.text("real", "words", "chain", "eyes", "look")}
+{rules.text("event", "real", "words", "chain", "eyes", "look")}
 
 Ask for every second:
 {rules.checks()}

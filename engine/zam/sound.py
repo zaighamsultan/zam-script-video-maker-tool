@@ -27,6 +27,10 @@ def label(name: str) -> str:
     return text.replace(", loop", "").replace(" (real)", "")
 
 
+def names() -> set[str]:
+    return {*nature.SYNTH, *sfx.LIBRARY}
+
+
 def shelf(name: str) -> Path:
     """The sound in the shared library; made or fetched the first time."""
     out = library() / f"{label(name)}.wav"
