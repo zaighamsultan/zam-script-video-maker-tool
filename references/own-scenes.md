@@ -25,12 +25,16 @@ export default function Scene({ t, dur, items, tall }: OwnProps) { return <> ...
 
 - `t` = seconds in this scene, `items[i].at` = when beat i is spoken, `tall` = 9:16 video (place things above each other).
 - Everything follows from `t`. No Math.random (use `rnd("seed", a, b)`), no timer, no state that remembers the last frame.
-- Exactly one `<Atmosphere>` and one `<Cam>`. Imports only from react, three, @react-three/fiber, ../motion/kit, parts, bridge, heritage.
+- Exactly one `<Atmosphere>` and one `<Cam>`. Imports only from react, three, @react-three/fiber, ../motion/kit, parts, lands, scenes, sun, bridge, heritage.
 - The camera always moves a little, and with a reason: it follows what moves, or pulls back to show the result. question.md gives the way of the
   camera that the user approved, beat by beat: build exactly this with `track()` on `pos` and `look`, as one flight without a jump.
   FROM THE TOP = high above and looking down steeply (55 to 80 degrees), so that the ground plan, the rows or the road are seen.
 - Keep the lowest fifth of the picture free for the captions. Text on the screen: English, short, large.
-- `<Exit pos w h />` marks the thing out of which the next scene comes.
+- `<Exit pos w h />` marks the thing out of which the next scene comes. Choose the smallest exact thing (one eye, one window, the crack), and
+  let the action be over before it opens, about 1.3 s before the end.
+- Labels: `onScreen(cam, x, y)` keeps a label at one spot of the screen while the camera flies. Never over a face, never cut off.
+- One hero through the whole video: the same machine, person, road or stone comes back in every scene that speaks of it.
+- A number that grows is shown twice: the figure runs, and so many things really stand there.
 - Look: real materials, sun, sky, stone, wood. No neon, no hologram, no picture frames.
 
 ## Building blocks
@@ -40,11 +44,20 @@ export default function Scene({ t, dur, items, tall }: OwnProps) { return <> ...
 - `SunBall {pos, r, t, power, rays}`: power 1 shining .. 0 dead. `EarthBall {pos, r, t, sun, light, turn}`: real map, clouds, day and night. `Stars {k}`.
 - `LightArrow {from, to, k, t, width, color}`: something travelling from one place to another (light, signal, money, heat).
 - `Counter {text, small, pos, h, k, color}`: large changing numbers; `clock(minutes)` -> "7:30".
+- `Machine {t, wake, nod, turn, arms, gen, k, hot}`: a brass machine, 2.1 high, with glass eyes and turning gears; asleep (wake 0) .. awake (1); arms = [{lift, out, bend}, ...]; k < 1 = its parts fly together. For AI, robots, computers that act.
+- `Machines {count, place, wake, tone}`: hundreds of the same machine. `Maker {pos, s, hands, up, side, shirt, apron}`: a person at work whose two hands really reach for what you give them.
+- `Puff {pos, size, color, k}`: dust, smoke, mist. `onScreen(cam, x, y)` -> {pos, unit} for labels.
 - `Blast {pos, r, k}`: explosion, k 0..1. `Facing {pos}`: turns its children to the camera.
+
+`../motion/lands` (under the open sky; say road, plain, city, sea ... in the picture story and a filmed sky comes behind it)
+- `Land {half, squeeze, tint}`: a wide plain with a road along z. `menhir()` + `stoneSkin()`: standing stones. `Fissure {h, w, open, heat}`: a crack with light in it.
+- `City {t, radius}`: a great city with streets, river, trees and a golden dome, made to be seen from the top as well.
+
+`../motion/scenes`: `Fire`, `Wheel`, `Engine` (what earlier ages brought).
 
 `../motion/kit`
 - time: `ease(t, a, b)`, `settle(t, a)`, `track(t, [[time, value], ...])`, `shade(t, [[time, color], ...])`, `clamp01`, `mix`, `rnd`
-- stage: `Atmosphere {bg, haze, fogNear, fogFar, env, bloom, exposure, plain}`, `Cam {pos, look, fov, t, tall, shake, lift}`, `KeyLight {pos, target, color, intensity, span}`, `Floor`
+- stage: `Atmosphere {bg, haze, fogNear, fogFar, env, bloom, exposure, plain}`, `Cam {pos, look, fov, t, tall, shake, lift}`, `KeyLight {pos, target, color, intensity, span, far}`, `Floor`
 - things: `Person {pos, rot, color, sit, t, work}` (small crafted figure, no face), `Many {count, place, tint}` (instances), `Beam`, `Glow`, `Dust`, `Label`, `Text3D`
 - `../motion/heritage`: `planks()`, `plaster()`, `wood()`, `canvasTexture()` for real surfaces
 

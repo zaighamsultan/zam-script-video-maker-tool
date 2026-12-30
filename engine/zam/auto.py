@@ -182,9 +182,11 @@ def motion_starts(motions: list[dict], words: list[dict], sec: float) -> list[fl
             continue
         first = (m.get("items") or [{}])[0]
         at = word_time(words, m.get("start", ""), prev) or word_time(words, first.get("word") or first.get("label", ""), prev)
-        ok = at is not None and at - 0.1 >= prev + 1.2 and at <= sec - 1.2
-        out.append(at - 0.1 if ok else None)
-        prev = at - 0.1 if ok else prev
+        # the voice is a little faster than the plan: the picture comes a moment later, it is not left out
+        begin = None if at is None else max(at - 0.1, prev + 1.2) if at - 0.1 >= prev + 0.75 else None
+        ok = begin is not None and begin <= sec - 1.3
+        out.append(round(begin, 3) if ok else None)
+        prev = begin if ok else prev
     return out
 
 

@@ -187,8 +187,8 @@ export function Floor({ color = "#0B0E14", rough = 0.42, y = 0 }: { color?: stri
 }
 
 /** سایہ دینے والی مرکزی روشنی */
-export function KeyLight({ pos, color = "#FFFFFF", intensity = 3, span = 18, target = [0, 0, 0] }: {
-  pos: V3; color?: string; intensity?: number; span?: number; target?: V3;
+export function KeyLight({ pos, color = "#FFFFFF", intensity = 3, span = 18, target = [0, 0, 0], far = 90 }: {
+  pos: V3; color?: string; intensity?: number; span?: number; target?: V3; far?: number;
 }) {
   const ref = useRef<THREE.DirectionalLight>(null);
   useLayoutEffect(() => {
@@ -202,7 +202,7 @@ export function KeyLight({ pos, color = "#FFFFFF", intensity = 3, span = 18, tar
       ref={ref} position={pos} color={color} intensity={intensity} castShadow
       shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-bias={-0.0005} shadow-normalBias={0.03}
       shadow-camera-left={-span} shadow-camera-right={span} shadow-camera-top={span} shadow-camera-bottom={-span}
-      shadow-camera-far={90}
+      shadow-camera-far={far}
     />
   );
 }

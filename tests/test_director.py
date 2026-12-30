@@ -109,7 +109,7 @@ def timeline(words, secs):
 
 
 def test_several_visuals_follow_the_voice():
-    words = [{"text": w, "start": s, "end": s + 0.3} for w, s in (("2027", 0.0), ("human", 3.5), ("year", 4.6), ("Welcome", 7.0), ("world", 8.0))]
+    words = [{"text": w, "start": s, "end": s + 0.3} for w, s in (("2027", 0.0), ("human", 3.5), ("year", 4.6), ("Welcome", 7.0), ("world", 7.6))]
     sun = {"kind": "sun", "text": "2027", "start": "", "items": [{"label": "2027", "word": "2027"}]}
     road = {"kind": "history", "text": "2027", "start": "human", "items": [{"label": "Fire", "word": "human"}, {"label": "2027", "word": "year"}]}
     late = {"kind": "door", "text": "", "start": "world", "items": [{"label": "?", "word": "world"}]}
@@ -117,6 +117,8 @@ def test_several_visuals_follow_the_voice():
     s = Script("t", "en", "", "", [], [Scene(1, "hook", "x", "", [], [], sun, [], [road, net, late])])
     tops = [x for x in auto.motion_layers(s, timeline(words, 10)) if x["type"] == "motion"]
     assert [(x["motion"], x["offset"]) for x in tops] == [("sun", 0.0), ("history", 3.4), ("network", 6.9)]  # آخری کے لیے وقت نہیں
+    words[-1]["start"] = 8.0  # a little too early only: it comes a moment later instead of being left out
+    assert [x["offset"] for x in auto.motion_layers(s, timeline(words, 10)) if x["type"] == "motion"] == [0.0, 3.4, 6.9, 8.1]
     assert tops[0]["duration"] == pytest.approx(3.44) and tops[0]["items"][1]["at"] == pytest.approx(2.06, abs=0.03)
 
 
@@ -184,3 +186,10 @@ def test_racing_clouds_are_slowed(tmp_path, monkeypatch):
     slow = motion_media.calm_sky(fast, "video", "clouds blue sky", 3.0, lambda _: None)
     assert slow != fast and motion_media.drift(slow) < speed / 4
     assert motion_media.calm_sky(fast, "video", "carpenter wood", 3.0) == fast
+
+
+@pytest.mark.parametrize("told,mood", [("A long road leads over the plain to a village", "day"), ("The city stands in the morning sun", "sunset"),
+                                       ("Stars above the desert", "night"), ("A clock on a table in a warm room", ""), ("A small wheel turns", ""),
+                                       ("The road outside the workshop window", "")])
+def test_a_scene_of_its_own_under_the_open_sky_gets_a_filmed_sky(told, mood):
+    assert motion_media.sky_for({"kind": "own", "text": told}) == mood

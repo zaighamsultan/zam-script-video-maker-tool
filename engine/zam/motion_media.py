@@ -160,10 +160,20 @@ SKIES = {"day": "white clouds blue sky", "sunset": "sunset clouds sky", "storm":
 _SKY_OF = {"evolution": "day", "paths": "sunset", "history": "storm", "collapse": "storm", "network": "night"}
 
 
+_OUTSIDE = re.compile(r"\b(roads?|plains?|fields?|sky|horizon|desert|mountains?|sea|river|village|city|street)\b")
+_INSIDE = re.compile(r"\b(hall|bench|benches|room|workshop|table|desk|house|factory|space|office)\b")
+_MOODS = [("night", r"\b(night|stars|moon)"), ("storm", r"\b(storm|rain|thunder)"), ("sunset", r"\b(evening|sunset|sunrise|dawn|morning|warm light|low sun)")]
+
+
 def sky_for(motion: dict) -> str:
     """اس منظر کے اوپر کون سا آسمان؛ کمرے والے مناظر کے لیے خالی۔"""
     if motion["kind"] == "travel":
         return "night" if "night" in motion.get("text", "") else "day"
+    if motion["kind"] == "own":  # a scene under the open sky gets a filmed sky, a room does not
+        told = motion.get("text", "").lower()
+        if not _OUTSIDE.search(told) or _INSIDE.search(told):
+            return ""
+        return next((mood for mood, words in _MOODS if re.search(words, told)), "day")
     return _SKY_OF.get(motion["kind"], "")
 
 

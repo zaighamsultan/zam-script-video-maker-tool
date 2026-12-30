@@ -132,6 +132,10 @@ class Video:
         d = pipeline.assets_dir(self.work, fmt)
         if self.state["layers"] != timeline["fingerprint"]:
             auto.add_layers(self.work, script, timeline, script.options.get("tone", ""), pipeline.Progress(self.log))
+            for s, tl in zip(script.scenes, timeline["scenes"]):  # never leave out silently what the user has approved
+                for m, p in zip(s.motions(), auto.motion_plan(s.motions(), tl.get("words") or [], tl["durationInFrames"] / timeline["fps"])):
+                    if p is None:
+                        self.log(f"LEFT OUT, no room in the voice of scene {s.id}: {m['kind']} \"{m.get('text') or m.get('start')}\". Change its word in the visual script.")
             self.save(layers=timeline["fingerprint"])
         edits = editing.load(self.work)
         own.build(self.work, script, timeline, edits, d, self.log)

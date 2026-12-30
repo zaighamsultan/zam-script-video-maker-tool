@@ -6,8 +6,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import earthMap from "./earth.jpg"; // Natural Earth III by Tom Patterson, shadedrelief.com, public domain
-import { Clip, useClips, useImages, type ClipProps } from "./heritage";
-import { Glow, clamp01, rnd, type SceneProps, type V3 } from "./kit";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { Clip, canvasTexture, useClips, useImages, type ClipProps } from "./heritage";
+import { Glow, Many, clamp01, mix, rnd, settle, type SceneProps, type V3 } from "./kit";
 
 export type OwnProps = SceneProps & ClipProps;
 
@@ -174,10 +176,15 @@ export function Counter({ text, small = "", pos, h, k = 1, color = "#FFF4DC" }: 
     g.shadowColor = "rgba(0,0,0,.85)";
     g.shadowBlur = px * 0.14;
     g.shadowOffsetY = px * 0.02;
-    let x = px * 0.3;
-    g.font = big;
-    [...text].forEach((ch, i) => { g.fillText(ch, x + wide[i] / 2, px * 1.08); x += wide[i]; });
-    if (small) { g.font = low; g.textAlign = "left"; g.fillText(small, x + px * 0.16, px * 1.08); }
+    for (const [blur, alpha] of [[0.3, 0.75], [0.14, 1]]) { // first a wide soft shade: readable on a bright picture as well
+      g.shadowBlur = px * blur;
+      g.globalAlpha = alpha;
+      let x = px * 0.3;
+      g.font = big;
+      g.textAlign = "center";
+      [...text].forEach((ch, i) => { g.fillText(ch, x + wide[i] / 2, px * 1.08); x += wide[i]; });
+      if (small) { g.font = low; g.textAlign = "left"; g.fillText(small, x + px * 0.16, px * 1.08); }
+    }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
@@ -290,5 +297,304 @@ gl_FragColor = vec4(mix(c, dark, gone), o); }`} />
         </mesh>
       );
     }}</Clip>
+  );
+}
+
+// ---------------------------------------------------------------- the machine: one brass character for the whole film
+
+let old: { color: THREE.Texture; rough: THREE.Texture } | null = null;
+/** Old brass: brown patina, a little green in the corners, fine scratches (multiplied with the colour of the material) */
+function patina() {
+  if (old) return old;
+  const paint = (id: string, base: string, spots: [string, number, number, number][], scratch: string) => canvasTexture(512, 512, (g) => {
+    g.fillStyle = base;
+    g.fillRect(0, 0, 512, 512);
+    spots.forEach(([c, count, r, a], n) => {
+      for (let i = 0; i < count; i++) {
+        const [x, y, q] = [rnd(`${id}x${n}${i}`, 0, 512), rnd(`${id}y${n}${i}`, 0, 512), rnd(`${id}r${n}${i}`, r * 0.3, r)];
+        const s = g.createRadialGradient(x, y, 0, x, y, q);
+        s.addColorStop(0, `rgba(${c},${a})`);
+        s.addColorStop(1, `rgba(${c},0)`);
+        g.fillStyle = s;
+        g.fillRect(x - q, y - q, q * 2, q * 2);
+      }
+    });
+    for (let i = 0; i < 160; i++) {
+      const [x, y, a, l] = [rnd(`${id}sx${i}`, 0, 512), rnd(`${id}sy${i}`, 0, 512), rnd(`${id}sa${i}`, -0.5, 0.5), rnd(`${id}sl${i}`, 6, 60)];
+      g.strokeStyle = scratch;
+      g.globalAlpha = rnd(`${id}so${i}`, 0.05, 0.32);
+      g.lineWidth = rnd(`${id}sw${i}`, 0.4, 1.3);
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  }, [2, 1]);
+  const color = paint("pc", "#F4ECDD", [["70,38,16", 90, 90, 0.3], ["38,22,12", 120, 26, 0.42], ["70,104,82", 16, 34, 0.26]], "#FFF6DC");
+  const rough = paint("pr", "#6A6A6A", [["225,225,225", 110, 80, 0.32], ["30,30,30", 60, 60, 0.3]], "#262626");
+  rough.colorSpace = THREE.NoColorSpace;
+  return old = { color, rough };
+}
+
+const LATHE: [number, number][] = [[0, 0.62], [0.3, 0.62], [0.39, 0.7], [0.44, 0.86], [0.455, 1.04], [0.44, 1.2], [0.4, 1.34], [0.3, 1.45], [0.17, 1.5], [0, 1.51]];
+const barrel = (turns: number) => new THREE.LatheGeometry(LATHE.map(([r, y]) => new THREE.Vector2(r, y)), turns).rotateY(Math.PI); // the seam of the texture at the back
+function gear(r: number, teeth: number) {
+  const s = new THREE.Shape();
+  for (let i = 0; i < teeth * 4; i++) {
+    const a = (i / (teeth * 4)) * Math.PI * 2;
+    const q = i % 4 < 2 ? r : r * 0.8;
+    if (i) s.lineTo(Math.cos(a) * q, Math.sin(a) * q); else s.moveTo(Math.cos(a) * q, Math.sin(a) * q);
+  }
+  s.closePath();
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    s.holes.push(new THREE.Path().absarc(Math.cos(a) * r * 0.45, Math.sin(a) * r * 0.45, r * 0.16, 0, Math.PI * 2));
+  }
+  return new THREE.ExtrudeGeometry(s, { depth: r * 0.16, bevelEnabled: true, bevelSize: r * 0.02, bevelThickness: r * 0.02, bevelSegments: 1 });
+}
+
+/** lift = arm forward and up (0 hangs, 1.57 points forward), out = away from the body, bend = elbow */
+export interface Arm { lift?: number; out?: number; bend?: number }
+const METAL = [["#C08E48", "#8F5B34"], ["#BC7044", "#7C4A2C"], ["#D3A24F", "#B4693C"]] as const; // body, bands: old brass, copper, new brass
+
+/** The machine of the film, 2.1 high, standing on y = 0 and looking to +z. It is the same one in every scene.
+ *  wake 0 = asleep (lids closed, eyes and chest dark) .. 1 = awake. nod = head down (radians), turn = head to the side.
+ *  arms = [its right, its left] seen from the front: left and right. gen 0 old brass, 1 copper, 2 new brass. k 0..1 = its parts fly together. */
+export function Machine({ t, wake = 1, nod = 0, turn = 0, arms = [{}, {}], gen = 0, k = 1, hot = "#FFC25A" }: { t: number; wake?: number; nod?: number; turn?: number; arms?: [Arm, Arm]; gen?: number; k?: number; hot?: string }) {
+  const [skin, band] = METAL[Math.min(METAL.length - 1, gen)];
+  const maps = useMemo(() => patina(), []);
+  const geo = useMemo(() => ({ body: barrel(72), foot: new RoundedBoxGeometry(0.25, 0.14, 0.4, 4, 0.05), big: gear(0.1, 12), small: gear(0.068, 9) }), []);
+  const brass = <meshStandardMaterial color={skin} map={maps.color} roughnessMap={maps.rough} roughness={gen > 1 ? 0.55 : 0.8} metalness={0.92} envMapIntensity={1.5} />;
+  const trim = <meshStandardMaterial color={band} map={maps.color} roughness={0.36} metalness={0.92} envMapIntensity={1.4} />;
+  const steel = <meshStandardMaterial color="#4A4640" roughness={0.42} metalness={0.88} envMapIntensity={1.2} />;
+  const fire = useMemo(() => new THREE.Color(hot), [hot]);
+  const lit = fire.clone().multiplyScalar(0.05 + wake * (1.55 + 0.12 * Math.sin(t * 3.1 + gen)));
+  const part = (i: number, home: V3) => {
+    const p = k >= 1 ? 1 : settle(k * 1.35, i * 0.09, 0.42);
+    const from: V3 = [home[0] + rnd(`mx${gen}${i}`, -2, 1), home[1] + rnd(`my${gen}${i}`, 0.5, 2.2), home[2] + rnd(`mz${gen}${i}`, -1.4, 1.4)];
+    return { position: home.map((h, a) => mix(from[a], h, p)) as V3, scale: clamp01(p * 1.6) };
+  };
+  const rivets = (count: number, r: number, y: number, s = 0.016, skip = 0) => Array.from({ length: count }, (_, i) => {
+    const a = (i / count) * Math.PI * 2;
+    return Math.cos(a) * r > skip && skip ? null : <mesh key={i} position={[Math.sin(a) * r, y, Math.cos(a) * r]}><sphereGeometry args={[s, 10, 8]} />{trim}</mesh>;
+  });
+  return (
+    <group>
+      {[-0.23, 0.23].map((x, i) => (
+        <group key={x} {...part(i, [x, 0, 0])}>
+          <mesh position={[0, 0.07, 0.05]} geometry={geo.foot} castShadow>{steel}</mesh>
+          <mesh position={[0, 0.34, 0]} castShadow><cylinderGeometry args={[0.062, 0.062, 0.5, 18]} />{steel}</mesh>
+          <mesh position={[0, 0.5, 0]} castShadow><cylinderGeometry args={[0.115, 0.1, 0.26, 24]} />{brass}</mesh>
+          <mesh position={[0, 0.2, 0]}><torusGeometry args={[0.075, 0.022, 10, 24]} /><meshStandardMaterial color={band} roughness={0.4} metalness={0.9} /></mesh>
+        </group>
+      ))}
+      <group {...part(2, [0, 0, 0])}>
+        <mesh geometry={geo.body} castShadow receiveShadow>{brass}</mesh>
+        {[[0.76, 0.412], [1.31, 0.413]].map(([y, r]) => (
+          <group key={y}>
+            <mesh position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 1.9]}><torusGeometry args={[r, 0.018, 10, 64]} />{trim}</mesh>
+            {rivets(22, r + 0.018, y, 0.013)}
+          </group>
+        ))}
+        <group position={[0, 1.04, 0.425]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.2, 0.22, 0.07, 40]} />{trim}</mesh>
+          <mesh position={[0, 0, 0.04]}><circleGeometry args={[0.175, 40]} /><meshStandardMaterial color="#140C06" roughness={0.6} metalness={0.3} /></mesh>
+          <mesh position={[0, 0, 0.043]}><circleGeometry args={[0.175, 40]} /><meshBasicMaterial map={spark()} color={lit} transparent blending={THREE.AdditiveBlending} depthWrite={false} /></mesh>
+          <mesh position={[-0.055, 0.03, 0.05]} rotation={[0, 0, t * 1.6 * wake]} geometry={geo.big}>{trim}</mesh>
+          <mesh position={[0.082, -0.05, 0.05]} rotation={[0, 0, -t * 2.13 * wake + 0.2]} geometry={geo.small}>{trim}</mesh>
+          <mesh position={[0, 0, 0.045]}><torusGeometry args={[0.182, 0.022, 12, 48]} />{brass}</mesh>
+          <mesh position={[0, 0, 0.02]} scale={[1, 1, 0.42]}><sphereGeometry args={[0.178, 32, 16]} /><meshStandardMaterial color="#FFF4DC" transparent opacity={0.1} roughness={0.05} metalness={0} envMapIntensity={3} depthWrite={false} /></mesh>
+        </group>
+      </group>
+      {[-1, 1].map((s, i) => {
+        const { lift = 0.06, out = 0.1, bend = 0.25 } = arms[i];
+        return (
+          <group key={s} {...part(3 + i, [s * 0.47, 1.3, 0])}>
+            <mesh castShadow><sphereGeometry args={[0.125, 28, 20]} />{steel}</mesh>
+            <mesh position={[s * 0.03, 0, 0]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.1, 0.02, 10, 30]} />{trim}</mesh>
+            {s > 0 && <mesh position={[0.03, 0.105, 0.05]}><sphereGeometry args={[0.03, 16, 12]} /><meshStandardMaterial color="#E08A54" roughness={0.18} metalness={1} envMapIntensity={2} /></mesh>}
+            <group rotation={[-lift, 0, s * out]}>
+              <mesh position={[0, -0.2, 0]} castShadow><cylinderGeometry args={[0.068, 0.058, 0.3, 20]} />{brass}</mesh>
+              <mesh position={[0, -0.38, 0]} castShadow><sphereGeometry args={[0.078, 22, 16]} />{steel}</mesh>
+              <group position={[0, -0.38, 0]} rotation={[-bend, 0, 0]}>
+                <mesh position={[0, -0.18, 0]} castShadow><cylinderGeometry args={[0.055, 0.078, 0.28, 20]} />{brass}</mesh>
+                <mesh position={[0, -0.32, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.07, 0.02, 10, 24]} />{trim}</mesh>
+                <mesh position={[0, -0.36, 0]} scale={[1, 0.7, 0.8]} castShadow><sphereGeometry args={[0.078, 18, 14]} />{steel}</mesh>
+                {[-0.045, 0, 0.045].map((f) => <mesh key={f} position={[f, -0.45, 0.015]} rotation={[-0.25, 0, f * 3]} castShadow><capsuleGeometry args={[0.018, 0.1, 6, 10]} />{steel}</mesh>)}
+                <mesh position={[-s * 0.075, -0.4, 0.03]} rotation={[-0.2, 0, -s * 0.7]} castShadow><capsuleGeometry args={[0.018, 0.07, 6, 10]} />{steel}</mesh>
+              </group>
+            </group>
+          </group>
+        );
+      })}
+      <group {...part(5, [0, 1.52, 0])}>
+        {[0, 0.045, 0.09].map((y) => <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.125, 0.026, 10, 30]} />{steel}</mesh>)}
+        <group position={[0, 0.1, 0]} rotation={[nod, turn, 0]}>
+          <mesh position={[0, 0.07, 0]} castShadow><cylinderGeometry args={[0.3, 0.23, 0.14, 48]} />{brass}</mesh>
+          <mesh position={[0, 0.14, 0]} scale={[1, 1.02, 1]} castShadow><sphereGeometry args={[0.3, 56, 32, 0, Math.PI * 2, 0, Math.PI / 2]} />{brass}</mesh>
+          <mesh position={[0, 0.14, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 1.8]}><torusGeometry args={[0.302, 0.013, 10, 56]} />{trim}</mesh>
+          {rivets(20, 0.312, 0.14, 0.011, 0.2)}
+          <mesh position={[0, 0.45, 0]}><cylinderGeometry args={[0.03, 0.055, 0.05, 20]} />{trim}</mesh>
+          {[-1, 1].map((s) => (
+            <group key={s} position={[s * 0.3, 0.14, 0]} rotation={[0, 0, Math.PI / 2]}><mesh><cylinderGeometry args={[0.07, 0.07, 0.06, 24]} />{trim}</mesh><mesh position={[0, -s * 0.035, 0]}><cylinderGeometry args={[0.03, 0.03, 0.05, 6]} />{steel}</mesh></group>
+          ))}
+          {[-0.122, 0.122].map((x) => (
+            <group key={x} position={[x, 0.155, 0.235]}>
+              <mesh rotation={[Math.PI / 2, 0, 0]} castShadow><cylinderGeometry args={[0.1, 0.108, 0.13, 36]} />{trim}</mesh>
+              <mesh position={[0, 0, 0.066]}><torusGeometry args={[0.09, 0.016, 12, 40]} />{brass}</mesh>
+              <mesh position={[0, 0, 0.066]}><circleGeometry args={[0.082, 36]} /><meshStandardMaterial color="#0C0704" roughness={0.3} metalness={0.5} /></mesh>
+              <mesh position={[0, 0, 0.069]}><circleGeometry args={[0.08, 36]} /><meshBasicMaterial map={spark()} color={lit} transparent blending={THREE.AdditiveBlending} depthWrite={false} /></mesh>
+              <mesh position={[0, 0, 0.07]}><ringGeometry args={[0.03, 0.036, 32]} /><meshBasicMaterial color={lit.clone().multiplyScalar(0.8)} transparent opacity={0.9} /></mesh>
+              <mesh position={[0, 0, 0.071]}><ringGeometry args={[0.056, 0.059, 36]} /><meshBasicMaterial color={lit.clone().multiplyScalar(0.55)} transparent opacity={0.8} /></mesh>
+              <mesh position={[0, 0, 0.062]} scale={[1, 1, 0.45]}><sphereGeometry args={[0.083, 28, 16]} /><meshStandardMaterial color="#FFFFFF" transparent opacity={0.1} roughness={0.03} envMapIntensity={4} depthWrite={false} /></mesh>
+              <mesh position={[0, 0, 0.062]} rotation={[mix(Math.PI / 2 + 0.12, -0.62, clamp01(wake * 1.6)), 0, 0]} scale={[1, 0.62, 1]} castShadow><sphereGeometry args={[0.106, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color={skin} map={maps.color} roughness={0.42} metalness={0.92} envMapIntensity={1.4} side={THREE.DoubleSide} /></mesh>
+              <Glow pos={[0, 0, 0.12]} size={0.42} color={hot} k={0.5 * wake} />
+            </group>
+          ))}
+        </group>
+      </group>
+    </group>
+  );
+}
+
+let many: { body: THREE.BufferGeometry; glow: THREE.BufferGeometry } | null = null;
+function crowdShape() {
+  if (many) return many;
+  const add = (list: THREE.BufferGeometry[], g: THREE.BufferGeometry, color: string, pos: V3, rot: V3 = [0, 0, 0], scale: V3 = [1, 1, 1]) => {
+    const f = g.index ? g.toNonIndexed() : g;
+    f.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(...scale)));
+    f.deleteAttribute("uv");
+    const [c, n] = [new THREE.Color(color), f.attributes.position.count];
+    f.setAttribute("color", new THREE.BufferAttribute(new Float32Array(Array.from({ length: n * 3 }, (_, i) => [c.r, c.g, c.b][i % 3])), 3));
+    list.push(f);
+  };
+  const [b, g]: THREE.BufferGeometry[][] = [[], []];
+  const [brass, trim, steel] = ["#D3A24F", "#A86A3C", "#4A4640"];
+  for (const s of [-1, 1]) {
+    add(b, new THREE.BoxGeometry(0.25, 0.14, 0.4), steel, [s * 0.23, 0.07, 0.05]);
+    add(b, new THREE.CylinderGeometry(0.1, 0.09, 0.5, 8), brass, [s * 0.23, 0.38, 0]);
+    add(b, new THREE.SphereGeometry(0.125, 10, 8), steel, [s * 0.47, 1.3, 0]);
+    add(b, new THREE.CylinderGeometry(0.07, 0.06, 0.36, 8), brass, [s * 0.52, 1.08, 0.02], [0, 0, s * 0.12]);
+    add(b, new THREE.CylinderGeometry(0.055, 0.075, 0.34, 8), brass, [s * 0.55, 0.78, 0.1], [-0.35, 0, 0]);
+    add(b, new THREE.SphereGeometry(0.08, 8, 6), steel, [s * 0.55, 0.6, 0.17]);
+    add(b, new THREE.CylinderGeometry(0.1, 0.108, 0.13, 14), trim, [s * 0.122, 1.775, 0.235], [Math.PI / 2, 0, 0]);
+    add(g, new THREE.CircleGeometry(0.085, 14), "#FFC25A", [s * 0.122, 1.775, 0.315]);
+  }
+  add(b, barrel(18), brass, [0, 0, 0]);
+  for (const [y, r] of [[0.76, 0.42], [1.31, 0.42]]) add(b, new THREE.TorusGeometry(r, 0.025, 5, 20), trim, [0, y, 0], [Math.PI / 2, 0, 0]);
+  add(b, new THREE.CylinderGeometry(0.2, 0.22, 0.09, 18), trim, [0, 1.04, 0.43], [Math.PI / 2, 0, 0]);
+  add(b, new THREE.CylinderGeometry(0.13, 0.13, 0.16, 10), steel, [0, 1.56, 0]);
+  add(b, new THREE.CylinderGeometry(0.3, 0.23, 0.14, 16), brass, [0, 1.69, 0]);
+  add(b, new THREE.SphereGeometry(0.3, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), brass, [0, 1.76, 0]);
+  add(g, new THREE.CircleGeometry(0.16, 16), "#FFC25A", [0, 1.04, 0.492]);
+  return many = { body: mergeGeometries(b)!, glow: mergeGeometries(g)! };
+}
+
+/** Hundreds of these machines at once. place(i) = [x, y, z, size, turn], wake(i) 0..1; size 0 = not there yet; tone darkens the metal */
+export function Machines({ count, place, wake, tone = "#FFFFFF" }: { tone?: string; count: number; place: (i: number) => [number, number, number, number, number]; wake: (i: number) => number }) {
+  const shape = useMemo(() => crowdShape(), []);
+  const put = (i: number, o: THREE.Object3D) => {
+    const [x, y, z, s, a] = place(i);
+    o.position.set(x, y, z);
+    o.rotation.set(0, a, 0);
+    o.scale.setScalar(Math.max(0.0001, s));
+  };
+  return (
+    <>
+      <Many count={count} place={put}><primitive object={shape.body} attach="geometry" /><meshStandardMaterial vertexColors color={tone} roughness={0.42} metalness={0.85} envMapIntensity={1.3} /></Many>
+      <Many count={count} place={put} shadow={false} tint={(i, c) => c.setScalar(0.012 + 1.5 * wake(i))}><primitive object={shape.glow} attach="geometry" /><meshBasicMaterial vertexColors toneMapped /></Many>
+    </>
+  );
+}
+
+/** A soft cloud of dust or smoke that covers what is behind it (Glow only adds light) */
+export function Puff({ pos, size, color = "#A58A6A", k = 0.4, turn = 0 }: { pos: V3; size: number; color?: string; k?: number; turn?: number }) {
+  if (k <= 0.002) return null;
+  return <sprite position={pos} scale={[size, size, 1]}><spriteMaterial map={spark()} color={color} opacity={k} rotation={turn} transparent depthWrite={false} /></sprite>;
+}
+
+/** A place that stays at the same spot of the screen while the camera moves: x and y -1..1 (0 = middle).
+ *  Give it the same pos, look and fov as the Cam. unit = half the height of the screen there: h={unit * 0.15} is a good label. */
+export function onScreen(cam: { pos: V3; look: V3; fov: number; tall: boolean }, x: number, y: number): { pos: V3; unit: number } {
+  const [eye, to] = [new THREE.Vector3(...cam.pos), new THREE.Vector3(...cam.look)];
+  const ahead = to.sub(eye);
+  const dist = ahead.length() * 0.6; // far enough that the small shaking of the camera does not move it
+  ahead.normalize();
+  const side = ahead.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
+  const up = side.clone().cross(ahead);
+  const unit = dist * Math.tan(((cam.tall ? Math.min(88, cam.fov * 1.75) : cam.fov) * Math.PI) / 360);
+  const p = eye.addScaledVector(ahead, dist).addScaledVector(side, x * unit * (cam.tall ? 9 / 16 : 16 / 9)).addScaledVector(up, y * unit);
+  return { pos: [p.x, p.y, p.z], unit };
+}
+
+function Bone({ from, to, r, children }: { from: THREE.Vector3; to: THREE.Vector3; r: number; children: React.ReactNode }) {
+  const way = to.clone().sub(from);
+  const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), way.clone().normalize());
+  return <mesh position={from.clone().addScaledVector(way, 0.5)} quaternion={turn} castShadow><capsuleGeometry args={[r, way.length(), 6, 16]} />{children}</mesh>;
+}
+
+/** A person at work whose two hands really reach for something: hands = [right, left] in world coordinates (seen from the front: left, right).
+ *  Stands on pos, faces +z (rot turns), up = head back (looks up), side = head to its left. 1.75 high times s. */
+export function Maker({ pos, s = 1, rot = 0, hands, up = 0, side = 0, t, shirt = "#6E7F8C", apron = "#8A5A34", skin = "#B98360", hair = "#2A1B12" }: { pos: V3; s?: number; rot?: number; hands: [V3, V3]; up?: number; side?: number; t: number; shirt?: string; apron?: string; skin?: string; hair?: string }) {
+  const cloth = <meshStandardMaterial color={shirt} roughness={0.9} />;
+  const flesh = <meshStandardMaterial color={skin} roughness={0.55} />;
+  const breath = Math.sin(t * 2.1) * 0.006;
+  return (
+    <group position={pos} rotation={[0, rot, 0]} scale={s}>
+      {[-0.1, 0.1].map((x) => <mesh key={x} position={[x, 0.44, 0]} castShadow><capsuleGeometry args={[0.085, 0.7, 6, 14]} /><meshStandardMaterial color="#3A3430" roughness={0.9} /></mesh>)}
+      <mesh position={[0, 1.16 + breath, 0]} scale={[1.16, 1, 0.76]} castShadow><capsuleGeometry args={[0.175, 0.34, 10, 28]} />{cloth}</mesh>
+      <mesh position={[0, 1.06, 0.018]} scale={[1.14, 1, 0.76]} castShadow><capsuleGeometry args={[0.178, 0.3, 10, 28, 1]} /><meshStandardMaterial color={apron} roughness={0.85} /></mesh>
+      <mesh position={[0, 0.72, 0.1]} castShadow><boxGeometry args={[0.36, 0.5, 0.06]} /><meshStandardMaterial color={apron} roughness={0.85} /></mesh>
+      <mesh position={[0, 1.45, 0]}><cylinderGeometry args={[0.055, 0.065, 0.12, 18]} />{flesh}</mesh>
+      <group position={[0, 1.5, 0]} rotation={[-up + 0.05, side, 0]}>
+        <mesh position={[0, 0.13, 0]} scale={[0.84, 1.08, 0.92]} castShadow><sphereGeometry args={[0.135, 36, 28]} />{flesh}</mesh>
+        <mesh position={[0, 0.155, -0.012]} rotation={[-0.42, 0, 0]} scale={[0.88, 1.06, 0.98]} castShadow><sphereGeometry args={[0.142, 36, 18, 0, Math.PI * 2, 0, 1.55]} /><meshStandardMaterial color={hair} roughness={0.85} side={THREE.DoubleSide} /></mesh>
+        {[-1, 1].map((q) => (
+          <group key={q}>
+            <mesh position={[q * 0.114, 0.12, 0]} scale={[0.5, 1, 0.8]}><sphereGeometry args={[0.028, 14, 12]} />{flesh}</mesh>
+            <mesh position={[q * 0.045, 0.135, 0.112]} scale={[1, 0.8, 0.5]}><sphereGeometry args={[0.018, 16, 12]} /><meshStandardMaterial color="#F3ECE2" roughness={0.3} /></mesh>
+            <mesh position={[q * 0.045, 0.135 + up * 0.012, 0.12]} scale={[1, 1, 0.5]}><sphereGeometry args={[0.0105, 14, 10]} /><meshStandardMaterial color="#21140D" roughness={0.2} /></mesh>
+            <mesh position={[q * 0.046, 0.168 + up * 0.012, 0.114]} rotation={[0, 0, Math.PI / 2 - q * 0.1]}><capsuleGeometry args={[0.0055, 0.034, 4, 8]} /><meshStandardMaterial color={hair} roughness={0.9} /></mesh>
+          </group>
+        ))}
+        <mesh position={[0, 0.108, 0.125]} scale={[0.75, 1.2, 0.9]}><sphereGeometry args={[0.018, 14, 12]} />{flesh}</mesh>
+        <mesh position={[0, 0.062, 0.112]} scale={[1.7, 0.5 + up, 0.5]}><sphereGeometry args={[0.013, 14, 10]} /><meshStandardMaterial color="#7C4233" roughness={0.6} /></mesh>
+      </group>
+      {[-1, 1].map((q, i) => {
+        const [c, n] = [Math.cos(rot), Math.sin(rot)];
+        const d = hands[i].map((v, a) => (v - pos[a]) / s);
+        const shoulder = new THREE.Vector3(q * 0.21, 1.34 + breath, 0);
+        const hand = new THREE.Vector3(d[0] * c - d[2] * n, d[1], d[0] * n + d[2] * c);
+        const [a, b] = [0.3, 0.29];
+        const reach = Math.min(a + b - 0.005, hand.distanceTo(shoulder));
+        const way = hand.clone().sub(shoulder).normalize();
+        hand.copy(shoulder).addScaledVector(way, reach);
+        const along = (a * a - b * b + reach * reach) / (2 * reach);
+        const down = new THREE.Vector3(q * 0.75, -1, -0.25);
+        down.addScaledVector(way, -down.dot(way)).normalize();
+        const elbow = shoulder.clone().addScaledVector(way, along).addScaledVector(down, Math.sqrt(Math.max(0, a * a - along * along)));
+        const fore = hand.clone().sub(elbow).normalize();
+        const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), fore);
+        return (
+          <group key={q}>
+            <mesh position={shoulder} castShadow><sphereGeometry args={[0.075, 20, 16]} />{cloth}</mesh>
+            <Bone from={shoulder} to={elbow} r={0.058}>{cloth}</Bone>
+            <Bone from={elbow} to={elbow.clone().lerp(hand, 0.32)} r={0.054}>{cloth}</Bone>
+            <Bone from={elbow.clone().lerp(hand, 0.3)} to={hand.clone().addScaledVector(fore, -0.05)} r={0.035}>{flesh}</Bone>
+            <group position={hand} quaternion={turn}>
+              <mesh scale={[0.5, 1, 1.05]} castShadow><sphereGeometry args={[0.05, 20, 16]} />{flesh}</mesh>
+              {[0.033, 0.011, -0.011, -0.033].map((y, f) => (
+                <group key={y} position={[0, y, 0.035]} rotation={[0, -q * 0.5, 0]}>
+                  <mesh position={[0, 0, 0.026]} rotation={[Math.PI / 2, 0, 0]} castShadow><capsuleGeometry args={[0.0115, 0.036 - Math.abs(f - 1.3) * 0.004, 6, 10]} />{flesh}</mesh>
+                  <mesh position={[-q * 0.012, 0, 0.066]} rotation={[Math.PI / 2, 0, q * 0.65]} castShadow><capsuleGeometry args={[0.0105, 0.026, 6, 10]} />{flesh}</mesh>
+                </group>
+              ))}
+              <mesh position={[-q * 0.014, 0.05, 0.028]} rotation={[0.9, 0, q * 0.5]} castShadow><capsuleGeometry args={[0.013, 0.045, 6, 10]} />{flesh}</mesh>
+            </group>
+          </group>
+        );
+      })}
+    </group>
   );
 }

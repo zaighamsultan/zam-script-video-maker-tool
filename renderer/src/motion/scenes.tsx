@@ -7,13 +7,14 @@ import { Exit } from "./bridge";
 import { Cracks } from "./crowd";
 import { block, sand } from "./sun";
 import { BRASS, BenchTools, Plant, Study, garden, planks, plaster } from "./heritage";
+import { Machine } from "./parts";
 
 const std = (color: string, rough = 0.5, metal = 0.2) => <meshStandardMaterial color={color} roughness={rough} metalness={metal} />;
 const last = <T,>(a: T[]) => a[a.length - 1];
 
 // ================================================================ 1. history: ایجادات کی راہ، آخر میں بڑا سال
 
-function Fire({ t, k }: { t: number; k: number }) {
+export function Fire({ t, k }: { t: number; k: number }) {
   const hot = new THREE.Color("#FF4A0A").multiplyScalar(1.25 * k + 0.02);
   const core = new THREE.Color("#FFA62B").multiplyScalar(1.5 * k + 0.02);
   return (
@@ -40,7 +41,7 @@ function Fire({ t, k }: { t: number; k: number }) {
   );
 }
 
-function Wheel({ t }: { t: number }) {
+export function Wheel({ t }: { t: number }) {
   return (
     <group position={[0, 0.95, 0]} rotation={[0, 0.5, t * 0.8]}>
       <mesh castShadow><torusGeometry args={[0.82, 0.12, 14, 44]} />{std("#7A4E2B", 0.7, 0.05)}</mesh>
@@ -83,7 +84,7 @@ export function Engine({ t, k, smoke = true }: { t: number; k: number; smoke?: b
         <mesh key={x} position={[x + 0.1, 0.95, 0]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[0.405, 0.022, 8, 30]} />{std("#C98F3A", 0.25, 1)}</mesh>
       ))}
       <mesh position={[-0.85, 1.12, 0]} castShadow><boxGeometry args={[0.65, 1.05, 0.9]} />{std("#5E1F1B", 0.45, 0.4)}</mesh>
-      <mesh position={[-0.85, 1.7, 0]} castShadow><boxGeometry args={[0.8, 0.08, 1.05]} />{std("#20242C", 0.4, 0.7)}</mesh>
+      <mesh position={[-0.85, 1.7, 0]} castShadow><boxGeometry args={[0.8, 0.08, 1.05]} />{std("#20242C", 0.8, 0.2)}</mesh>
       <mesh position={[-0.85, 1.3, 0.46]}><boxGeometry args={[0.34, 0.3, 0.02]} /><meshBasicMaterial color={new THREE.Color("#FFC25A").multiplyScalar(0.1 + 2 * k)} /></mesh>
       <mesh position={[0.65, 1.5, 0]} castShadow><cylinderGeometry args={[0.15, 0.1, 0.55, 18]} />{std("#20242C", 0.35, 0.85)}</mesh>
       {[-0.85, -0.2, 0.3, 0.75].map((x, i) => [-0.42, 0.42].map((z) => (
@@ -312,66 +313,9 @@ export function Compare({ t, dur, items, font, tall }: SceneProps) {
 
 // ================================================================ 4. generations: مشین اپنے سے بہتر مشین بناتی ہے
 
-function Robot({ t, k, gen, build, hot }: { t: number; k: number; gen: number; build: number; hot: string }) {
-  // ہر حصہ الگ سے اڑ کر آتا اور جڑتا ہے
-  const part = (i: number, home: V3): { position: V3; scale: number } => {
-    const p = settle(k * 1.35, i * 0.09, 0.42);
-    const from: V3 = [home[0] + rnd(`px${gen}${i}`, -2.4, 1), home[1] + rnd(`py${gen}${i}`, 0.6, 2.6), home[2] + rnd(`pz${gen}${i}`, -1.6, 1.6)];
-    return { position: [mix(from[0], home[0], p), mix(from[1], home[1], p), mix(from[2], home[2], p)], scale: clamp01(p * 1.6) };
-  };
-  // ہر نسل بہتر مادّے کی: لکڑی، تانبا، پیتل، سیاہ steel
-  const skin = [["#A06A3A", 0.55, 0.02], ["#B4673F", 0.32, 0.88], ["#C99A4B", 0.24, 0.94], ["#30343C", 0.16, 0.95]] as const;
-  const [body, rough, metal] = skin[Math.min(3, gen)];
-  const joint = gen === 0 ? "#5B3719" : gen === 3 ? BRASS : "#3A2A20";
-  const glow = new THREE.Color(hot).multiplyScalar(1.2 + gen * 0.5 + 0.3 * Math.sin(t * 5 + gen));
-  const reach = build * (0.7 + 0.12 * Math.sin(t * 9));
-  return (
-    <group>
-      {[-0.24, 0.24].map((x, i) => (
-        <group key={x} {...part(i, [x, 0.36, 0])}>
-          <mesh castShadow><capsuleGeometry args={[0.1, 0.42, 6, 14]} />{std(body, rough, metal)}</mesh>
-          <mesh position={[0, -0.3, 0.06]} castShadow><boxGeometry args={[0.22, 0.12, 0.36]} />{std(joint, 0.45, gen ? 0.8 : 0.05)}</mesh>
-        </group>
-      ))}
-      <group {...part(2, [0, 1.02, 0])}>
-        <mesh castShadow scale={[1.15, 1, 0.8]}><capsuleGeometry args={[0.32, 0.42, 8, 22]} />{std(body, rough, metal)}</mesh>
-        <mesh position={[0, 0.08, 0.27]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.11, 0.11, 0.04, 26]} /><meshBasicMaterial color={glow} /></mesh>
-        {gen > 0 && Array.from({ length: gen + 1 }, (_, i) => <mesh key={i} position={[0, -0.12 - i * 0.075, 0.262]}><boxGeometry args={[0.28 - i * 0.03, 0.02, 0.02]} /><meshBasicMaterial color={glow} /></mesh>)}
-      </group>
-      {[-1, 1].map((s, i) => (
-        <group key={s} {...part(3 + i, [s * 0.5, 1.28, 0])}>
-          <mesh castShadow><sphereGeometry args={[0.13, 20, 16]} />{std(joint, 0.4, gen ? 0.85 : 0.05)}</mesh>
-          <group rotation={s > 0 ? [0, 0, reach * 1.35 + 0.12] : [-0.12, 0, -0.12]}>
-            <mesh position={[0, -0.3, 0]} castShadow><capsuleGeometry args={[0.075, 0.42, 6, 12]} />{std(body, rough, metal)}</mesh>
-            <mesh position={[0, -0.6, 0]} castShadow><sphereGeometry args={[0.095, 16, 12]} />{std(joint, 0.4, gen ? 0.85 : 0.05)}</mesh>
-            {s > 0 && reach > 0.05 && (
-              <group position={[0, -0.66, 0]} rotation={[0, 0, -0.35]} scale={clamp01(build * 2)}>
-                <mesh position={[0.2, 0, 0]} rotation={[0, 0, Math.PI / 2]} castShadow><cylinderGeometry args={[0.022, 0.028, 0.52, 10]} />{std("#9A6335", 0.5, 0.02)}</mesh>
-                <mesh position={[0.45, 0, 0]} castShadow><boxGeometry args={[0.11, 0.26, 0.11]} />{std("#5D6066", 0.4, 0.9)}</mesh>
-              </group>
-            )}
-          </group>
-        </group>
-      ))}
-      <group {...part(5, [0, 1.72, 0])} rotation={[0, build * 0.6 + Math.sin(t * 0.9 + gen) * 0.12, 0]}>
-        <mesh castShadow scale={[1.08, 0.86, 0.95]}><sphereGeometry args={[0.27, 30, 22]} />{std(body, rough, metal)}</mesh>
-        <mesh position={[0, 0, 0.13]} scale={[1.1, 0.5, 0.8]}><sphereGeometry args={[0.18, 26, 18]} />{std("#05070C", 0.06, 0.6)}</mesh>
-        {[-0.085, 0.085].map((x) => <mesh key={x} position={[x, 0.01, 0.272]}><sphereGeometry args={[0.026, 12, 10]} /><meshBasicMaterial color={glow} /></mesh>)}
-        {gen > 0 && [-1, 1].slice(0, gen).map((s) => (
-          <group key={s} position={[s * 0.2 * (gen > 1 ? 1 : 0), 0.2, -0.02]} rotation={[0, 0, gen > 1 ? -s * 0.35 : 0]}>
-            <mesh position={[0, 0.1, 0]}><cylinderGeometry args={[0.01, 0.016, 0.24, 8]} />{std("#9AA2B0", 0.3, 0.9)}</mesh>
-            <mesh position={[0, 0.24, 0]}><sphereGeometry args={[0.03, 14, 10]} /><meshBasicMaterial color={glow} /></mesh>
-          </group>
-        ))}
-      </group>
-    </group>
-  );
-}
-
 export function Generations({ t, dur, items, font, tall }: SceneProps) {
   const size = (i: number) => 0.85 * Math.pow(1.52, i);
   const x = (i: number) => (i === 0 ? 0 : 2.1 * ((Math.pow(1.52, i) - 1) / 0.52) + 0.35 * i);
-  const HOT = [PALETTE.ice, "#7DE3C3", PALETTE.gold, PALETTE.ember];
   const camX = track(t, items.map((s, i): [number, number] => [s.at + 0.3, i ? mix(x(i - 1), x(i), 0.62) : 0]), 0.55);
   const zoom = track(t, items.map((s, i): [number, number] => [s.at + 0.3, size(i)]), 0.55);
   return (
@@ -394,8 +338,9 @@ export function Generations({ t, dur, items, font, tall }: SceneProps) {
         const spark = next && build > 0.05;
         return (
           <group key={i}>
-            <group position={[x(i), 0, 0]} scale={S}><Robot t={t} k={made} gen={i} build={build} hot={HOT[i % 4]} /></group>
-            {i > 0 && made < 1 && <Glow pos={[x(i), S * 1.05, 0.2]} size={S * 3.4 * Math.sin(made * Math.PI)} color={HOT[i % 4]} k={0.75} />}
+            <group position={[x(i), 0, 0]} scale={S}><Machine t={t} k={made} gen={i} wake={i ? ease(made, 0.55, 1) : 1} turn={0.55 * build + 0.08 * Math.sin(t * 0.9 + i)} nod={0.12 * build}
+              arms={[{ lift: 0.5 * build, bend: 0.25 + 0.9 * build }, { lift: 1.15 * build, out: 0.1 + 0.55 * build, bend: 0.25 + (0.5 + 0.28 * Math.sin(t * 13)) * build }]} /></group>
+            {i > 0 && made < 1 && <Glow pos={[x(i), S * 1.05, 0.2]} size={S * 3.4 * Math.sin(made * Math.PI)} color={PALETTE.gold} k={0.6} />}
             <Label text={s.label} font={font} pos={[x(i), 2.52 * S, 0]} h={0.3 * S} color="#FFFFFF" k={ease(made, 0.6, 1)} face plate />
             {spark && Array.from({ length: 26 }, (_, j) => {
               const life = (t * 2.2 + rnd(`sp${i}${j}`)) % 1;
