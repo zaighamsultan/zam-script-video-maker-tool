@@ -20,6 +20,7 @@ SHOWN = 6   # how many results of one search are looked at; two of them photos w
 ROUNDS = 2  # a search that found nothing good is replaced this many times
 picks: dict[str, str] = {}  # search -> "Source:id", and search + MIDDLE -> how high the main thing is in it (0..100)
 MIDDLE = "#middle"
+INSTEAD = "#instead"  # a B-roll search that found nothing -> the one that replaced it, so that a changed script does not ask again
 PAGE = "#page"  # search + PAGE -> where the chosen one can be seen
 
 _SCHEMA = {
@@ -113,6 +114,8 @@ def choose(script, project: Path, size: tuple[int, int], log: Callable[[str], No
     """Ask Claude for the best result of every new search. Raises llm.Waiting until the answer is there."""
     from . import eyes, llm, motion_media, sources
     load(project)
+    for p in script.options.get("pictures") or []:
+        p["broll"] = picks.get(p["broll"] + INSTEAD, p["broll"])
     work = project / "check"
     work.mkdir(exist_ok=True)
     state = project / "choose.json"
@@ -160,7 +163,7 @@ def choose(script, project: Path, size: tuple[int, int], log: Callable[[str], No
             elif a["better"].strip() and done["round"] < ROUNDS:
                 again += 1
                 if "extra" in w:
-                    w["extra"]["broll"] = " ".join(a["better"].lower().split()[:5])
+                    w["extra"]["broll"] = picks[w["want"] + INSTEAD] = " ".join(a["better"].lower().split()[:5])
                 else:
                     weak.append({"n": n, "ok": False, "better": a["better"]})
             else:
