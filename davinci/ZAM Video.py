@@ -110,26 +110,36 @@ def build(resolve, plan):
     return done + (". Not placed: " + ", ".join(missing) if missing else "")
 
 
+HOME = os.path.join(os.path.expanduser("~"), ".zam-video")
+
+
+def note(text, *places):
+    for path in (os.path.join(HOME, "button-log.txt"), *places):
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+        except OSError:
+            pass
+    print(text)
+
+
 def main():
+    note("the button was pressed, Python %s" % sys.version.split()[0])
     resolve = get_resolve()
     if not resolve:
-        print("DaVinci does not let other programs in")
+        note("DaVinci does not let other programs in")
         sys.exit(3)
-    with open(os.path.join(os.path.expanduser("~"), ".zam-video", "latest.json"), encoding="utf-8") as f:
-        path = json.load(f)["plan"]
-    with open(path, encoding="utf-8") as f:
-        plan = json.load(f)
+    log = ()
     try:
-        result = build(resolve, plan)
+        with open(os.path.join(HOME, "latest.json"), encoding="utf-8") as f:
+            path = json.load(f)["plan"]
+        with open(path, encoding="utf-8") as f:
+            plan = json.load(f)
+        log = (os.path.join(plan["folder"], "7 DaVinci", "davinci-log.txt"),)
+        note(build(resolve, plan), *log)
     except Exception as e:
-        result, problem = None, "ZAM Video stopped: %s: %s" % (type(e).__name__, e)
-        print(problem)
-    log = os.path.join(plan["folder"], "7 DaVinci", "davinci-log.txt")
-    with open(log, "w", encoding="utf-8") as f:
-        f.write(result or problem)
-    if not result:
+        note("ZAM Video stopped: %s: %s" % (type(e).__name__, e), *log)
         sys.exit(4)
-    print(result)
 
 
 main()
