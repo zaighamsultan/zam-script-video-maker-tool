@@ -27,7 +27,8 @@ beginning, and what made it different? Who or what is the hero whose way we foll
 
 2. FIND THE ORDER OF LIFE. Every story has stages that everybody on earth knows from life or nature, in an order nobody can exchange. The
 life of a man: birth, child, teen, young, old. A seed: planted, sprout, tree, fruit, forest. A day, a journey, a fight, a building. Say
-which known order THIS story follows and give every scene its stage in it. The stage after must need the stage before.
+which known order THIS story follows and give every scene its stage in it. The stage after must need the stage before. This order is your
+tool for thinking: its words (birth, child, teen, seed ...) are never the title of a scene, unless the voice itself speaks of them.
 
 3. OPEN EVERY STAGE. Like a flow chart with children and grandchildren. Birth is not one picture: the child learns to speak, to walk, to
 understand. And learning to speak is again: he hears his mother, he tries, the first word comes. Teen: school, skills. Young: real
@@ -48,9 +49,13 @@ empty and full, slow and fast, before and after, hand and machine, seed and tree
 Do not add facts the voice does not say. Not a word of the narration changes.
 
 THE ANSWER
-- line: the whole story in one sentence, from its first state to its last. life: the known order it follows, with the stages joined by ->.
+- line: the whole story in one sentence, from its first state to its last. life: the course of the story in one plain noun per scene, joined by ->
+  (arrival -> awakening -> mastery).
   thread: the one thing that stays, and how it looks in each stage.
-- per scene: stage = its name in 1 to 4 words. means = what the sentence really says, in simple words. before, after = the state of the
+- per scene: stage = its TITLE, as a professional documentary names a chapter: 3 to 7 English words, first letters large, that name the real
+  subject of the voice AND what happens to it in this scene ("Rain Carries the Salt to Sea", "The First Car Leaves the Factory"). Somebody
+  who reads only the titles one after the other knows what the video says. Never a riddle, a mood or a picture word alone ("Birth",
+  "The Journey", "Opens Its Eyes"), and only numbers the voice says. means = what the sentence really says, in simple words. before, after = the state of the
   hero when the scene begins and ends. steps = i (number of the word where the step begins, first one 0), step (who does what),
   inside (the small moments, in order). silent = what is understood without sound."""
 

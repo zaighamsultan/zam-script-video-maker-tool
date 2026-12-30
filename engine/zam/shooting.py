@@ -210,7 +210,7 @@ def to_dict(script: Script, timeline: dict, overlays: list[dict], real: bool, fi
     out["scenes"] = []
     for n, s in enumerate(script.scenes):
         mine = [r for r in rows if r["scene"] == s.id]
-        scene = {"scene": s.id, "stage": s.bridge.get("stage", ""), "time": f"{_clock(mine[0]['start'])} - {_clock(mine[-1]['end'])}", "voice": s.narration,
+        scene = {"scene": s.id, "title": s.bridge.get("stage", ""), "time": f"{_clock(mine[0]['start'])} - {_clock(mine[-1]['end'])}", "voice": s.narration,
                  "understood without sound": s.bridge.get("silent", ""), "shots": []}
         for k, r in enumerate(mine, 1):
             scene["shots"].append({

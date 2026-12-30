@@ -91,8 +91,8 @@ so give them your deepest thinking, never a quick answer:
 At `APPROVAL:` the engine has written the **shooting script**, `video-N/1 Script/shooting-script.json`. Read it, then show **all of it** in the chat:
 your own words around it in the user's language, **the script itself in English**, in the same easy order, like JSON (short `name: value` lines, one thing per line, no wide tables):
 
-1. the story in one sentence, the order of life it follows, the one thing we follow, and its **flow chart** as a tree: stage -> steps -> small moments;
-2. then what the pictures tell, read in one go, and scene by scene: stage, time, voice, what is understood without sound, and every shot with time, frames, voice, what is seen, text, camera, VFX, SFX, its B-roll and folder, and how it goes on to the next scene.
+1. the story in one sentence, the order of life it follows, the one thing we follow, and its **flow chart** as a tree: scene title -> steps -> small moments;
+2. then what the pictures tell, read in one go, and scene by scene: its title (professional, like a chapter of a documentary: the subject and what happens to it, never a riddle like "Birth"), time, voice, what is understood without sound, and every shot with time, frames, voice, what is seen, text, camera, VFX, SFX, its B-roll and folder, and how it goes on to the next scene.
 
 Leave nothing vague: a shot that is not clear to you is not clear to the user, so change the plan first. Say that the times are an estimate until the
 voice is made. Add the length and how many ElevenLabs characters it will use. Remind them once that one honest sentence of their **own opinion** makes the video theirs (YouTube demotes mass-produced videos).

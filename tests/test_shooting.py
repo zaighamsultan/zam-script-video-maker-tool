@@ -1,7 +1,7 @@
 """The shooting script: no hole in time, every sound named, and the plan's words are found even when a word is said twice."""
 import json
 
-from zam import auto, director, llm, script_writer, shooting
+from zam import auto, director, llm, script_writer, shooting, story
 
 TEXT = """TITLE: Salt
 [SCENE 1 | HOOK]
@@ -76,4 +76,6 @@ def test_the_story_comes_before_the_pictures_and_a_stranger_after_them(monkeypat
     again = script_writer.parse_formatted(director.to_text(s), "ur")  # the map survives copy and paste
     assert [x.bridge for x in again.scenes] == [x.bridge for x in s.scenes] and again.options["story"] == s.options["story"]
     chart = shooting.to_dict(s, tl := shooting.estimate(s), shooting.layers(s, tl), False)["story"]["flow chart"]
+    assert "never the title of a scene" in story._SYSTEM
+    assert shooting.to_dict(s, tl, shooting.layers(s, tl), False)["scenes"][0]["title"] == "Stage 1"
     assert chart["1. Stage 1"]["rain falls"] == ["a drop hits a rock", "it runs down"]
