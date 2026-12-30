@@ -14,7 +14,7 @@ import shutil
 from pathlib import Path
 from typing import Callable
 
-from . import auto, config, davinci, deliver, director, draw, editing, eyes, grading, history, llm, matching, nature, own, pipeline, script_writer, sound, variation, words_en
+from . import auto, config, davinci, deliver, director, draw, editing, eyes, grading, history, llm, matching, nature, own, pipeline, script_writer, shooting, sound, variation, words_en
 from .models import YOUR_TAKE_MARKER, Asset, Script
 
 LOOKS = 2  # how often weak shots are replaced after a look at them
@@ -80,14 +80,16 @@ class Video:
         style = self.state.get("style") or self._style()
         self.save(style=style)
         script.options |= {"pace": "fast", "caption_script": "roman" if lang == "ur" else None, "formats": [self.state["format"]],
-                           "voice_id": self.state["voice"] or None, "variation": style["variation"], "grade": style["grade"]}
+                           "voice_id": self.state["voice"] or None, "variation": style["variation"], "grade": style["grade"],
+                           "card_look": auto.pick_card_look()}
         script.save(self.work / "script.json")
         visual = deliver.write_script(self.folder, script, director.to_text(script))
+        shoot = shooting.write(self.folder, script)
         self.save(step="approve")
         letters = sum(len(s.narration) for s in script.scenes)
         words = sum(len(s.narration.split()) for s in script.scenes)
         self.log(f"SCRIPT READY: {self.name} \"{script.title}\", {len(script.scenes)} scenes, about {words / (2.3 if lang == 'ur' else 2.5) + 0.35 * len(script.scenes):.0f} s, "
-                 f"{letters} characters of ElevenLabs credit. Visual script: {visual}")
+                 f"{letters} characters of ElevenLabs credit. Visual script: {visual}\nSHOOTING SCRIPT: {shoot}")
 
     def _style(self) -> dict:
         """The classic look for every video, also for one with only real clips; accent, movement and colours differ each time."""
@@ -129,6 +131,7 @@ class Video:
             assets.append(Asset(0, "audio", "User", f"Music: {music.name}", "user-provided", "", "The user must own the rights", ""))
         visual = director.to_text(script, [s["durationInFrames"] / timeline["fps"] for s in timeline["scenes"]])
         plan = deliver.hand_over(self.folder, script, timeline, drawn, sounds, assets, final, visual)
+        shooting.write(self.folder, script, timeline, edits["overlays"])
         davinci.write(self.folder, plan, sound.library())
         if not self.state.get("counted"):
             history.add({"template": script.options["variation"]["template"], "look": script.options["grade"]["look"],

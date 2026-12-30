@@ -96,6 +96,7 @@ def _facts(scene, motion: dict, layer: dict, timeline: dict, file: Path) -> str:
     return "\n".join([f"## FILE: {file}", f"What happens: {motion['text']}", f"The whole sentence: {scene.narration}",
                       f"Length (dur): {layer['duration']:.2f} s. Heard, with its second in this scene: {', '.join(heard) or 'nothing'}",
                       "Beats: " + ("; ".join(beats) or "none"), f"Next picture: {scene.bridge.get('link', '') or 'free'}",
+                      "Sounds the user has approved (keep them in SOUNDS, others may be added): \"gust\" on every beat, \"drum\" on the last one",
                       f"Shape of the video: {timeline['width']} x {timeline['height']}"])
 
 

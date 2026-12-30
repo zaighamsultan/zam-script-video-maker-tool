@@ -419,6 +419,15 @@ def _ride(narration: str, t: list[str]) -> dict:
     return _visual("travel", how, 0 if start < 4 else start, [x for _, x in places], [i for i, _ in places])
 
 
+def _clear_word(tokens: list[str], i: int, prev: int) -> int:
+    """Everything is put on its word by name. When the same word ("AI") is also said between the last thing and this one,
+    the first of them would be taken: then the next word that is said only here."""
+    for k in range(i, min(i + 4, len(tokens))):
+        if _bare(tokens[k]).lower() not in {_bare(t).lower() for t in tokens[prev + 1:k]}:
+            return k
+    return i
+
+
 def _check_visual(v: dict, tokens: list[str], said: set[str]) -> dict | None:
     if v["kind"] == "tv":
         v = {**v, "kind": "footage"}
@@ -433,6 +442,7 @@ def _check_visual(v: dict, tokens: list[str], said: set[str]) -> dict | None:
     items, prev = [], -1
     for it in v["items"]:
         i = max(it["i"], start, prev + 1)
+        i = _clear_word(tokens, i, max(prev, start - 1)) if i < n else i
         if i >= n or not it["label"].strip() or not _true_numbers(it["label"], said):
             continue
         prev = i
@@ -509,7 +519,7 @@ def _apply(script: Script, plan: dict, todo: set[int], only_missing: bool) -> No
         for x in sorted(p["shots"], key=lambda x: x["i"]):
             show = "" if unspoken_name(x["show"], tokens) else real_search(x["show"])
             if show and prev < x["i"] < len(tokens):
-                prev = x["i"]
+                prev = _clear_word(tokens, x["i"], max(prev, 0)) if x["i"] else 0
                 label = words_en.only_english(words_en.name_en(x.get("label", "").strip()[:40]))
                 label = label if len(label.split()) <= 4 and _true_numbers(label, said) and (named_in(label, tokens) or _names_the_thing(label, show)) else ""
                 shots.append({"word": tokens[prev].strip(_MARKS), "show": show[:60], **({"label": label} if label else {})})

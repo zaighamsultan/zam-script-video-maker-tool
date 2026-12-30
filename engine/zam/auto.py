@@ -312,6 +312,13 @@ def _one_motion(scene_id: int, m: dict, files: list, labels: dict, when: dict, c
     return out
 
 
+def join_layers(script: Script, timeline: dict, laid: list[dict]) -> list[dict]:
+    """A soft gust when the camera flies into a scene that brings no sound of its own at its start."""
+    loud = {o["anchorScene"] for o in laid if o["type"] == "sfx" and o.get("anchorScene") and o.get("offset", 0) < 0.6}
+    return [_layer(type="sfx", src="sfx:gust", mediaKind="audio", anchorScene=s.id, offset=0.0, duration=1.4, volume=0.2, group="motion", label="join")
+            for s in script.scenes[1:] if s.id not in loud]
+
+
 _RAIN = re.compile(r"\b(rain\w*|ba+rish\w*|monsoon|storms?|toofan|tufan)\b|بارش|طوفان|बारिश|तूफ़ान", re.I)
 
 
@@ -383,7 +390,7 @@ def add_layers(path, script: Script, tl: dict, tone: str, progress) -> None:
     """3D مناظر، VFX template، explainer cards اور sound effects خود لگائیں (edit.json میں)۔"""
     name = "calm"  # the camera flight brings its own movement; effects on every cut would be too much
     data = editing.load(path)
-    look = pick_card_look()
+    look = script.options.get("card_look") or pick_card_look()  # the one the shooting script was written with
     cards = card_layers(script, tl, look)
     # cards سب سے اوپر (VFX کے بعد)، تاکہ light leak وغیرہ ان کے اوپر نہ آئے
     motion = motion_layers(script, tl)
@@ -392,6 +399,7 @@ def add_layers(path, script: Script, tl: dict, tone: str, progress) -> None:
     data["overlays"] = motion + template + cards
     if not script.options.get("demo") and (motion or any(s.sounds for s in script.scenes)):
         data["overlays"] += nature_layers(script, tl)
+        data["overlays"] += join_layers(script, tl, data["overlays"])
     editing.save(path, data)
     script.options["card_look"] = look
     script.save(path / "script.json")

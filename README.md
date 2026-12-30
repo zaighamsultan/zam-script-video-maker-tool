@@ -64,7 +64,7 @@ my-videos/
     final-video.mp4
     publish.txt             title, description with credits, tags
     licenses.json           source, author and license of every picture and sound
-    1 Script/
+    1 Script/               voice-over, and the shooting script: every shot with time, frames, camera, VFX, SFX
     2 Scenes/
     3 Voice/
     4 Real Clips/Scene 01/ ...

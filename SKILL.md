@@ -77,8 +77,11 @@ It gives the video its number (`video-1`, `video-2` ...). The engine now asks fo
 
 ## 3. The approval (never skip it)
 
-At `APPROVAL:` show the user, scene by scene, the exact narration and in one line what **happens** on the screen, plus the length and how many ElevenLabs characters
-it will use. Remind them once that one honest sentence of their **own opinion** makes the video theirs (YouTube demotes mass-produced videos).
+At `APPROVAL:` the engine has written the **shooting script**, `video-N/1 Script/shooting-script.md`: every shot with its time, frames, words, what is
+seen, text on screen, camera, VFX and SFX. Read it, then show **all of it** in the chat in the user's language, scene by scene, one table per scene
+(time and frames | voice | what is seen and its text | camera and VFX | SFX) and how the scene joins the next one; a summary is not enough. Leave nothing vague: a shot that
+is not clear to you is not clear to the user, so change the plan first. Say that the times are an estimate until the voice is made. Add the length and how
+many ElevenLabs characters it will use. Remind them once that one honest sentence of their **own opinion** makes the video theirs (YouTube demotes mass-produced videos).
 Then wait. Their "yes" has to be in the chat.
 
 - Yes: `zam go video-N --approved`
@@ -124,7 +127,7 @@ their folder/
   Sound Effects/           one library for all videos
   video-1/
     final-video.mp4
-    1 Script/              narration, visual script
+    1 Script/              narration, visual script, shooting script (every shot: time, frames, camera, VFX, SFX)
     2 Scenes/              every finished scene
     3 Voice/               one file per scene
     4 Real Clips/Scene 01/ ...
