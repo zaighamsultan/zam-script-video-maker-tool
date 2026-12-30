@@ -143,7 +143,7 @@ def card_layers(script: Script, timeline: dict, look: dict) -> list[dict]:
 _PUNCT = " .,!?۔؟،؛:؛\"'()[]…-"
 MOTION_SFX = {  # منظر کی ہر چیز کے آنے کی آواز؛ آخری چیز کی الگ (بڑا لمحہ)
     "history": ("whoosh", "boom"), "compare": ("gust", "drum"), "network": ("drop", "santoor_rise"),
-    "generations": ("bubbles", "drum"), "compress": ("gust", "drum"), "crowd": ("drum", "santoor"),
+    "generations": ("wood", "drum"), "compress": ("gust", "drum"), "crowd": ("drum", "santoor"),
     "paths": ("drop", "santoor"), "door": ("wood", "bell"),
     "gallery": ("page", "santoor_rise"), "footage": ("page", "page"), "tv": ("page", "page"),
     "monument": ("wood", "drum"), "window": ("page", "santoor"), "collapse": ("gust", "drum"),

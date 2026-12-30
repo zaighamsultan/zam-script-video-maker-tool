@@ -9,7 +9,7 @@ import json
 import re
 from pathlib import Path
 
-from . import auto, config, deliver, grading, pipeline, sound
+from . import auto, config, deliver, grading, matching, pipeline, sound
 from .models import Script, Word
 
 FILE = "shooting-script.json"
@@ -110,8 +110,8 @@ def _phases(o: dict, end: float) -> list[dict]:
                 marks.append({"at": a + it["at"], "camera": "goes on without a cut", "vfx": "3D scene made only for this sentence"})
             marks[-1]["text"] = " · ".join(x for x in (marks[-1].get("text"), it["label"]) if x)
         for i, m in enumerate(marks):  # the description is told in order, its sentences shared out over the moments
-            part = told[len(told) * i // len(marks):len(told) * (i + 1) // len(marks)]
-            m["see"] = " ".join(part) or f"the same scene goes on: {m['text']}"
+            part = told[len(told) * i // len(marks):len(told) * (i + 1) // len(marks)] if len(told) >= len(marks) else told[i:i + 1]
+            m["see"] = " ".join(part) or f"the same scene goes on: {m.get('text') or told[-1]}"
         return marks
     start, each, last, cam, vfx = SEEN.get(kind, ("", "{x}", "{x}", "slow push in", "dust, soft light"))
     fill = lambda s, x="": s.replace("{x}", x).replace("{text}", o.get("text") or "")  # noqa: E731
@@ -130,19 +130,24 @@ def shots(script: Script, timeline: dict, overlays: list[dict]) -> list[dict]:
         mine = [o for o in overlays if o.get("anchorScene") == s.id and not o.get("hidden")]
         plan = auto.motion_plan(s.motions(), words, secs)
         gaps = pipeline.open_gaps(plan, secs)
-        rows = [p for o in mine if o.get("type") == "motion" for p in _phases(o, min(secs, o["offset"] + o["duration"]))]
+        rows = []
+        for n, o in enumerate(o for o in mine if o.get("type") == "motion"):
+            real = o["motion"] in ("footage", "tv", "compare")
+            search = {it["label"]: it.get("image") or it["label"] for m in s.motions() if m["kind"] == o["motion"] for it in m.get("items") or []} if real else {}
+            rows += [{**p, **({"clip": search[p["text"]]} if p.get("text") in search else {}), "key": f"{n} {o['motion']} {i}", "real": real} for i, p in enumerate(_phases(o, min(secs, o["offset"] + o["duration"])))]
         if gaps and s.beats:
             spoken = [Word(w["text"], w["start"], w.get("end", w["start"]), w.get("raw", "")) for w in words]
             planned = pipeline.beat_shots(secs, spoken, s.beats)
             names = {b["show"]: b.get("label", "") for b in s.beats}
+            at_word = {b["show"]: b["word"] for b in s.beats}
             seen = pipeline.seen_shots(planned, gaps, s.beats[0]["show"])
             if gaps[0][0] < 0.05 or not seen:
                 seen = [(gaps[0][0], s.beats[0]["show"]), *seen]
             for at, show in seen:
-                rows.append({"at": at, "see": f"real clip, whole screen: {show or s.beats[0]['show']}", "text": names.get(show, ""),
+                rows.append({"at": at, "see": f"real clip, whole screen: {show or s.beats[0]['show']}", "text": names.get(show, ""), "key": f"clip {at_word.get(show, '')}", "real": True, "clip": show or s.beats[0]["show"],
                              "camera": CAMERA.get(s.bridge.get("camera", ""), "slow push in"), "vfx": "none, only the colour grade and light grain"})
         rows.sort(key=lambda r: r["at"])
-        rows = [r for i, r in enumerate(rows) if i + 1 == len(rows) or rows[i + 1]["at"] - r["at"] > 0.15] or [{"at": 0.0, "see": "real clip, whole screen", "camera": "slow push in", "vfx": "none"}]
+        rows = [r for i, r in enumerate(rows) if i + 1 == len(rows) or rows[i + 1]["at"] - r["at"] > 0.15] or [{"at": 0.0, "see": "real clip, whole screen", "camera": "slow push in", "vfx": "none", "key": "clip", "real": True}]
         rows[0]["at"] = 0.0
         for i, r in enumerate(rows):
             a, b = r["at"], rows[i + 1]["at"] if i + 1 < len(rows) else secs
@@ -150,7 +155,8 @@ def shots(script: Script, timeline: dict, overlays: list[dict]) -> list[dict]:
             sfx = sorted((max(a, o["offset"]), _sound(o)) for o in mine
                          if o.get("type") == "sfx" and (a - 0.2 <= o["offset"] < b - 0.2 or i + 1 == len(rows) and o["offset"] >= b - 0.2))
             cards = [f"{o['text']}" for o in mine if o.get("type") == "card" and a <= o["offset"] < b]
-            out.append({**r, "scene": s.id, "start": zero + a, "end": zero + b, "voice": " ".join(heard), "text": " · ".join(x for x in (r.get("text", ""), *cards) if x),
+            told = next((p for p in script.options.get("pictures") or [] if p["scene"] == s.id and p["key"] == r["key"]), {})
+            out.append({**r, "drawn": r["see"], "see": told.get("see") or r["see"], "broll": told.get("broll", ""), "scene": s.id, "start": zero + a, "end": zero + b, "voice": " ".join(heard), "text": " · ".join(x for x in (r.get("text", ""), *cards) if x),
                         "sfx": [(zero + t, name) for t, name in sfx]})
         if s.on_screen_text and rows:
             out[-len(rows)]["text"] = s.on_screen_text
@@ -166,7 +172,28 @@ def _clock(t: float) -> str:
     return f"{int(t // 60)}:{t % 60:04.1f}"
 
 
-def to_dict(script: Script, timeline: dict, overlays: list[dict], real: bool) -> dict:
+def numbers(rows: list[dict]) -> list[str]:
+    count: dict[int, int] = {}
+    out = []
+    for r in rows:
+        count[r["scene"]] = count.get(r["scene"], 0) + 1
+        out.append(f"{r['scene']}.{count[r['scene']]}")
+    return out
+
+
+def _clip(r: dict, files: dict[str, str]) -> dict:
+    """Which real clip belongs to this shot, where it lies, and whether it is in the video or waits for the editor."""
+    want = r.get("clip") or r.get("text", "") if r["real"] else r["broll"]
+    if not want:
+        return {}
+    file, pick = files.get(want.lower()), matching.picks.get(want)
+    if pick == "" or files and not file and not r["real"]:
+        return {"clip": want, "use": "no fitting clip was found"}
+    return {"clip": want, **({"look at it": matching.picks[want + matching.PAGE]} if matching.picks.get(want + matching.PAGE) else {}), "folder" if not file else "file": file or f"{deliver.CLIPS}/Scene {r['scene']:02d}",
+            "use": "on the screen in this shot" if r["real"] else "extra clip for your own edit in DaVinci"}
+
+
+def to_dict(script: Script, timeline: dict, overlays: list[dict], real: bool, files: dict[str, str] | None = None) -> dict:
     """Everything in its order, to be read by a person: the story first, then its scenes, then the shots of each scene."""
     fps, rows = timeline["fps"], shots(script, timeline, overlays)
     grade, tale = script.options.get("grade") or {}, script.options.get("story") or {}
@@ -176,6 +203,8 @@ def to_dict(script: Script, timeline: dict, overlays: list[dict], real: bool) ->
     if tale:
         out["story"] = {"in one sentence": tale["line"], **({"order": tale["life"]} if tale.get("life") else {}), "what we follow": tale.get("thread", ""),
                         "flow chart": {f"{s.id}. {s.bridge.get('stage') or s.bridge.get('step', '')}": {p["step"]: p["inside"] for p in s.bridge.get("steps", [])} for s in script.scenes}}
+    if script.options.get("pictures"):
+        out.setdefault("story", {})["what the pictures tell, read in one go"] = " ".join(dict.fromkeys(r["see"] for r in rows))
     out["whole video"] = {"colour": f"{grading.LOOKS[grade.get('look', 'none')][0]}, light film grain, every picture on the whole screen",
                           "captions": "one line at the bottom, a border round the word that is spoken", "sound under everything": f"{', '.join(bed) or 'none'} (very quiet)"}
     out["scenes"] = []
@@ -187,6 +216,7 @@ def to_dict(script: Script, timeline: dict, overlays: list[dict], real: bool) ->
             scene["shots"].append({
                 "shot": f"{s.id}.{k}", "time": f"{_clock(r['start'])} - {_clock(r['end'])}", "frames": f"{round(r['start'] * fps)} - {round(r['end'] * fps) - 1}",
                 "voice": r["voice"] or "(silence)", "you see": r["see"], "text on screen": r["text"], "camera": r["camera"], "vfx": r["vfx"],
+                **({"how it is made": r["drawn"]} if r["see"] != r["drawn"] and not r["real"] else {}), "b-roll": _clip(r, files or {}),
                 "sfx": [f"{name} at {_clock(t)} (frame {round(t * fps)})" for t, name in r["sfx"]]})
         if n + 1 < len(script.scenes):
             scene["goes to the next scene"] = f"{JOIN.get(s.bridge.get('opens', ''), 'the camera flies on into the next scene')}. {s.bridge.get('link', '')}".strip()
@@ -194,10 +224,10 @@ def to_dict(script: Script, timeline: dict, overlays: list[dict], real: bool) ->
     return out
 
 
-def write(folder: Path, script: Script, timeline: dict | None = None, overlays: list[dict] | None = None) -> Path:
+def write(folder: Path, script: Script, timeline: dict | None = None, overlays: list[dict] | None = None, files: dict[str, str] | None = None) -> Path:
     real = timeline is not None
     timeline = timeline or estimate(script)
     out = folder / deliver.SCRIPT / FILE
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(to_dict(script, timeline, layers(script, timeline) if overlays is None else overlays, real), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    out.write_text(json.dumps(to_dict(script, timeline, layers(script, timeline) if overlays is None else overlays, real, files), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return out

@@ -40,7 +40,8 @@ def write_kit(out_dir: Path, script: Script, assets: list[Asset]) -> None:
     ledger = [asdict(a) for a in assets]
     (out_dir / "licenses.json").write_text(json.dumps(ledger, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    credits = credits_lines(assets)
+    credits = credits_lines([a for a in assets if not a.extra.get("broll")])
+    extra = credits_lines([a for a in assets if a.extra.get("broll")])
     on_screen = [s.on_screen_text for s in script.scenes if s.on_screen_text]
     thumbs = list(dict.fromkeys([script.title, *on_screen]))[:3]  # ایک جیسے آپشن نہ دہرائیں
 
@@ -50,6 +51,8 @@ def write_kit(out_dir: Path, script: Script, assets: list[Asset]) -> None:
     ]
     if credits:
         parts += ["Credits:", *credits, ""]
+    if extra:
+        parts += ["ONLY WHEN YOU USE THE EXTRA B-ROLL IN YOUR OWN EDIT, add its line to the credits:", *extra, ""]
     parts += [
         "TAGS", ", ".join(script.tags), "",
         "THUMBNAIL TEXT IDEAS", *[f"{i}. {t}" for i, t in enumerate(thumbs, 1)], "",

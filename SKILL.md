@@ -80,14 +80,19 @@ so give them your deepest thinking, never a quick answer:
    into its steps and every step into the small moments that can be filmed.
 2. **The visual plan**, made only of these moments.
 3. **The silent test**: you are a stranger who does not know the language. Judge strictly; most first plans have a scene that fails, and then the plan is asked for again.
+4. **The picture story**: every shot in one or two English sentences that, read in one go, are a story of their own (one hero, every line follows from the last),
+   and for every 3D shot the search for a real clip that shows the same moment. These clips are not in the video; they wait in `4 Real Clips/Scene NN` and in the
+   same bin in DaVinci, so that the user can edit with them.
+5. **The clips**: all real clips are looked for and chosen by you now, before the approval (this costs nothing). After `NO REAL CLIP EXISTS FOR:` change these
+   shots (another real thing, or a 3D scene) and run `zam new` again: the script never promises a picture that does not exist.
 
 ## 3. The approval (never skip it)
 
-At `APPROVAL:` the engine has written the **shooting script**, `video-N/1 Script/shooting-script.json`. Read it, then show **all of it** in the chat, in the
-user's language and in the same easy order, like JSON (short `name: value` lines, one thing per line, no wide tables):
+At `APPROVAL:` the engine has written the **shooting script**, `video-N/1 Script/shooting-script.json`. Read it, then show **all of it** in the chat:
+your own words around it in the user's language, **the script itself in English**, in the same easy order, like JSON (short `name: value` lines, one thing per line, no wide tables):
 
 1. the story in one sentence, the order of life it follows, the one thing we follow, and its **flow chart** as a tree: stage -> steps -> small moments;
-2. then scene by scene: stage, time, voice, what is understood without sound, and every shot with time, frames, voice, what is seen, text, camera, VFX, SFX, and how it goes on to the next scene.
+2. then what the pictures tell, read in one go, and scene by scene: stage, time, voice, what is understood without sound, and every shot with time, frames, voice, what is seen, text, camera, VFX, SFX, its B-roll and folder, and how it goes on to the next scene.
 
 Leave nothing vague: a shot that is not clear to you is not clear to the user, so change the plan first. Say that the times are an estimate until the
 voice is made. Add the length and how many ElevenLabs characters it will use. Remind them once that one honest sentence of their **own opinion** makes the video theirs (YouTube demotes mass-produced videos).
@@ -109,7 +114,7 @@ per minute of video on a laptop): run it in the background and tell the user wha
 3. Write the answer as one JSON object, exactly in the shape of the schema, to the file it names (UTF-8, no comments).
 4. Run `zam go video-N` again. If the answer does not fit, the question comes back with the reason.
 
-The questions are: the story map, the visual plan, the silent test, which found picture fits best, the scenes of its own (you write each as a small TSX file; read
+The questions are: the story map, the visual plan, the silent test, the picture story, which found picture fits best, the scenes of its own (you write each as a small TSX file; read
 [references/own-scenes.md](references/own-scenes.md) first, then judge its still frames as strictly as the user would: change the file until a child understands it), how each Urdu or Hindi word is pronounced, whether the shots show what is said,
 and a last look at the finished video. Answer them yourself with care; do not ask the user. If the last look finds a real mistake, fix it
 (usually through the visual script) before you hand the video over.
@@ -139,7 +144,7 @@ their folder/
     1 Script/              narration, visual script, shooting script (every shot: time, frames, camera, VFX, SFX)
     2 Scenes/              every finished scene
     3 Voice/               one file per scene
-    4 Real Clips/Scene 01/ ...
+    4 Real Clips/Scene 01/ ...   the clips in the video, and "B-roll 1.4 ..." for the user's own edit
     5 Real Images/Scene 01/ ...
     6 Captions/            transparent layers and captions.srt
     7 DaVinci/             project file, .fcpxml

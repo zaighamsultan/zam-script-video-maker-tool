@@ -67,7 +67,7 @@ my-videos/
     1 Script/               voice-over, and the shooting script: story flow chart, every shot with time, camera, VFX, SFX
     2 Scenes/
     3 Voice/
-    4 Real Clips/Scene 01/ ...
+    4 Real Clips/Scene 01/ ...   clips of the video, and extra B-roll for your own edit
     5 Real Images/Scene 01/ ...
     6 Captions/             transparent films and captions.srt
     7 DaVinci/

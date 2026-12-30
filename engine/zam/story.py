@@ -120,3 +120,48 @@ def parse(value: str) -> dict:
     stage, steps, silent = ([p.strip() for p in value.split("|")] + ["", ""])[:3]
     parts = [[x.strip() for x in p.split(">") if x.strip()] for p in steps.split(";")]
     return {"stage": stage, "silent": silent, "steps": [{"step": p[0], "inside": p[1:]} for p in parts if p]}
+
+
+# ---------------------------------------------------------------- the pictures as one story, and the B-roll of every shot
+
+_PICTURES = {
+    "type": "object",
+    "properties": {"shots": {"type": "array", "items": {
+        "type": "object", "properties": {"shot": {"type": "string"}, "see": {"type": "string"}, "broll": {"type": "string"}},
+        "required": ["shot", "see", "broll"], "additionalProperties": False}}},
+    "required": ["shots"], "additionalProperties": False,
+}
+_PICTURES_SYSTEM = """You write what is seen, shot by shot, in simple English. The shots of the film are fixed; below you get for each what is drawn or
+filmed, the words heard, and the story map.
+
+see: one or two short sentences for this shot. ALL OF THEM READ ONE AFTER THE OTHER, WITHOUT ANYTHING ELSE, MUST BE A STORY that a person enjoys
+reading: the same hero with the same name from the first line to the last, every line begins where the line before ended, with cause and
+result (so, then, but, until), and the end answers the beginning. Someone does something in every line. Never a list of pictures, never
+"we see", "a clip of", "in this shot". Yet every line stays true: only what is really on the screen in this shot, nothing that is not drawn or
+filmed there.
+
+broll: a real clip for the editor's folder that shows the same moment of the story with real footage: an ENGLISH stock search of 2 to 4 simple
+words for a common thing a camera really films, moving, somebody or something doing the verb of this line. The clips of all shots in a
+row must tell the same story too. Never the same search twice, no names of people, never futuristic, neon, hologram, digital, abstract, 3D.
+"" only for a shot that is a real clip already.
+
+Read all your see lines in a row before you answer. Where a stranger would ask "why now this?", write the line again."""
+
+
+def picture_story(script: Script, rows: list[dict], numbers: list[str], m: dict | None = None) -> None:
+    """Keeps [{scene, key, shot, see, broll}] in script.options["pictures"]; shooting.py reads it."""
+    lines = [f"{n} | heard: {r['voice'] or '(silence)'} | {'REAL CLIP' if r['real'] else 'DRAWN'}: {r['drawn']}" + (f" | text: {r['text']}" if r["text"] else "")
+             for n, r in zip(numbers, rows)]
+    tale = script.options.get("story") or {}
+    about = told(m) if m else "\n".join([f"The story: {tale.get('line', '')}", f"The one thing that stays: {tale.get('thread', '')}",
+                                         *(f"SCENE {s.id}: {line(s.bridge)}" for s in script.scenes if s.bridge.get("stage"))])
+    a = llm.ask_json(_PICTURES_SYSTEM, "PICTURE STORY\n\n" + about + "\n\nTHE SHOTS\n" + "\n".join(lines), _PICTURES, effort="high")
+    by = {x["shot"].strip(): x for x in a["shots"]}
+    out, seen = [], set()
+    for n, r in zip(numbers, rows):
+        x = by.get(n, {})
+        clip = " ".join(x.get("broll", "").lower().split()[:5])
+        clip = "" if r["real"] or clip in seen else clip
+        seen.add(clip)
+        out.append({"scene": r["scene"], "key": r["key"], "shot": n, "see": " ".join(x.get("see", "").split()) or r["drawn"], "broll": clip})
+    script.options["pictures"] = out

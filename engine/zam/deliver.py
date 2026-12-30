@@ -119,7 +119,9 @@ def hand_over(folder: Path, script: Script, timeline: dict, drawn: list[dict], s
         where = (CLIPS if a.kind == "video" else IMAGES, f"Scene {a.scene_id:02d}")
         count[where] = count.get(where, 0) + 1
         about = safe(a.extra.get("query") or a.title, 40)
-        keep(src, *where, f"{count[where]:02d} {about} ({safe(a.source, 20)}, {safe(a.author, 30)}){src.suffix}")
+        first = f"B-roll {a.extra['broll']}" if a.extra.get("broll") else f"{count[where]:02d}"
+        file = keep(src, *where, f"{first} {about} ({safe(a.source, 20)}, {safe(a.author, 30)}){src.suffix}")
+        a.extra["file"] = Path(file).relative_to(folder).as_posix()
     put(final, folder / "final-video.mp4")
     order = ["Voice", *sorted(t for t in tracks if t.startswith("Sound effects")), "Ambience", "Music"]
     ready = [tracks[t] for t in ("Scenes", "Captions", "Cards") if t in tracks] + [tracks[t] for t in order if t in tracks]

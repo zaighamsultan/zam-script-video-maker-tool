@@ -14,7 +14,7 @@ import shutil
 from pathlib import Path
 from typing import Callable
 
-from . import auto, config, davinci, deliver, director, draw, editing, eyes, grading, history, llm, matching, nature, own, pipeline, script_writer, shooting, sound, variation, words_en
+from . import auto, broll, config, davinci, deliver, director, draw, editing, eyes, grading, history, llm, matching, nature, own, pipeline, script_writer, shooting, sound, story, variation, words_en
 from .models import YOUR_TAKE_MARKER, Asset, Script
 
 LOOKS = 2  # how often weak shots are replaced after a look at them
@@ -82,10 +82,24 @@ class Video:
         script.options |= {"pace": "fast", "caption_script": "roman" if lang == "ur" else None, "formats": [self.state["format"]],
                            "voice_id": self.state["voice"] or None, "variation": style["variation"], "grade": style["grade"],
                            "card_look": auto.pick_card_look()}
+        if script.options.get("story"):  # every shot told as a line of one story, and its clip for the editor's folder
+            rows = shooting.shots(script, timeline := shooting.estimate(script), shooting.layers(script, timeline))
+            story.picture_story(script, rows, shooting.numbers(rows))
         script.save(self.work / "script.json")
+        self.save(step="clips")
+
+    def clips(self) -> None:
+        """Every real clip is looked for and chosen BEFORE the approval (it costs nothing): the script promises only what exists."""
+        script, lang = self.script, self.script.language
+        matching.load(self.work)
+        if config.key("PIXABAY_API_KEY") or config.key("PEXELS_API_KEY"):
+            matching.choose(script, self.work, config.SIZES[self.state["format"]], self.log)
         visual = deliver.write_script(self.folder, script, director.to_text(script))
         shoot = shooting.write(self.folder, script)
         self.save(step="approve")
+        gone = [f"scene {w['scene']} \"{w['want']}\"" for w in matching.wanted(script) if matching.picks.get(w["want"]) == "" and "extra" not in w]
+        if gone:
+            self.log(f"NO REAL CLIP EXISTS FOR: {', '.join(gone)}. Change these shots in the visual script (another real thing, or a 3D scene) before the user sees the plan.")
         letters = sum(len(s.narration) for s in script.scenes)
         words = sum(len(s.narration.split()) for s in script.scenes)
         self.log(f"SCRIPT READY: {self.name} \"{script.title}\", {len(script.scenes)} scenes, about {words / (2.3 if lang == 'ur' else 2.5) + 0.35 * len(script.scenes):.0f} s, "
@@ -129,9 +143,11 @@ class Video:
         assets += nature.ledger({(o.get("src") or "").removeprefix("sfx:") for o in edits["overlays"]})
         if music:
             assets.append(Asset(0, "audio", "User", f"Music: {music.name}", "user-provided", "", "The user must own the rights", ""))
+        assets += broll.gather(script, config.SIZES[fmt], assets, self.log)
         visual = director.to_text(script, [s["durationInFrames"] / timeline["fps"] for s in timeline["scenes"]])
         plan = deliver.hand_over(self.folder, script, timeline, drawn, sounds, assets, final, visual)
-        shooting.write(self.folder, script, timeline, edits["overlays"])
+        files = {(a.extra.get("query") or a.title).lower(): a.extra["file"] for a in assets if a.extra.get("file")}
+        shooting.write(self.folder, script, timeline, edits["overlays"], files)
         davinci.write(self.folder, plan, sound.library())
         if not self.state.get("counted"):
             history.add({"template": script.options["variation"]["template"], "look": script.options["grade"]["look"],
@@ -152,6 +168,8 @@ class Video:
     def go(self, approved: bool = False) -> None:
         if self.state.get("step") == "plan":
             self.plan()
+        if self.state["step"] == "clips":
+            self.clips()
         if self.state["step"] == "approve":
             if not approved:
                 raise Stop(f"APPROVAL: show the user the narration and what is seen in every scene. Only after a clear yes run: go {self.name} --approved. "

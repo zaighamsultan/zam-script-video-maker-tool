@@ -20,6 +20,7 @@ SHOWN = 6   # how many results of one search are looked at; two of them photos w
 ROUNDS = 2  # a search that found nothing good is replaced this many times
 picks: dict[str, str] = {}  # search -> "Source:id", and search + MIDDLE -> how high the main thing is in it (0..100)
 MIDDLE = "#middle"
+PAGE = "#page"  # search + PAGE -> where the chosen one can be seen
 
 _SCHEMA = {
     "type": "object",
@@ -87,10 +88,12 @@ def wanted(script) -> list[dict]:
         if want and want.lower() not in seen:
             seen.add(want.lower())
             out.append({"scene": scene.id, "want": want, "heard": scene.narration, **more})
+    told = {(p["scene"], p["key"]): p["see"] for p in script.options.get("pictures") or []}
     for scene in script.scenes:
+        at_word = {b["show"]: b["word"] for b in scene.beats}
         if not scene.motion or scene.motions()[0].get("start", "") != "":  # a 3D scene from the first word hides the clips behind it
             for k in scene.broll_keywords[:6]:
-                add(scene, k)
+                add(scene, k, moment=told.get((scene.id, f"clip {at_word.get(k, '')}"), ""))
         for m, motion in enumerate(scene.motions()):
             if motion["kind"] in motion_media.KINDS and motion["kind"] not in motion_media.BACKDROP:
                 for i, item in enumerate(motion.get("items") or []):
@@ -100,6 +103,9 @@ def wanted(script) -> list[dict]:
                         continue
                     add(scene, item.get("image") or item["label"], item=(m, i), full=motion["kind"] in motion_media.FULL,
                         film=motion["kind"] != "evolution", label=item["label"])
+        for p in script.options.get("pictures") or []:  # the extra clips for the folders of the editor (broll.py)
+            if p["scene"] == scene.id and p.get("broll"):
+                add(scene, p["broll"], extra=p, moment=p["see"])
     return out
 
 
@@ -140,18 +146,23 @@ def choose(script, project: Path, size: tuple[int, int], log: Callable[[str], No
                     shown += 1
                 at += 1
             lines.append(f'{n}: search "{w["want"]}"' + (f' (label on screen: {w["label"]})' if w.get("label") else "")
-                         + f'; heard: "{w["heard"]}"; {shown} results')
+                         + '; ' + (f'the line of the story it must show: "{w["moment"]}"' if w.get("moment") else f'heard: "{w["heard"]}"') + f'; {shown} results')
         answer = llm.look(_SYSTEM, f"Video: {script.title}\n\n" + "\n".join(lines),
                           eyes.sheets(cells, work, f"choose{done['round']}", columns=SHOWN, per_sheet=SHOWN * 6, cell=(260, 160 if size[0] > size[1] else 330)), _SCHEMA)
         said = {a["n"]: a for a in answer["searches"]}
-        weak = []
+        weak, again = [], 0
         for n, (w, row) in enumerate(zip(new, found), 1):
             a = said.get(n, {"best": 1, "better": ""})
             if 1 <= a["best"] <= len(row):
                 picks[w["want"]] = row[a["best"] - 1].key
+                picks[w["want"] + PAGE] = row[a["best"] - 1].page_url
                 picks[w["want"] + MIDDLE] = str(min(100, max(1, a.get("middle", 40))))
             elif a["better"].strip() and done["round"] < ROUNDS:
-                weak.append({"n": n, "ok": False, "better": a["better"]})
+                again += 1
+                if "extra" in w:
+                    w["extra"]["broll"] = " ".join(a["better"].lower().split()[:5])
+                else:
+                    weak.append({"n": n, "ok": False, "better": a["better"]})
             else:
                 picks[w["want"]] = ""  # nothing better exists: the sources' own first result
         tried = set(done["tried"])
@@ -163,4 +174,4 @@ def choose(script, project: Path, size: tuple[int, int], log: Callable[[str], No
         script.save(project / "script.json")
         (project / "picks.json").write_text(json.dumps(picks, ensure_ascii=False, indent=1), encoding="utf-8")
         state.write_text(json.dumps(done), encoding="utf-8")
-        log(f"   ✅ {len(new) - len(weak)} chosen" + (f", {len(weak)} searched again" if weak else ""))
+        log(f"   ✅ {len(new) - again} chosen" + (f", {again} searched again" if again else ""))

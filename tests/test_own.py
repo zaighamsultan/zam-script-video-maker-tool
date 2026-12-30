@@ -112,5 +112,7 @@ def test_the_language_is_that_of_the_voice_not_of_the_plan(tmp_path, monkeypatch
     monkeypatch.setattr(make.deliver, "write_script", lambda folder, script, text: seen.update(lang=script.language))
     v = make.Video("video-1", lambda _: None)
     v.new("[SCENE 1]\nNarration: Suraj ki roshni 8 minute mein zameen tak pohanchti hai.\nVisual: own | " + "The Sun shines and an arrow of light flies to the Earth. " * 6 + "| A@Suraj\n")
+    monkeypatch.setattr(make.matching, "choose", lambda *a: None)
     v.plan()
+    v.clips()
     assert seen["lang"] == "ur" and json.loads((v.work / "script.json").read_text(encoding="utf-8"))["options"]["caption_script"] == "roman"
