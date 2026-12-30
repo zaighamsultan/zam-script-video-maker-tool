@@ -14,7 +14,7 @@ import shutil
 from pathlib import Path
 from typing import Callable
 
-from . import auto, broll, config, davinci, deliver, director, draw, editing, eyes, grading, history, llm, matching, nature, own, pipeline, script_writer, shooting, sound, story, variation, words_en
+from . import auto, broll, config, davinci, deliver, director, draw, editing, eyes, grading, history, llm, matching, nature, own, pipeline, prompts, script_writer, shooting, sound, story, variation, words_en
 from .models import YOUR_TAKE_MARKER, Asset, Script
 
 LOOKS = 2  # how often weak shots are replaced after a look at them
@@ -85,6 +85,8 @@ class Video:
         if script.options.get("story"):  # every shot told as a line of one story, and its clip for the editor's folder
             rows = shooting.shots(script, timeline := shooting.estimate(script), shooting.layers(script, timeline))
             story.picture_story(script, rows, shooting.numbers(rows))
+            rows = shooting.shots(script, timeline, shooting.layers(script, timeline))  # now with the lines of the story
+            prompts.ask(script, rows, shooting.numbers(rows))
         script.save(self.work / "script.json")
         self.save(step="clips")
 

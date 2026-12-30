@@ -19,9 +19,9 @@ def book() -> dict:
 
 
 def text(*groups: str) -> str:
-    """ان گروپوں کے اصول prompt کی شکل میں؛ کچھ نہ دیں تو سب۔"""
+    """ان گروپوں کے اصول prompt کی شکل میں؛ کچھ نہ دیں تو سب (سوائے "prompt" اور "film" کے، وہ prompts.py کے لیے ہیں)۔"""
     b = book()["groups"]
-    return "\n\n".join(f"{b[g]['title']}\n" + "\n".join(f"- {r}" for r in b[g]["rules"]) for g in groups or b)
+    return "\n\n".join(f"{b[g]['title']}\n" + "\n".join(f"- {r}" for r in b[g]["rules"]) for g in groups or [g for g in b if g not in ("prompt", "film")])
 
 
 def visuals() -> str:

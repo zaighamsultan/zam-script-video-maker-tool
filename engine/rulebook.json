@@ -31,6 +31,7 @@
         "Between two scenes you can say \"and because of that\" or \"but then\", never only \"and also\". The thing the last scene left behind is the first thing the next scene uses.",
         "Choose one real thing from the narration as the thread: a key, a train, a candle, a coin, a river. It is seen near the start, comes back in the middle in a new state (new, used, lost, rusted) and closes the video.",
         "Then plan inside each scene the same way: its shots are small steps. The first shot says where we are, the middle shots move the event forward, the last shot leaves the question for the next scene.",
+        "Every scene has a professional title, like a chapter of a documentary: 3 to 7 words that name the real subject and what happens to it. The titles alone, read in order, tell what the video says. Never a riddle or a mood such as Birth or The Journey.",
         "Test the plan: take one scene out. If the story still works without it, that scene has the wrong picture. Change it until every scene is needed."
       ]
     },
@@ -49,7 +50,7 @@
       "title": "EVERY SCENE CALLS THE NEXT ONE (one chain, but never one template)",
       "rules": [
         "Time is the fourth dimension: every frame is the link between the frame before it and the frame after it. For each scene decide three things: what is the last thing the eye sees, what in it announces the next scene, and what does the viewer want to know at that moment.",
-        "The two scenes must be alike in one real thing: the same shape, colour, light, object, place or movement. A round lamp and the moon, a road and a river, a train window and a picture frame, a hand giving a key and a hand taking it. The link must have a meaning in THIS script.",
+        "The two scenes must be alike in one real thing: the same shape, colour, light, object, place or movement. A round lamp and the moon, a road and a river, a train window and the window of a house, a hand giving a key and a hand taking it. The link must have a meaning in THIS script.",
         "Do not use one way of joining for the whole video. Choose what fits these two scenes: the camera keeps moving the same way and the next scene slides in (follow), it tilts up through the sky and comes down in the new place (rise), it pulls back until the scene is far away in a bigger world (back), a shape stays while the world around it changes (match), something passes close to the lens (pass), or a thing opens and the next scene is inside it (light, crack, door, burn). Opening is only one of these ways: use it where a thing in the scene really opens.",
         "The question stays open until the next picture answers it, and that answer opens the next question. Never answer everything before a scene closes.",
         "Inside one scene it is the same: while the eye is on one thing, the next one is already moving at the edge of the picture.",
@@ -73,8 +74,9 @@
         "The video must feel recorded and edited by a person, never like something an AI generated.",
         "Real proof comes first. When the narration names a real person, place, machine, event, object, company, discovery or number, show the real thing: a real clip, or a real freely licensed photo from Wikipedia.",
         "Choose the picture that proves the sentence: clear, close, well lit, with one subject. It must show authority and certainty: the real laboratory, the real machine, the real building, hands doing the real work.",
+        "A real clip is promised to the user only after it was found and looked at. Every shot that is drawn in 3D also gets a real clip of the same moment, ready in the folder of its scene.",
         "Never a strobe, siren or flashing light: more than three flashes in a second hurts the eyes and is dangerous for some viewers. Show danger with calm, strong things: storm waves, a cracked wall, a fire.",
-        "A photo is never shown still. The camera moves on it like an editor would: zoom in, zoom out, slide across, set it on the left with words on the right, then the other way round.",
+        "A photo is never shown still. The camera moves on it like an editor would: zoom in, zoom out, slide from left to right, then the other way round. It fills the whole screen all the time.",
         "Never: neon, hologram, glowing circuits, futuristic, cartoon, AI-made faces, stock people pointing at floating graphics.",
         "Real people are shown only in real photos and real footage. The small crafted figures of the network scene stand for a profession, never for a real person. Show a famous person only when the narration names that person, and never suggest that anyone said or did something they did not."
       ]
@@ -106,7 +108,7 @@
       "title": "THE LOOK",
       "rules": [
         "Premium classic and natural: real wood, sunlight, stone, brass, paper, open sky with slow clouds, trees, hands at work, old inventions, mystery and history.",
-        "Things that belong together look the same: in a network every node is the same kind of photo card, joined by threads, so it reads as one network growing.",
+        "Things that belong together look the same: in a network every person sits at the same kind of wooden desk, joined by the same threads of light, so it reads as one network growing.",
         "Movement is natural: clouds drift slowly, dust falls with weight, the camera breathes like a hand is holding it.",
         "All text on screen is simple English. The spoken captions stay separate, on one line at the bottom, so the bottom of the picture is kept free."
       ]
@@ -137,6 +139,31 @@
       "rules": [
         "Sounds are natural and only where something happens: a page, wood, a water drop, wind, a deep drum on the big moment. Never electronic beeps.",
         "An animal or weather sound is a real recording, only when the narration mentions it."
+      ]
+    },
+    "prompt": {
+      "title": "HOW A READY PROMPT IS WRITTEN (any image or video generator must be able to make the same film from it)",
+      "rules": [
+        "Every prompt stands alone. A generator knows no story, no other clip and no word like before or same. Each prompt names the place, every thing with its full and always equal description, the light, the camera and the look.",
+        "Say what is there, in plain and exact words: size, material, colour, number, direction, speed. What has to stay out stands on a line of its own.",
+        "Write it second by second: who or what does what, how fast, and how it ends."
+      ]
+    },
+    "film": {
+      "title": "HOW EVERY CLIP IS FILMED (these words are given to the generator too)",
+      "rules": [
+        "Show the event, not the subject: the action is seen from its start to its end, so clearly that a viewer without sound and without the language understands it.",
+        "One clip is one flight of the camera without a cut. There is one main thing to look at, and it is large.",
+        "Depth in three layers: something near the lens, the event in the middle, a far background with a real sky or real darkness.",
+        "The camera moves slowly all the time, with weight, like a camera on a crane or a rail. Neighbouring clips move in different ways.",
+        "From the first to the last second something changes: it grows, breaks, opens, lights up, fills, falls. Things have weight: dust settles, stone cracks before it breaks, light runs along a surface.",
+        "The last picture of a clip leads into the first picture of the next: alike in shape, light, place or movement. All clips together are one journey.",
+        "It looks filmed by a person, premium, classic and natural: aged wood, stone, brass, clay, paper, warm low sun, soft shadows, drifting dust, the grain of real film.",
+        "The picture fills the whole screen from edge to edge. The lowest fifth stays calm, because captions are added there later.",
+        "People are seen from behind, from far away or as hands at work.",
+        "Labels and captions are added later in the edit. Only a number that is a real thing in the scene, cut in stone or made of glowing rock, stands in the picture.",
+        "Only the natural sounds of the things that are seen. A narrator is laid over them later, so the clip has no voice and no music.",
+        "Light is calm: slow glows and sunbeams, at most a few soft changes, never quick flashing."
       ]
     },
     "truth": {

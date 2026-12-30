@@ -10,6 +10,7 @@
     6 Captions/        transparent films, the cards, and an .srt
     7 DaVinci/         video-1.fcpxml (File > Import > Timeline in any DaVinci) and the plan for the ZAM Video button
     8 Music/           only when the user gave a song
+    9 AI Clips/        only when the user made scenes with the prompts of "1 Script/ai-prompts.txt"
     publish.txt, licenses.json
   Sound Effects/       one library for all videos, next to them
 """
@@ -23,6 +24,7 @@ from pathlib import Path
 from . import publish
 from .models import Asset, Script
 
+AI_CLIPS = "9 AI Clips"  # what the user made with the prompts (prompts.py); never emptied
 SCRIPT, SCENES, VOICE, CLIPS, IMAGES, CAPTIONS, MUSIC, DAVINCI = (
     "1 Script", "2 Scenes", "3 Voice", "4 Real Clips", "5 Real Images", "6 Captions", "8 Music", "7 DaVinci")
 
@@ -122,6 +124,9 @@ def hand_over(folder: Path, script: Script, timeline: dict, drawn: list[dict], s
         first = f"B-roll {a.extra['broll']}" if a.extra.get("broll") else f"{count[where]:02d}"
         file = keep(src, *where, f"{first} {about} ({safe(a.source, 20)}, {safe(a.author, 30)}){src.suffix}")
         a.extra["file"] = Path(file).relative_to(folder).as_posix()
+    for f in sorted((folder / AI_CLIPS).rglob("*")):
+        if f.suffix.lower() in (".mp4", ".mov", ".webm", ".png", ".jpg", ".jpeg"):
+            bins.setdefault(f.parent.relative_to(folder).parts, []).append(str(f))
     put(final, folder / "final-video.mp4")
     order = ["Voice", *sorted(t for t in tracks if t.startswith("Sound effects")), "Ambience", "Music"]
     ready = [tracks[t] for t in ("Scenes", "Captions", "Cards") if t in tracks] + [tracks[t] for t in order if t in tracks]

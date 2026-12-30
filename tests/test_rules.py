@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from zam import auto, director, eyes, jobs, llm, motion_media, pipeline, publish, rules, script_writer
+from zam import auto, director, eyes, jobs, llm, motion_media, pipeline, prompts, publish, rules, script_writer
 from zam.models import Asset, Scene, Script, Word
 
 WEB = Path(__file__).resolve().parents[1] / "renderer" / "src"
@@ -14,9 +14,9 @@ WEB = Path(__file__).resolve().parents[1] / "renderer" / "src"
 
 def test_every_prompt_carries_the_rule_book():
     book = rules.book()
-    for group in book["groups"].values():
+    for name, group in book["groups"].items():
         for rule in group["rules"]:
-            assert rule in director._SYSTEM
+            assert rule in (prompts._SYSTEM if name in ("prompt", "film") else director._SYSTEM)
     for check in book["checks"]:
         assert check in director._SYSTEM and check in eyes._REVIEW
 

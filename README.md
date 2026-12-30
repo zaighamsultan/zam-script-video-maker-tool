@@ -64,7 +64,7 @@ my-videos/
     final-video.mp4
     publish.txt             title, description with credits, tags
     licenses.json           source, author and license of every picture and sound
-    1 Script/               voice-over, and the shooting script: story flow chart, every shot with time, camera, VFX, SFX
+    1 Script/               voice-over, and the shooting script: story flow chart, every shot with time, camera, VFX, SFX, and ready prompts for any AI video tool
     2 Scenes/
     3 Voice/
     4 Real Clips/Scene 01/ ...   clips of the video, and extra B-roll for your own edit

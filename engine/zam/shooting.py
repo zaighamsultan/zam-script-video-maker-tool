@@ -9,7 +9,7 @@ import json
 import re
 from pathlib import Path
 
-from . import auto, config, deliver, grading, matching, pipeline, sound
+from . import auto, config, deliver, grading, matching, pipeline, prompts, sound
 from .models import Script, Word
 
 FILE = "shooting-script.json"
@@ -207,6 +207,12 @@ def to_dict(script: Script, timeline: dict, overlays: list[dict], real: bool, fi
         out.setdefault("story", {})["what the pictures tell, read in one go"] = " ".join(dict.fromkeys(r["see"] for r in rows))
     out["whole video"] = {"colour": f"{grading.LOOKS[grade.get('look', 'none')][0]}, light film grain, every picture on the whole screen",
                           "captions": "one line at the bottom, a border round the word that is spoken", "sound under everything": f"{', '.join(bed) or 'none'} (very quiet)"}
+    made = prompts.clips(script, rows, numbers(rows))
+    if made:
+        out["make it with AI"] = {"tool": "any image or video generator", "the same text for copy and paste": f"{deliver.SCRIPT}/{prompts.FILE}",
+                                  "master prompt, the whole film": prompts.master(script, made),
+                                  "reference images, made first": {x["name"]: x["image"] for x in script.options["prompts"]["things"]},
+                                  "look of every clip": script.options["prompts"]["look"], "keep out": prompts.KEEP_OUT}
     out["scenes"] = []
     for n, s in enumerate(script.scenes):
         mine = [r for r in rows if r["scene"] == s.id]
@@ -218,6 +224,8 @@ def to_dict(script: Script, timeline: dict, overlays: list[dict], real: bool, fi
                 "voice": r["voice"] or "(silence)", "you see": r["see"], "text on screen": r["text"], "camera": r["camera"], "vfx": r["vfx"],
                 **({"how it is made": r["drawn"]} if r["see"] != r["drawn"] and not r["real"] else {}), "b-roll": _clip(r, files or {}),
                 "sfx": [f"{name} at {_clock(t)} (frame {round(t * fps)})" for t, name in r["sfx"]]})
+        scene["ai prompts"] = [{"clip": c["clip"], "shots": c["shots"], "time in the video": f"{_clock(c['start'])} - {_clock(c['end'])}", "generate": f"{c['seconds']} seconds, {c['shape']}",
+                                "reference images": c["uses"], "start image": c["image"], "video prompt": c["video"], "end image": c["last"]} for c in made if c["scene"] == s.id]
         if n + 1 < len(script.scenes):
             scene["goes to the next scene"] = f"{JOIN.get(s.bridge.get('opens', ''), 'the camera flies on into the next scene')}. {s.bridge.get('link', '')}".strip()
         out["scenes"].append({k: v for k, v in scene.items() if v})
@@ -229,5 +237,8 @@ def write(folder: Path, script: Script, timeline: dict | None = None, overlays: 
     timeline = timeline or estimate(script)
     out = folder / deliver.SCRIPT / FILE
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(to_dict(script, timeline, layers(script, timeline) if overlays is None else overlays, real, files), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    overlays = layers(script, timeline) if overlays is None else overlays
+    out.write_text(json.dumps(to_dict(script, timeline, overlays, real, files), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    rows = shots(script, timeline, overlays)
+    prompts.write(folder, script, prompts.clips(script, rows, numbers(rows)), _clock)
     return out
