@@ -63,7 +63,7 @@ the shape (`long` 16:9 is the default, `short` is 9:16).
 
 ## 2. The script
 
-Read [references/writing.md](references/writing.md) before you write one, and check every fact, number, date, name and quote on the web with a
+Read [references/writing.md](references/writing.md) before you write one (its part "Write for the ear" decides how natural and clear the voice will be), and check every fact, number, date, name and quote on the web with a
 trustworthy source. What cannot be proved goes out. For the user's own script: check the facts too, **tell** them about mistakes, but do
 not change a word without their yes.
 
@@ -105,6 +105,7 @@ and a last look at the finished video. Answer them yourself with care; do not as
 ### `PROBLEM:`
 
 Say it in simple words and what helps. A key problem: the user checks `.env`. No internet, or a source that is busy: run the same command again later.
+A line `still not clear` means that a number could not be understood in the voice even after a second try: tell the user which one.
 ElevenLabs out of credit: stop and tell them; never switch the voice on your own.
 
 ## 5. Handing over

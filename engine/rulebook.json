@@ -117,11 +117,22 @@
         "Use many different kinds of pictures in one video, never the same kind twice in a row."
       ]
     },
+    "voice": {
+      "title": "THE VOICE: NATURAL AND CLEAR",
+      "rules": [
+        "Every word is understood the first time it is heard, by someone who does not see the screen. It sounds like a calm person telling a friend something surprising, never like a text that is read out.",
+        "Numbers, years, percents and signs of mathematics are always said in English, in every language: two thousand twenty seven, fifty percent. Write them in digits; the tool makes the voice say them.",
+        "An English word in the narration is said with its English sound, never swapped for its Urdu meaning: century, scientist and lawyer stay century, scientist and lawyer.",
+        "A word has one sound in the whole video. A spelling that can be read in two ways is not good enough: 8 is eight (rhymes with late), never eat; 10 is ten, never teen; 18 and 80 begin like eight. In Urdu letters the short vowel is marked where it decides: اَیٹ, ٹَین.",
+        "The same for Urdu words with two readings (is or us, in or un, mil or mal): the vowel mark is written, so that the voice cannot guess.",
+        "Names, short forms and foreign words are written the way they are said: NASA as one word, AI and DNA letter by letter.",
+        "Commas and full stops are the breath of the voice: a comma where a speaker takes a short breath, a full stop where a thought ends. No long sentence without a breath, no brackets, no slashes, no words in capital letters.",
+        "The end of a word and the start of the next must not melt together. A number stands beside the thing it counts, with a clear word before and after it."
+      ]
+    },
     "sound": {
       "title": "SOUND",
       "rules": [
-        "Numbers, years, percents and signs of mathematics are always said in English, in every language: two thousand twenty seven, fifty percent. Write them in digits; the tool makes the voice say them.",
-        "An English word in the narration is said with its English sound, never swapped for its Urdu meaning: century, scientist and lawyer stay century, scientist and lawyer.",
         "Sounds are natural and only where something happens: a page, wood, a water drop, wind, a deep drum on the big moment. Never electronic beeps.",
         "An animal or weather sound is a real recording, only when the narration mentions it."
       ]
@@ -164,6 +175,7 @@
     "Is it different from the shot before it?",
     "Seen without sound, do the scenes tell one story, step by step?",
     "Are the joins different from each other, each with a reason in the story?",
-    "Are all real pictures on the whole screen, without any frame around them?"
+    "Are all real pictures on the whole screen, without any frame around them?",
+    "Is every spoken word clear, above all the numbers: eight and not eat, ten and not teen?"
   ]
 }

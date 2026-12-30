@@ -21,7 +21,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 KEYS = {"ELEVENLABS_API_KEY": "the voice (needed)", "PIXABAY_API_KEY": "clips and photos (needed, or Pexels)", "PEXELS_API_KEY": "more clips",
-        "UNSPLASH_ACCESS_KEY": "more photos", "GEMINI_API_KEY": "listens whether numbers are said in English (Urdu videos)", "ELEVENLABS_VOICE_ID": "your own voice (empty = a standard voice)"}
+        "UNSPLASH_ACCESS_KEY": "more photos", "ELEVENLABS_VOICE_ID": "your own voice (empty = a standard voice)"}
 
 
 def env_file(folder: Path) -> bool:

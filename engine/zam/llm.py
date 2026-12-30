@@ -4,18 +4,15 @@ When the engine needs a decision (which picture for which word, does this clip f
 question.md and stops with Waiting. Claude reads the question, writes the answer as JSON to the path given there and runs
 the same command again: every question has its own number, so an answered one is never asked twice.
 
-Only listening to the finished voice needs Gemini (Claude cannot hear); without a key that check is left out.
+Listening to the finished voice is not done here: see hearing.py.
 """
 from __future__ import annotations
 
-import base64
 import hashlib
 import json
 from pathlib import Path
 
-import requests
 
-from . import config
 
 ask_dir: Path | None = None  # set by make.py for the video in work
 
@@ -92,20 +89,3 @@ def ask_json(system: str, prompt: str, schema: dict, effort: str = "high") -> di
 
 def look(system: str, prompt: str, images: list, schema: dict) -> dict:
     return _ask(system, prompt, schema, list(images))
-
-
-def listen(prompt: str, sounds: list[bytes], schema: dict) -> dict:
-    """Short wav pieces and a question, answered by Gemini."""
-    key = config.key("GEMINI_API_KEY")
-    if not key:
-        raise LLMError("no GEMINI_API_KEY")
-    parts = [{"inlineData": {"mimeType": "audio/wav", "data": base64.b64encode(b).decode()}} for b in sounds] + [{"text": prompt}]
-    model = config.os.getenv("GEMINI_MODEL") or "gemini-3.5-flash"
-    try:
-        r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", timeout=90,
-                          headers={"x-goog-api-key": key}, json={"contents": [{"role": "user", "parts": parts}], "generationConfig": {
-                              "temperature": 0, "responseMimeType": "application/json", "responseJsonSchema": schema}})
-        r.raise_for_status()
-        return json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
-    except (requests.RequestException, KeyError, IndexError, ValueError) as e:
-        raise LLMError(f"Gemini did not answer ({type(e).__name__})") from None

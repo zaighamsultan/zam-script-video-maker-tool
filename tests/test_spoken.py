@@ -34,36 +34,46 @@ def _voice(i, *words):
 
 
 def _listener(monkeypatch, answers):
-    """answers: سین → پہلا اور دوسرا جواب۔"""
+    """answers: scene → what is heard the first and the second time."""
     left = {k: list(v) for k, v in answers.items()}
     monkeypatch.setattr(hearing, "_cut", lambda v, *a: str(v.scene_id).encode())
-    monkeypatch.setattr(llm.config, "key", lambda name: "test")
-    monkeypatch.setattr(llm, "listen", lambda ask, sounds, schema: {"syllables": "", "language": left[int(sounds[0])].pop(0)})
+    monkeypatch.setattr(hearing, "_listen", lambda sound: left[int(sound)].pop(0))
     return left
 
 
-def test_the_voice_is_made_again_only_when_both_hearings_agree(monkeypatch):
-    voices = [_voice(1, "2027", "tak"), _voice(2, "koi", "number", "nahi"), _voice(5, "1956", "mein")]
-    left = _listener(monkeypatch, {1: ["Urdu", "Urdu"], 5: ["Urdu", "English"], 7: ["English", "not asked"]})
-    voices.append(_voice(7, "50%"))
-    made = []
-    out = hearing.check(voices, lambda i: made.append(i) or _voice(i, "new"), lambda m: None)
-    assert made == [1] and [v.words[0].text for v in out] == ["new", "koi", "1956", "50%"]
-    assert left[7] == ["not asked"]  # پہلی بار انگریزی: دوسرا سوال نہیں
+def test_a_number_is_said_again_only_when_it_is_missed_twice(monkeypatch):
+    voices = [_voice(1, "8", "minute"), _voice(2, "koi", "number", "nahi"), _voice(5, "1956", "mein"), _voice(7, "50%")]
+    left = _listener(monkeypatch, {1: ["Eat.", "", "Eight."], 5: ["unnees so chhappan", "1956"], 7: ["fifty percent", "not asked"]})
+    made, said = [], []
+    out = hearing.check(voices, lambda i: made.append(i) or _voice(i, "8", "new"), said.append)
+    assert made == [1] and [v.words[1].text if len(v.words) > 1 else "" for v in out] == ["new", "number", "mein", ""]
+    assert left[7] == ["not asked"] and len(said) == 1
+
+
+def test_a_number_that_stays_unclear_is_reported(monkeypatch):
+    _listener(monkeypatch, {1: ["eat"] * 4})
+    said = []
+    hearing.check([_voice(1, "8")], lambda i: _voice(i, "8"), said.append)
+    assert len(said) == 2 and "still not clear (scene 1: 8)" in said[1]
+
+
+@pytest.mark.parametrize("shown, heard, same", [("8", "Eight.", True), ("8", "ate", True), ("8", "Eat.", False), ("8", "", False), ("10", "teen", False), ("8", "Eighteen", False), ("8", "eight minutes", True),
+    ("2027", "Two thousand twenty-seven.", True), ("2027", "2027", True), ("2027", "do hazaar sattaees", False), ("50%", "50 percent", True), ("1956,", "Nineteen fifty-six", True)])
+def test_what_counts_as_the_same_number(shown, heard, same):
+    assert hearing.same_number(shown, heard) is same
 
 
 def test_no_number_means_no_question(monkeypatch):
-    monkeypatch.setattr(llm, "listen", lambda *a: 1 / 0)
-    assert hearing.urdu_numbers([_voice(1, "koi", "number", "nahi")]) == set()
+    monkeypatch.setattr(hearing, "_listen", lambda *a: 1 / 0)
+    assert hearing.unclear_numbers([_voice(1, "koi", "number", "nahi")]) == {}
 
 
 def test_hearing_never_stops_a_video(monkeypatch):
     def broken(*a):
-        raise llm.LLMError("x")
+        raise hearing.requests.ConnectionError("x")
     monkeypatch.setattr(hearing, "_cut", lambda *a: b"wav")
-    monkeypatch.setattr(llm.config, "key", lambda name: "test")
-    monkeypatch.setattr(llm, "listen", broken)
-    assert hearing.urdu_numbers([_voice(1, "2027")]) == set()
+    monkeypatch.setattr(hearing, "_listen", broken)
+    assert hearing.unclear_numbers([_voice(1, "2027")]) == {}
 
 
 def test_voices_are_checked_once_and_then_kept(tmp_path, monkeypatch):
@@ -79,16 +89,33 @@ def test_voices_are_checked_once_and_then_kept(tmp_path, monkeypatch):
         return SceneAudio(scene.id, folder / f"voice_{scene.id:02d}.mp3", 2.0, [Word(w, i * 0.3, i * 0.3 + 0.2) for i, w in enumerate(text.split())])
     monkeypatch.setattr(pipeline.voice, "elevenlabs_voice", voice)
     monkeypatch.setattr(pipeline.config, "elevenlabs_model", lambda lang: "m")
-    monkeypatch.setattr(hearing, "urdu_numbers", lambda v: checked.append([x.scene_id for x in v]) or {1})
+    monkeypatch.setattr(hearing, "unclear_numbers", lambda v: checked.append([x.scene_id for x in v]) or ({1: ["2027"]} if len(checked) == 1 else {}))
     pr = pipeline.Progress(log=lambda m: None)
     first = pipeline.make_voices(s, tmp_path, False, pr)
     assert sent == ["ٹو تھاؤزنڈ ٹوئنٹی سیون تک", "بس اتنا", "ٹو تھاؤزنڈ ٹوئنٹی سیون تک"]  # پرانی reading بھی درست ہوئی؛ سین 1 دوبارہ
     assert [w.text for w in first[0].words] == ["2027", "tak"]
     pipeline.make_voices(s, tmp_path, False, pr)
-    assert len(sent) == 3 and checked == [[1, 2]]  # دوسری بار نہ credits، نہ جانچ
+    assert len(sent) == 3 and checked == [[1, 2], [1]]  # دوسری بار نہ credits، نہ جانچ
 
 
 def test_a_word_said_right_never_costs_new_credits():
     """machine → مشین درست ہے؛ اسے ترجمہ سمجھا تو آواز بلاوجہ دوبارہ بنے گی۔"""
     for t, s in [("machine", "مشین"), ("chef", "شیف"), ("phail", "پھیل"), ("photo", "فوٹو"), ("exponential", "ایکسپونینشل"), ("sambhal", "سنبھال"), ("bant", "بٹ")]:
         assert not spoken.translated(t, s), (t, s)
+
+
+def test_a_number_has_one_clear_spelling():
+    """"ایٹ" is heard as "eat", "ٹین" as "teen": measured on the voices of a real video."""
+    from zam.numbers_en import english_numbers
+    ur = lambda text: " ".join(english_numbers(text.split(), ["میں" if t.isalpha() else t for t in text.split()]))  # noqa: E731
+    assert ur("8 minute") == "اَیٹ میں" and ur("10 log") == "ٹَین میں" and ur("18 saal 80%") == "اَیٹین میں اَیٹی پرسنٹ"
+    assert ur("Eight minute") == "اَیٹ میں" and ur("ten, log") == "ٹَین، میں"      # written out in the script
+    assert ur("to second eat") == "میں میں میں"                                  # these can be other words: left alone
+    assert english_numbers(["eight", "minutes"], ["eight", "minutes"]) == ["eight", "minutes"]
+
+
+def test_the_voice_rules_reach_the_one_who_writes_the_sounds():
+    from zam import rules
+    assert "never eat" in rules.text("voice") and "اَیٹ" in spoken._SYSTEM
+    guide = (Path(rules.__file__).parents[2] / "references" / "writing.md").read_text(encoding="utf-8")
+    assert "Write for the ear" in guide

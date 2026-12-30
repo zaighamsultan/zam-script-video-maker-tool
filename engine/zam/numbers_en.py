@@ -13,15 +13,19 @@ _TENS = "- - twenty thirty forty fifty sixty seventy eighty ninety".split()
 _SCALES = [(10 ** 12, "trillion"), (10 ** 9, "billion"), (10 ** 6, "million"), (1000, "thousand"), (100, "hundred")]
 
 # انگریزی لفظ → وہی آواز اردو حروف میں
+# The small mark (zabar) matters: "ایٹ" is read as "eight" one time and as "eat" the next, "ٹین" as "ten" or "teen". Measured on real
+# voices: with the mark the vowel is right every time.
 _SOUND = dict(zip(
-    _ONES, "زیرو ون ٹو تھری فور فائیو سِکس سیون ایٹ نائن ٹین الیون ٹویلو تھرٹین فورٹین ففٹین سِکسٹین سیونٹین ایٹین نائنٹین".split())) | {
+    _ONES, "زیرو ون ٹو تھری فور فائیو سِکس سیون اَیٹ نائن ٹَین الیون ٹویلو تھرٹین فورٹین ففٹین سِکسٹین سیونٹین اَیٹین نائنٹین".split())) | {
     "twenty": "ٹوئنٹی", "thirty": "تھرٹی", "forty": "فورٹی", "fifty": "ففٹی", "sixty": "سِکسٹی", "seventy": "سیونٹی",
-    "eighty": "ایٹی", "ninety": "نائنٹی", "hundred": "ہنڈریڈ", "thousand": "تھاؤزنڈ", "million": "ملین", "billion": "بلین",
+    "eighty": "اَیٹی", "ninety": "نائنٹی", "hundred": "ہنڈریڈ", "thousand": "تھاؤزنڈ", "million": "ملین", "billion": "بلین",
     "trillion": "ٹریلین", "oh": "او", "point": "پوائنٹ", "percent": "پرسنٹ", "times": "ٹائمز", "plus": "پلس", "minus": "مائنس",
     "equals": "اِیکولز", "divided": "ڈیوائیڈڈ", "by": "بائے", "to": "ٹو", "degrees": "ڈگریز", "dollars": "ڈالرز", "dollar": "ڈالر",
     "euros": "یوروز", "pounds": "پاؤنڈز", "rupees": "روپیز",
-    "first": "فرسٹ", "second": "سیکنڈ", "third": "تھرڈ", "fifth": "ففتھ", "eighth": "ایٹتھ", "ninth": "نائنتھ", "twelfth": "ٹویلفتھ",
+    "first": "فرسٹ", "second": "سیکنڈ", "third": "تھرڈ", "fifth": "ففتھ", "eighth": "اَیٹتھ", "ninth": "نائنتھ", "twelfth": "ٹویلفتھ",
 }
+# the same words written out in the script; "to", "point" or "second" are left alone, they can be Urdu or something else
+_WRITTEN = {"eight", "ten", "eighteen", "eighty", "eighth"}
 _LETTERS = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ",
                     "اے بی سی ڈی ای ایف جی ایچ آئی جے کے ایل ایم این او پی کیو آر ایس ٹی یو وی ڈبلیو ایکس وائی زیڈ".split()))
 _ORDINAL = {"one": "first", "two": "second", "three": "third", "five": "fifth", "eight": "eighth", "nine": "ninth", "twelve": "twelfth"}
@@ -155,6 +159,8 @@ def english_numbers(tokens: list[str], speak: list[str]) -> list[str]:
             body = out[i].rstrip(".,،۔؟?!")
             out[i] = f"{body} {_in_urdu(later) if urdu else later}{out[i][len(body):]}"
             later = ""
+        elif urdu and (bare := t.strip("۔،؟!?.,:;\"'()").lower()) in _WRITTEN:
+            words = t.lower().replace(bare, bare, 1)
         if words:
             out[i] = _in_urdu(words) if urdu else words
     return out
