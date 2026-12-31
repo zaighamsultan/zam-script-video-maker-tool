@@ -75,6 +75,7 @@ def main() -> int:
     p.add_argument("--format", choices=["long", "short"], default="")
     p.add_argument("--music", default="")
     p.add_argument("--voice", default="")
+    p.add_argument("--calm", action="store_true")
     p.add_argument("--approved", action="store_true")
     a = p.parse_args()
     folder = Path(a.folder).resolve()
@@ -111,7 +112,7 @@ def main() -> int:
                 print(f"PROBLEM: no such file: {music}")
                 return 1
             video = make.Video(a.video or make.next_name())
-            video.new(text, a.format, str(music), a.voice)
+            video.new(text, a.format, str(music), a.voice, a.calm)
             make.tidy()
         else:
             name = a.what or a.video or next(iter(make.videos()), "")

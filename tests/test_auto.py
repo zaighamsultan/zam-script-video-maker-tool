@@ -20,6 +20,15 @@ TIMELINE = {"fps": 30, "durationInFrames": 300,
                        {"id": 3, "durationInFrames": 100}]}
 
 
+def test_one_bed_of_air_and_a_quiet_calm_video():
+    from zam import sound
+    said = [{"type": "motion"}, {"type": "sfx", "src": "sfx:amb_wind", "volume": 0.22}, {"type": "sfx", "src": "sfx:amb_breeze", "volume": 0.3, "anchorScene": 2},
+            {"type": "sfx", "src": "sfx:drum", "volume": 0.5}, {"type": "sfx", "src": "sfx:drop", "volume": 0.1}]
+    assert [o.get("src") for o in sound.tidy(said)] == [None, "sfx:amb_wind", "sfx:drum", "sfx:drop"]
+    assert [(o["src"], o["volume"]) for o in sound.tidy(said, True)[1:]] == [("sfx:amb_breeze", 0.22), ("sfx:drum", 0.22), ("sfx:drop", 0.1)]
+    assert said[3]["volume"] == 0.5  # what the user has approved stays as it is
+
+
 def test_vfx_templates_anchor_to_scenes():
     for name in auto.VFX_TEMPLATES:
         layers = auto.vfx_template_layers(name, TIMELINE)

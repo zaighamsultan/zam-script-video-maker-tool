@@ -18,6 +18,7 @@ from . import auto, broll, config, davinci, deliver, director, draw, editing, ey
 from .models import YOUR_TAKE_MARKER, Asset, Script
 
 BREATH = 0.42  # seconds: the longest silence inside a scene; more feels like the video has stopped
+CALM = 0.8  # the same for a quiet, serious subject (new --calm): the listener needs time to feel a sentence
 LOOKS = 2  # how often weak shots are replaced after a look at them
 KEEP = 3   # unfinished work of this many videos stays on the disk (it can be made again from the script)
 CLASSIC = ["#E8B04A", "#E0713C", "#4FB39A", "#D9534F", "#6FA8DC"]
@@ -61,14 +62,14 @@ class Video:
 
     # ------------------------------------------------------------ 1) the plan
 
-    def new(self, text: str, fmt: str = "long", music: str = "", voice: str = "") -> None:
+    def new(self, text: str, fmt: str = "long", music: str = "", voice: str = "", calm: bool = False) -> None:
         """A new script for this video (also a changed one: what stays the same is not made again)."""
         self.work.mkdir(parents=True, exist_ok=True)
         (self.work / "input.txt").write_text(text, encoding="utf-8")
         for f in ("choose.json", "edit.json", "script.json"):
             (self.work / f).unlink(missing_ok=True)
         self.save(step="plan", format=fmt or self.state.get("format", "long"), music=music or self.state.get("music", ""),
-                  voice=voice or self.state.get("voice", ""), look=0, tried=[], layers="")
+                  voice=voice or self.state.get("voice", ""), calm=calm or self.state.get("calm", False), look=0, tried=[], layers="")
 
     def plan(self) -> None:
         text = (self.work / "input.txt").read_text(encoding="utf-8")
@@ -80,7 +81,7 @@ class Video:
         director.direct(script, log=self.log, deep=True)
         style = self.state.get("style") or self._style()
         self.save(style=style)
-        script.options |= {"pace": "fast", "breath": BREATH, "caption_script": "roman" if lang == "ur" else None, "formats": [self.state["format"]],
+        script.options |= {"pace": "fast", "breath": CALM if self.state.get("calm") else BREATH, "caption_script": "roman" if lang == "ur" else None, "formats": [self.state["format"]],
                            "voice_id": self.state["voice"] or None, "variation": style["variation"], "grade": style["grade"],
                            "card_look": auto.pick_card_look()}
         if script.options.get("story"):  # every shot told as a line of one story, and its clip for the editor's folder
@@ -143,6 +144,7 @@ class Video:
         drawn = draw.pieces(d, timeline, script.options["variation"], edits, self.work / "drawn", self.log)
         self.log("🔊 sound ...")
         music = Path(self.state["music"]) if self.state["music"] else None
+        edits["overlays"] = sound.tidy(edits["overlays"], bool(self.state.get("calm")))
         sounds = sound.build(d, timeline, edits, music, self.work / "sound")
         final = draw.join(drawn, self.work / "sound" / "mix.wav", timeline["fps"], self.work / "final.mp4", self.log)
 

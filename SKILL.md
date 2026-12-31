@@ -70,8 +70,12 @@ not change a word without their yes.
 Save the text as UTF-8 in a temporary file outside the user's folder, then:
 
 ```
-zam new <file> [--format long|short] [--music <the user's own file>] [--voice <voice id>]
+zam new <file> [--format long|short] [--music <the user's own file>] [--voice <voice id>] [--calm]
 ```
+
+`--calm` is for faith, grief, illness, memory and every other quiet subject, and whenever the user asks for a peaceful video: longer breaths between
+the sentences, one soft wind under everything, no loud effect. In the plan: no booms, no fast cuts. Holy persons are never shown, not even as a
+shadow or from behind: only light, and the place. Religious sayings are checked at the source (book and number), and the user is told to let a scholar read the script.
 
 It gives the video its number (`video-1`, `video-2` ...). The engine now asks these things (see "Answering" below). They decide how the whole video looks,
 so give them your deepest thinking, never a quick answer:

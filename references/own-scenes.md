@@ -25,7 +25,7 @@ export default function Scene({ t, dur, items, tall }: OwnProps) { return <> ...
 
 - `t` = seconds in this scene, `items[i].at` = when beat i is spoken, `tall` = 9:16 video (place things above each other).
 - Everything follows from `t`. No Math.random (use `rnd("seed", a, b)`), no timer, no state that remembers the last frame.
-- Exactly one `<Atmosphere>` and one `<Cam>`. Imports only from react, three, @react-three/fiber, ../motion/kit, parts, lands, scenes, sun, bridge, heritage.
+- Exactly one `<Atmosphere>` and one `<Cam>`. Imports only from react, three, @react-three/fiber, ../motion/kit, parts, lands, things, scenes, sun, bridge, heritage.
 - The camera always moves a little, and with a reason: it follows what moves, or pulls back to show the result. question.md gives the way of the
   camera that the user approved, beat by beat: build exactly this with `track()` on `pos` and `look`, as one flight without a jump.
   FROM THE TOP = high above and looking down steeply (55 to 80 degrees), so that the ground plan, the rows or the road are seen.
@@ -54,6 +54,14 @@ export default function Scene({ t, dur, items, tall }: OwnProps) { return <> ...
 - `Dunes {at, left, right, high}` + `River {t, at, half, head}`: a sand desert with a flat valley and a river in it that can run in (`head` = the z its front has reached), green on both banks. `riverX(z, at)` and `duneHeight(x, z, at, left, right, high)` tell where things may stand. `Palms {count, place}`: date palms.
 - `limestone([a, b])`: pale stone for blocks, walls and statues; colour it with the material (light sand goes pale, so give a stone that lies on it a darker, greyer colour).
 - `City {t, radius}`: a great city with streets, river, trees and a golden dome, made to be seen from the top as well.
+
+`../motion/things` (old things and quiet people, for history, faith and tales; people are made to be seen from behind or from far)
+- `People{count, place=>[x, y, z, turn, bow, lean, size], fine, sit, dark, id}`: thousands of robed people that can walk, gather, bow, sit. They look to +z
+- `Robed{pos, rot, sit, t, bow, lean, crouch, walk, hands, open}`: one person near the lens; hands = two points in the world. `Hand{curl, spread, s}`: an open hand, palm up
+- `ClayLamp{pos, s, rot, t, k, shake, light, shadow}` (k = how strong it burns, shake = it trembles), `Flame`, `Cup{tip}`, `Spill{grow, flame}`: water that mirrors the flame
+- `Shield{pos, rot, s, dull}` and `shieldShape()` for a picture seen in its metal, `BookStand{open, dust}`, `Bowl{fill}`, `Coins{count, place}`
+- `ClayHouse{pos, size, rot, ajar, warm, x}`, `clay()`, `Slabs`, `Sands{tint, wet, ripple, tile}` (tile 30 to 40 for a camera from high above, else the ground repeats), `manShadow(arms)`: a shadow on a wall
+- A light in the clouds must have fog={false}, else the haze swallows it. A picture that is drawn anew for every frame goes into one CanvasTexture in useLayoutEffect.
 
 `../motion/scenes`: `Fire`, `Wheel`, `Engine` (what earlier ages brought).
 

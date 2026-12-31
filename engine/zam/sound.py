@@ -69,6 +69,27 @@ def _long(source: np.ndarray, n: int) -> np.ndarray:
     return np.tile(source, (n // len(source) + 1, 1))[:n].copy()
 
 
+HUSH = 0.22  # the loudest an effect may be in a calm video
+
+
+def tidy(overlays: list[dict], calm: bool = False) -> list[dict]:
+    """One bed of air under the whole video, never the same loop once more for every scene; a calm video gets soft wind and no loud effect."""
+    out, beds = [], 0
+    for o in overlays:
+        name = (o.get("src") or "").removeprefix("sfx:")
+        if o.get("type") == "sfx" and not o.get("hidden") and name:
+            if name.startswith("amb_"):
+                beds += 1
+                if beds > 1:
+                    continue
+                if calm and name == "amb_wind":
+                    o = o | {"src": "sfx:amb_breeze"}
+            elif calm:
+                o = o | {"volume": min(HUSH, o.get("volume") or HUSH)}
+        out.append(o)
+    return out
+
+
 def build(d: Path, timeline: dict, edits: dict, music: Path | None, out: Path) -> list[dict]:
     """Writes out/voice/*.wav, out/music/*.wav and out/mix.wav; returns the clips: {group, name, file, start, frames, db}."""
     fps, total = timeline["fps"], timeline["durationInFrames"]

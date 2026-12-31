@@ -80,7 +80,7 @@ def _mistakes(names: list[str], folder: Path) -> list[str]:
             out.append(f"{n}.tsx: {e}")
         if re.search(r"Math\.random|Date\.now|new Date|performance\.now|setTimeout|setInterval|requestAnimationFrame", text):
             out.append(f"{n}.tsx: everything must follow from t; no Math.random, clock or timer (every frame is drawn on its own)")
-        if bad := sorted(set(re.findall(r"""from\s+["']([^"']+)["']""", text)) - {"react", "three", "@react-three/fiber", "../motion/kit", "../motion/parts", "../motion/bridge", "../motion/heritage", "../motion/scenes", "../motion/sun", "../motion/lands"}):
+        if bad := sorted(set(re.findall(r"""from\s+["']([^"']+)["']""", text)) - {"react", "three", "@react-three/fiber", "../motion/kit", "../motion/parts", "../motion/bridge", "../motion/heritage", "../motion/scenes", "../motion/sun", "../motion/lands", "../motion/things"}):
             out.append(f"{n}.tsx: only the building blocks may be imported, not {', '.join(bad)}")
     tsc = config.RENDERER / "node_modules" / "typescript" / "bin" / "tsc"
     done = subprocess.run([shutil.which("node"), str(tsc), "-p", "."], cwd=config.RENDERER, capture_output=True, text=True, encoding="utf-8", errors="replace")
