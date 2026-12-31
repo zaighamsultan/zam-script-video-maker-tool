@@ -112,7 +112,7 @@ OPENINGS = {"light": "a shining round thing opens: the sun, a lamp, a bulb, the 
             "rise": "the camera tilts up through the sky and comes down in the next place or time: a new day, another city, years later",
             "back": "the camera pulls back until this scene is far away and small in a much bigger world: a memory, one life among many",
             "match": "a shape stays where it is while the world around it changes: a lamp becomes the moon, a wheel becomes a clock",
-            "pass": "something dark passes close to the lens: a door post, a train, a person, smoke"}
+            "pass": "the old scene sweeps past close to the lens, blurred by its speed, and the next one lies behind it"}
 INSIDE = ("light", "crack", "door", "burn")
 MOVES = ("in", "out", "left", "right")
 STEPS = ("hook", "setup", "clue", "turn", "danger", "climax", "answer", "closing")

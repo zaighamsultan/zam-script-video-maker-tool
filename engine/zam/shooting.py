@@ -19,7 +19,7 @@ JOIN = {
     "door": "it opens like a door and the camera goes through", "burn": "the picture burns through from its middle",
     "follow": "the camera keeps moving the same way, the next scene slides in with a soft motion blur",
     "rise": "the camera tilts up and comes down in the next scene", "back": "the camera pulls back until this scene is small and far away",
-    "match": "the shape stays in its place while the world around it changes", "pass": "something dark passes close to the lens",
+    "match": "the shape stays in its place while the world around it changes", "pass": "the old scene sweeps past close to the lens",
 }
 # kind: (until the first item, an item, the last item, camera (one for all, or for each of the three), VFX); {x} = the name of the item, {text} = the text of the scene
 SEEN = {

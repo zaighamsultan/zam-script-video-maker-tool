@@ -101,3 +101,10 @@ def test_a_scene_has_at_most_three_clips(monkeypatch):
     story.picture_story(s, rows, names)
     have = [sum(bool(p["broll"]) for p in s.options["pictures"] if p["scene"] == sc) for sc in (1, 2)]
     assert have == [3, 1]  # scene 2 has two real clips in the video already
+
+
+def test_a_clip_chosen_for_another_moment_never_wins_here(monkeypatch):
+    clip = {n: Candidate(source="Pixabay", id=str(n), kind="video", title="", author="", url="", page_url="", thumb="", license="", license_url="", width=1920, height=1080) for n in (1, 2, 3)}
+    monkeypatch.setattr(matching, "picks", {"hammer on stone": "Pixabay:1", "hands at work": "Pixabay:3"})
+    assert [c.id for c in matching.rank(list(clip.values()), "hands at work")] == ["3", "2", "1"]
+    assert [c.id for c in matching.rank(list(clip.values()), "a new search")] == ["2", "1", "3"]

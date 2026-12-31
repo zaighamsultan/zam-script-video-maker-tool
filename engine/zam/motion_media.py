@@ -54,7 +54,7 @@ def candidates(query: str, want_video: bool, log: Callable[[str], None] = print,
             log(f"   ⚠️ Wikipedia: {type(e).__name__}")
             found = []
         if found:
-            return matching.rank(found)
+            return matching.rank(found, query)
     # gallery وغیرہ کو چھوٹا سائز کافی ہے: پوری اسکرین پر نہیں آتے (سست انٹرنیٹ پر بہت وقت بچتا ہے)
     found = sources.search_all([query], size, log)
     ranked = matching.rank(found, matching.scene_text([query]), log) or found

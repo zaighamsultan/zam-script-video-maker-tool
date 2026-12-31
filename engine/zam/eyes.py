@@ -135,7 +135,7 @@ def shots_of(script: Script, timeline: dict) -> list[dict]:
     return out
 
 
-def apply(script: Script, shots: list[dict], answers: list[dict], tried: set[str] | None = None) -> int:
+def apply(script: Script, shots: list[dict], answers: list[dict], tried: set[str] | None = None, generic: bool = True) -> int:
     """AI نے جو shots رد کیے ان کی نئی تلاش اسکرپٹ میں رکھیں۔ واپس: کتنے بدلے۔"""
     from .director import named_in, picture_search, tokens_of
     tried = tried if tried is not None else set()
@@ -146,7 +146,7 @@ def apply(script: Script, shots: list[dict], answers: list[dict], tried: set[str
             continue
         shot, better = shots[a["n"] - 1], picture_search(a["better"])
         scene = scenes[shot["scene"]]
-        if shot["want"].lower() in tried and "item" not in shot:  # نئی تلاش بھی کمزور نکلی: وہ چیز جو stock میں ہمیشہ صاف ملتی ہے
+        if generic and shot["want"].lower() in tried and "item" not in shot:  # نئی تلاش بھی کمزور نکلی: وہ چیز جو stock میں ہمیشہ صاف ملتی ہے
             better = words_en.GENERIC[(scene.id * 3 + a["n"]) % len(words_en.GENERIC)]
         if len(better.split()) < 2 or better.lower() == shot["want"].lower() \
                 or not named_in(better, tokens_of(scene)):  # کسی کا چہرہ صرف اس کے نام پر

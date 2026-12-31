@@ -90,7 +90,6 @@ export class Joint {
     const dir = n.seed % 2 ? 1 : -1;
     const done = n.fly >= 1;
     const [out, inn, hole] = [this.outer?.style, this.inner?.style, this.hole?.style];
-    let edge = "";
     if (inn && hole) {
       inn.visibility = n.fly > 0.001 || (kind === "back" && n.hint > 0.02) ? "visible" : "hidden";
       inn.transform = hole.clipPath = inn.filter = "";
@@ -132,19 +131,18 @@ export class Joint {
         inn.opacity = String(smooth(clamp01((n.fly - 0.08) / 0.72)));
         inn.transform = `scale(${mix(1.34, 1, smooth(clamp01(n.fly * 1.05)))})`;
       }
-    } else { // کوئی گہری چیز کیمرے کے بالکل پاس سے گزرتی ہے؛ اس کے پیچھے سے اگلا منظر
-      const x = mix(-24, 124, k);
+    } else { // the old scene sweeps past close to the lens, blurred by its speed, and the next one lies behind its soft edge (never a dark bar)
+      const x = mix(-30, 100, k);
       if (out) {
-        out.transform = n.hint > 0 ? `translateX(${dir * (early * 2.5 + k * 9)}%) scale(${1 + early * 0.1 + k * 0.1})` : "";
-        out.filter = "";
+        out.transform = n.hint > 0 ? `translateX(${dir * (early * 2.5 + k * 22)}%) scale(${1 + early * 0.1 + k * 0.45})` : "";
+        out.filter = mid > 0.05 ? `blur(${mid * 12}px)` : "";
       }
-      if (hole && !done) {
-        hole.clipPath = dir > 0 ? `inset(0 ${Math.min(100, Math.max(0, 100 - x))}% 0 0)` : `inset(0 0 0 ${Math.min(100, Math.max(0, 100 - x))}%)`;
-        const at = dir > 0 ? x : 100 - x;
-        edge = `M${at} ${-20}Q${at + dir * 5} ${n.ratio * 50} ${at} ${n.ratio * 100 + 20}`;
+      if (inn && hole && !done) {
+        inn.transform = `translateX(${-dir * (1 - k) * 5}%) scale(${mix(1.12, 1, k)})`;
+        hole.maskImage = `linear-gradient(${dir > 0 ? "to right" : "to left"}, #000 ${x}%, transparent ${x + 30}%)`;
       }
     }
-    for (const e of this.edges) e.setAttribute("d", done ? "" : edge);
+    for (const e of this.edges) e.setAttribute("d", "");
   }
 }
 
@@ -205,8 +203,7 @@ const EDGE: Record<Opening, [string, number, number][]> = { // رنگ، موٹا
   burn: [["#1B0D06", 7, 3], ["#FF7A1E", 3, 2.6], ["#FFD58A", 0.8, 0.5]],
   crack: [["#FFB865", 7, 7], ["#1A100A", 2.6, 1.6], ["#FFE2B0", 0.7, 0.7]],
   door: [["#FFCF85", 8, 7], ["#3A2414", 1.5, 0.5]],
-  follow: [], rise: [], match: [], back: [],
-  pass: [["#0A0705", 38, 5], ["#0A0705", 26, 0]],
+  follow: [], rise: [], match: [], back: [], pass: [],
 };
 
 /** ایک منظر اپنی جگہ پر: آتے وقت پچھلے کی چیز کے اندر، جاتے وقت اپنی چیز کھول کر اگلے کو جگہ دیتا ہے */

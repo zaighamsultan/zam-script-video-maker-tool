@@ -572,3 +572,16 @@ def test_each_video_gets_another_style(tmp_path, monkeypatch):
     for e in ("cinema", "album"):
         history.add({"edit": e})
     assert {history.fresh(("cinema", "album", "wall", "archive"), "edit") for _ in range(30)} == {"wall", "archive"}
+
+
+def test_a_search_that_failed_twice_keeps_its_subject():
+    """While the clips are chosen a weak shot gets the search that was asked for, not any pretty landscape."""
+    scene = Scene(1, "body", "Engineers test a bridge", "", ["engineers testing bridge"])
+    script = Script("t", "en", "", "", [], [scene])
+    shot = {"want": "engineers testing bridge", "scene": 1}
+    answer = {"n": 1, "ok": False, "better": "bridge load test"}
+    assert eyes.apply(script, [shot], [answer], {"engineers testing bridge"}, generic=False) == 1
+    assert script.scenes[0].broll_keywords == ["bridge load test"]
+    script.scenes[0].broll_keywords = ["engineers testing bridge"]
+    eyes.apply(script, [shot], [answer], {"engineers testing bridge"})
+    assert script.scenes[0].broll_keywords != ["bridge load test"]

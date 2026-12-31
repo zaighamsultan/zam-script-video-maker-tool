@@ -67,6 +67,32 @@ def test_missing_scenes_are_asked_for_and_only_this_video_is_installed(tmp_path,
     assert [f.name for f in own.HOME.iterdir()] == ["index.ts"]
 
 
+def test_the_first_look_is_drawn_once_so_its_question_stays_the_same(tmp_path, monkeypatch):
+    """Two drawings of one frame are never the same to the last bit: drawing again would ask an answered question again."""
+    s, scene, m = _scene()
+    s.options["variation"] = {}
+    monkeypatch.setattr(own, "HOME", tmp_path / "home")
+    monkeypatch.setattr(own, "_mistakes", lambda *a: [])
+    monkeypatch.setattr(own.eyes, "sheets", lambda *a, **k: [])
+    asked, drawings = [], []
+
+    def look(*a):
+        asked.append(1)
+        if len(asked) == 1:
+            raise llm.Waiting(tmp_path / "q.md", tmp_path / "a.json")
+        return {"scenes": [{"name": own.name(scene, m), "ok": True, "problem": ""}]}
+    monkeypatch.setattr(llm, "look", look)
+    monkeypatch.setattr(own.draw, "stills", lambda d, t, v, e, wanted: drawings.append(1) or [p.write_bytes(b"x") for p, _ in wanted])
+    tl = {"fps": 30, "width": 1920, "height": 1080, "scenes": [{"id": 1, "from": 0, "durationInFrames": 120, "words": []}]}
+    layer = {"type": "motion", "motion": "own", "own": own.name(scene, m), "anchorScene": 1, "offset": 0.0, "duration": 4.0, "items": []}
+    (tmp_path / "own").mkdir()
+    (tmp_path / "own" / f"{own.name(scene, m)}.tsx").write_text("export const SOUNDS = [];", encoding="utf-8")
+    with pytest.raises(llm.Waiting):
+        own.build(tmp_path, s, tl, {"overlays": [layer]}, tmp_path, lambda _: None)
+    own.build(tmp_path, s, tl, {"overlays": [layer]}, tmp_path, lambda _: None)
+    assert len(asked) == 2 and len(drawings) == 1
+
+
 def test_an_own_scene_stays_to_the_end_and_has_time_to_happen(tmp_path, monkeypatch):
     _, scene, m = _scene()
     words = [{"text": w, "raw": w, "start": i * 0.3} for i, w in enumerate(scene.narration.split())]

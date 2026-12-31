@@ -65,9 +65,10 @@ def fetch_thumb(c: Candidate) -> Path | None:
 
 
 def rank(candidates: list[Candidate], text: str = "", log: Callable[[str], None] = print) -> list[Candidate]:
-    """The one that was chosen first; the rest as the sources gave them."""
-    chosen = set(picks.values())
-    return sorted(candidates, key=lambda c: c.key not in chosen)
+    """The one chosen for this very search first, the ones chosen for other searches last (never one clip for two moments); the rest as they came."""
+    mine = {picks.get(k) for k in (text, *text.split(", "))} - {None, ""}
+    others = set(picks.values()) - mine
+    return sorted(candidates, key=lambda c: (c.key not in mine, c.key in others))
 
 
 def scene_text(keywords: list[str]) -> str:
@@ -169,7 +170,7 @@ def choose(script, project: Path, size: tuple[int, int], log: Callable[[str], No
             else:
                 picks[w["want"]] = ""  # nothing better exists: the sources' own first result
         tried = set(done["tried"])
-        eyes.apply(script, new, weak, tried)
+        eyes.apply(script, new, weak, tried, generic=False)  # the search asked for, never just any pretty clip
         for a in weak:  # a replacement that was refused (a name nobody said) keeps the old search
             if any(w["want"] == new[a["n"] - 1]["want"] for w in wanted(script)):
                 picks[new[a["n"] - 1]["want"]] = ""

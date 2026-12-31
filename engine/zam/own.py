@@ -142,8 +142,12 @@ def build(work: Path, script, timeline: dict, edits: dict, d: Path, log: Callabl
                 frame = min(s["from"] + s["durationInFrames"] - 1, s["from"] + round((o["offset"] + x) * fps))
                 wanted.append((folder / f"{o['own']}_{x:.1f}.jpg", frame))
                 shown.append((f"{o['own'][:8]} {x:.1f}s", wanted[-1][0]))
-        log(f"👀 a first look at {len(new)} scenes of its own ({len(wanted)} frames) ...")
-        draw.stills(d, timeline, script.options["variation"], edits, wanted)
+        # drawn once for each state of the files: a second drawing is never the same to the last bit, and the answered question would come again
+        drawn, state = folder / "drawn.json", json.dumps([[o["own"], marks[o["own"]]] for o in new] + [[p.name, f] for p, f in wanted])
+        if not (drawn.exists() and drawn.read_text(encoding="utf-8") == state and all(p.exists() for p, _ in wanted)):
+            log(f"👀 a first look at {len(new)} scenes of its own ({len(wanted)} frames) ...")
+            draw.stills(d, timeline, script.options["variation"], edits, wanted)
+            drawn.write_text(state, encoding="utf-8")
         lines = [f"{o['own']}: \"{made[o['own']][0].narration}\" must show: {made[o['own']][1]['text']} The camera: {_camera(script, o, edits['overlays']) or 'free'}" for o in new]
         seen = llm.look(_LOOK, "\n".join(lines), eyes.sheets(shown, folder, "look", columns=3, cell=(640, 640)), _CHECK)
         by = {x["name"]: x for x in seen["scenes"]}
