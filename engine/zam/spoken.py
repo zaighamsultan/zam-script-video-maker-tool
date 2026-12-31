@@ -132,7 +132,7 @@ speak = what the voice must read so it sounds like a natural Urdu speaker:
 - An English word typed in an Urdu sentence keeps its English SOUND, never its Urdu meaning: "century" -> "سینچری" (not "صدی"),
   "scientist" -> "سائنٹسٹ" (not "سائنسدان"), "lawyer" -> "لائر" (not "وکیل"), "craftsman" -> "کرافٹس مین" (not "کاریگر").
 - A word with two readings gets its vowel mark, so that the voice cannot guess: "اِس" / "اُس", "اِن" / "اُن", "مِل" / "مَل", "کِیا" / "کیا".
-  Read the sentence first and choose the reading that is meant. "ke" / "keh" between two halves of a sentence ("darr hai, ke hum ...") is "کہ",
+  Read the sentence first and choose the reading that is meant. "ke" / "keh" between two halves of a sentence ("sach yeh hai, ke barish ...") is "کہ",
   after a noun ("Google ke mutabiq") it is "کے". Words with only one reading stay without marks.
 - Short forms are written as they are said: "NASA" -> "ناسا", "AI" -> "اے آئی", "DNA" -> "ڈی این اے".
 - Never add, drop, merge or translate words. Never change the meaning.
