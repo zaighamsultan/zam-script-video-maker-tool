@@ -118,19 +118,42 @@ def make_voices(script: Script, project: Path, demo: bool, progress: Progress) -
         for i in heard:
             notes[i][0].write_text(json.dumps(notes[i][1], ensure_ascii=False, indent=1), encoding="utf-8")
         voices = [heard.get(v.scene_id, v) for v in voices]
-    return [room_for_event(s, cinematic_pause(s, clean_voice(v, audio_dir), audio_dir), audio_dir, s is script.scenes[-1]) for s, v in zip(script.scenes, voices)]
+    voices = [clean_voice(v, audio_dir) for v in voices]
+    if most := script.options.get("breath"):
+        voices = [shorter_breaths(v, audio_dir, most) for v in voices]
+    return [room_for_event(s, cinematic_pause(s, v, audio_dir), audio_dir, s is script.scenes[-1]) for s, v in zip(script.scenes, voices)]
 
 
+
+
+def loud_parts(path: Path):
+    """The numbers of all pieces of 20 ms in which the voice is heard."""
+    import numpy as np
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", "8000", "-f", "s16le", "-"], capture_output=True).stdout
+    wave = np.frombuffer(raw[:len(raw) // 2 * 2], np.int16).astype(np.float32) / 32768
+    level = np.sqrt((wave[:len(wave) // 160 * 160].reshape(-1, 160) ** 2).mean(axis=1))
+    return np.where(level > 0.012)[0]
 
 
 def speech_end(path: Path) -> float:
     """The second in which the last sound of the voice is over."""
-    import numpy as np
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", "8000", "-f", "s16le", "-"], capture_output=True).stdout
-    wave = np.frombuffer(raw[:len(raw) // 2 * 2], np.int16).astype(np.float32) / 32768
-    level = np.sqrt((wave[:len(wave) // 160 * 160].reshape(-1, 160) ** 2).mean(axis=1))  # 20 ms
-    loud = np.where(level > 0.012)[0]
+    loud = loud_parts(path)
     return float(loud[-1] + 1) * 0.02 if len(loud) else 0.0
+
+
+def shorter_breaths(audio: SceneAudio, folder: Path, most: float) -> SceneAudio:
+    """The voice sometimes waits a whole second between two short sentences: no silence inside a scene is longer than `most`.
+    Only silence is cut, out of its middle; the words keep their sound and move with it."""
+    loud = loud_parts(audio.path)
+    cuts = [(a * 0.02 + 0.02 + most / 2, b * 0.02 - most / 2) for a, b in zip(loud, loud[1:]) if (b - a - 1) * 0.02 > most + 0.12]
+    if not cuts:
+        return audio
+    keep = list(zip([0.0, *[b for _, b in cuts]], [*[a for a, _ in cuts], audio.duration]))
+    now = lambda x: round(x - sum(min(max(0.0, x - a), b - a) for a, b in cuts), 3)  # noqa: E731
+    out = folder / f"voice_{audio.scene_id:02d}_breath.wav"
+    parts = "".join(f"[0:a]atrim={a:.3f}:{b:.3f},asetpts=PTS-STARTPTS[p{i}];" for i, (a, b) in enumerate(keep))
+    media.ffmpeg("-i", str(audio.path.resolve()), "-filter_complex", parts + "".join(f"[p{i}]" for i in range(len(keep))) + f"concat=n={len(keep)}:v=0:a=1", str(out.resolve()))
+    return SceneAudio(audio.scene_id, out, now(audio.duration), [Word(w.text, now(w.start), now(w.end), w.raw) for w in audio.words])
 
 
 def spread_words(words: list[Word], end: float) -> list[Word]:
@@ -331,6 +354,8 @@ def fingerprint(project: Path, script: Script, demo: bool, music: Path | None = 
         data["plan"] = 1  # auto.motion_plan یا seen_shots کا حساب بدلے تو یہ عدد بڑھائیں
     if any(len(s.motions()) > 1 and s.motions()[0]["kind"] == "sun" for s in script.scenes):
         data["pause"] = 2  # cinematic_pause کا طریقہ بدلے تو یہ عدد بڑھائیں
+    if script.options.get("breath"):
+        data["breath"] = script.options["breath"]
     data["chosen"] = dict(sorted(matching.picks.items()))
     if any(s.beats for s in script.scenes):
         data["beats"] = [s.beats for s in script.scenes]

@@ -1,6 +1,6 @@
 // Wide places under the open sky for scenes written for one sentence: a plain with a road, standing stones, cracks with light in them, a great city.
 // Everything follows from t; nothing here uses a clock or a random number.
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { canvasTexture } from "./heritage";
@@ -247,3 +247,151 @@ export function City({ t, radius = 60, low = false }: { t: number; radius?: numb
     </group>
   );
 }
+
+/** The middle of the river at z; at = where it lies */
+export const riverX = (z: number, at = 0) => at + 2.3 * Math.sin(z * 0.06) + 1.3 * Math.sin(z * 0.027 + 1);
+
+/** How high the sand is: flat from `left` to `right` of the river, dunes with sharp crests beyond */
+export function duneHeight(x: number, z: number, at = 0, left = 7, right = 14, high = 6) {
+  const d = x - riverX(z, at);
+  const out = clamp01((d > 0 ? d - right : -d - left) / 13);
+  const crest = (u: number) => 1 - Math.abs(Math.sin(u)) ** 0.8;
+  const big = crest(x * 0.075 + 1.1 * Math.sin(z * 0.035) + 0.5 * Math.sin(z * 0.09 + 2));
+  const small = crest(x * 0.17 + z * 0.06 + 0.9 * Math.sin(z * 0.11 + x * 0.03));
+  return out * out * (3 - 2 * out) * high * (0.1 + big * 1.35 + small * 0.4);
+}
+
+/** A desert of dunes with a flat valley along z where a river can run */
+export function Dunes({ at = 0, left = 7, right = 14, high = 6, tint = "#FFFFFF" }: { at?: number; left?: number; right?: number; high?: number; tint?: string }) {
+  const [ground, sand] = useMemo(() => {
+    const g = new THREE.PlaneGeometry(520, 520, 400, 400);
+    g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, duneHeight(p.getX(i), p.getZ(i), at, left, right, high));
+    g.computeVertexNormals();
+    const skin = canvasTexture(512, 512, (c) => { // fine ripples that the wind has drawn
+      const im = c.createImageData(512, 512);
+      for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) {
+        const [a, b] = [(x / 512) * Math.PI * 2, (y / 512) * Math.PI * 2];
+        const wave = Math.sin(b * 26 + 1.6 * Math.sin(a * 2) + 0.8 * Math.sin(a * 5 + b)) * 7;
+        const n = rnd(`sa${x}_${y}`, -9, 9) + wave + 4 * Math.sin(a * 2 + 2 * Math.sin(b * 3)) * Math.sin(b * 2 + a);
+        im.data.set([214 + n, 176 + n, 122 + n * 0.8, 255], (y * 512 + x) * 4);
+      }
+      c.putImageData(im, 0, 0);
+    }, [70, 70]);
+    return [g, skin];
+  }, [at, left, right, high]);
+  return <mesh geometry={ground} receiveShadow castShadow><meshStandardMaterial map={sand} color={tint} roughness={1} envMapIntensity={0.45} /></mesh>;
+}
+
+/** A strip along the river. head = the z that its front has reached (it comes from far away, from -z); wide(z) = half its width */
+function Strip({ at, wide, head, y, taper, children }: { at: number; wide: number; head: number; y: number; taper: number; children: React.ReactNode }) {
+  const [g, rest] = useMemo(() => {
+    const s = new THREE.PlaneGeometry(2, 300, 6, 400);
+    s.rotateX(-Math.PI / 2);
+    return [s, Float32Array.from(s.attributes.position.array)];
+  }, []);
+  useLayoutEffect(() => {
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const [side, z0] = [rest[i * 3], rest[i * 3 + 2]];
+      const z = Math.min(z0, head);
+      const grown = Math.sqrt(clamp01((head - z) / taper));
+      const w = wide * (1 + 0.14 * Math.sin(z * 0.21 + side) + 0.08 * Math.sin(z * 0.53 + side * 2)) * grown;
+      p.setXYZ(i, riverX(z, at) + side * w, z0 > head ? -0.6 : y, z);
+    }
+    p.needsUpdate = true;
+  });
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 400);
+  return <mesh geometry={g} receiveShadow>{children}</mesh>;
+}
+
+/** A river in the valley of <Dunes at={at}>, green on both banks. head = how far the water has come (z), 200 = everywhere */
+export function River({ t, at = 0, half = 4, head = 200, green = 3.2 }: { t: number; at?: number; half?: number; head?: number; green?: number }) {
+  const [water, bank] = useMemo(() => [
+    canvasTexture(256, 256, (g) => {
+      const im = g.createImageData(256, 256);
+      for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+        const [a, b] = [(x / 256) * Math.PI * 2, (y / 256) * Math.PI * 2];
+        const cross = (p: number, q: number, w: number) => Math.sin(a * p + b * q + w * Math.sin(a * 2 - b * 3) + 1.3 * Math.sin(b * 2 + a));
+        const n = 5 * cross(9, 14, 1.2) * cross(-7, 19, 0.9) + 4 * cross(13, 31, 1.5) * cross(-17, 23, 1) + 7 * cross(1, 2, 2) + rnd(`wa${x}_${y}`, -3, 3);
+        const deep = 24 * Math.sin((x / 255) * Math.PI);
+        im.data.set([70 - deep + n, 118 - deep * 0.55 + n, 124 - deep * 0.2 + n, 255], (y * 256 + x) * 4);
+      }
+      g.putImageData(im, 0, 0);
+    }, [1, 26]),
+    canvasTexture(256, 256, (g) => {
+      const im = g.createImageData(256, 256);
+      for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+        const edge = Math.min(x, 255 - x) / 255 + 0.03 * Math.sin(y * 0.0982 * 2) + 0.02 * Math.sin(y * 0.245 + 1);
+        const n = rnd(`gb${x >> 1}_${y >> 1}`);
+        im.data.set([86 + n * 44, 108 + n * 34, 44 + n * 22, 255 * clamp01((edge - 0.03) / 0.14)], (y * 256 + x) * 4);
+      }
+      g.putImageData(im, 0, 0);
+    }, [1, 40]),
+  ], []);
+  useLayoutEffect(() => { water.offset.y = (t * 0.05) % 1; });
+  const blade = useMemo(() => mergeGeometries([0, 1, 2, 3, 4, 5].map((i) => new THREE.ConeGeometry(0.035, rnd(`rh${i}`, 0.7, 1.25), 3).translate(0, 0.45, 0).rotateZ(rnd(`rz${i}`, -0.42, 0.42)).rotateY(i * 1.05)))!, []);
+  return (
+    <group>
+      <Strip at={at} wide={half + green} head={head - 7} y={0.035} taper={16}><meshStandardMaterial map={bank} transparent roughness={1} depthWrite={false} /></Strip>
+      <Strip at={at} wide={half} head={head} y={0.07} taper={9}><meshStandardMaterial map={water} roughness={0.2} metalness={0.15} envMapIntensity={1.1} /></Strip>
+      <Many count={900} shadow={false} place={(i, o) => {
+        const z = rnd(`rz_${i}`, -110, 45), side = i % 2 ? 1 : -1;
+        const k = clamp01((head - 9 - z) / 9);
+        o.position.set(riverX(z, at) + side * (half * 1.1 + rnd(`rx${i}`) ** 1.7 * green * 0.9), k ? 0 : -3, z);
+        o.rotation.set(0, i, 0);
+        o.scale.setScalar(rnd(`rs${i}`, 0.5, 1.15) * k + 0.001);
+      }} tint={(i, c) => c.set(["#6F8A3A", "#87994A", "#567430", "#A3A058"][i % 4])}>
+        <primitive object={blade} attach="geometry" /><meshStandardMaterial roughness={1} side={THREE.DoubleSide} />
+      </Many>
+    </group>
+  );
+}
+
+/** Date palms: place(i) = [x, y, z, height, grown 0..1] */
+export function Palms({ count, place }: { count: number; place: (i: number) => [number, number, number, number, number] }) {
+  const [trunk, crown] = useMemo(() => {
+    const stem = new THREE.CylinderGeometry(0.028, 0.045, 1, 9, 12);
+    const p = stem.attributes.position;
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i) + 0.5; p.setXYZ(i, p.getX(i) + 0.09 * y * y, y, p.getZ(i)); }
+    stem.computeVertexNormals();
+    const leaves: THREE.BufferGeometry[] = [];
+    for (let k = 0; k < 17; k++) {
+      const leaf = new THREE.PlaneGeometry(0.44, 0.1, 9, 2);
+      leaf.rotateX(-Math.PI / 2);
+      const q = leaf.attributes.position;
+      const up = k % 3 === 0 ? 0.75 : k % 3 === 1 ? 0.35 : -0.1;
+      for (let i = 0; i < q.count; i++) {
+        const a = (q.getX(i) + 0.22) / 0.44;
+        q.setXYZ(i, a * 0.44, a * 0.4 * up - a * a * 0.36, q.getZ(i) * Math.sin(Math.min(1, a * 1.25 + 0.16) * Math.PI * 0.92) - 0);
+        if (Math.abs(q.getZ(i)) > 0.01) q.setY(i, q.getY(i) - 0.025);
+      }
+      leaf.rotateY(k * 2.4);
+      leaf.translate(0.09, 1, 0);
+      leaf.computeVertexNormals();
+      leaves.push(leaf);
+    }
+    return [stem, mergeGeometries(leaves)!];
+  }, []);
+  const put = (i: number, o: THREE.Object3D) => { const [x, y, z, h, k] = place(i); o.position.set(x, k > 0.01 ? y : -20, z); o.rotation.set(0, i * 1.9, 0); o.scale.setScalar(h * k + 0.001); };
+  return (
+    <group>
+      <Many count={count} place={put}><primitive object={trunk} attach="geometry" /><meshStandardMaterial color="#7D6243" roughness={1} /></Many>
+      <Many count={count} place={put} tint={(i, c) => c.set(["#64803A", "#758C42", "#567433"][i % 3])}><primitive object={crown} attach="geometry" /><meshStandardMaterial roughness={0.9} side={THREE.DoubleSide} /></Many>
+    </group>
+  );
+}
+
+/** Pale limestone or sandstone: soft layers, fine grain, small holes. Colour it with the material's color */
+export const limestone = (repeat: [number, number]) => canvasTexture(256, 256, (g) => {
+  const im = g.createImageData(256, 256);
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+    const [a, b] = [(x / 256) * Math.PI * 2, (y / 256) * Math.PI * 2];
+    const layer = 2.5 * Math.sin(b * 5 + 0.7 * Math.sin(a * 2) + 0.4 * Math.sin(a * 5)) + 1.5 * Math.sin(b * 11 + Math.sin(a * 3)) + 8 * Math.sin(a + 2 * Math.sin(b + a));
+    const hole = rnd(`lh${x >> 1}_${y >> 1}`) > 0.985 ? -34 : 0;
+    const n = layer + rnd(`ls${x}_${y}`, -10, 10) + hole;
+    im.data.set([228 + n, 211 + n, 180 + n, 255], (y * 256 + x) * 4);
+  }
+  g.putImageData(im, 0, 0);
+}, repeat);

@@ -142,3 +142,14 @@ def test_the_language_is_that_of_the_voice_not_of_the_plan(tmp_path, monkeypatch
     v.plan()
     v.clips()
     assert seen["lang"] == "ur" and json.loads((v.work / "script.json").read_text(encoding="utf-8"))["options"]["caption_script"] == "roman"
+
+
+def test_a_long_silence_between_two_sentences_is_cut_but_no_word(tmp_path):
+    import subprocess
+    voice = tmp_path / "v.wav"  # half a second of sound, 1.2 s of silence, half a second of sound
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "aevalsrc='0.4*sin(2*PI*300*t)*(lt(t,0.5)+gt(t,1.7))':d=2.2:s=44100", str(voice)], check=True)
+    audio = SceneAudio(1, voice, 2.2, [Word("One.", 0.0, 0.5), Word("Two.", 1.7, 2.2)])
+    out = pipeline.shorter_breaths(audio, tmp_path, 0.4)
+    assert abs(out.duration - 1.4) < 0.06 and abs(out.words[1].start - 0.9) < 0.06 and out.words[0].start == 0.0
+    assert abs(pipeline.speech_end(out.path) - 1.4) < 0.08
+    assert pipeline.shorter_breaths(out, tmp_path, 0.4) is out  # nothing left to cut

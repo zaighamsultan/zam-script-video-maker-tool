@@ -17,6 +17,7 @@ from typing import Callable
 from . import auto, broll, config, davinci, deliver, director, draw, editing, eyes, grading, history, llm, matching, nature, own, pipeline, prompts, script_writer, shooting, sound, story, variation, words_en
 from .models import YOUR_TAKE_MARKER, Asset, Script
 
+BREATH = 0.42  # seconds: the longest silence inside a scene; more feels like the video has stopped
 LOOKS = 2  # how often weak shots are replaced after a look at them
 KEEP = 3   # unfinished work of this many videos stays on the disk (it can be made again from the script)
 CLASSIC = ["#E8B04A", "#E0713C", "#4FB39A", "#D9534F", "#6FA8DC"]
@@ -79,7 +80,7 @@ class Video:
         director.direct(script, log=self.log, deep=True)
         style = self.state.get("style") or self._style()
         self.save(style=style)
-        script.options |= {"pace": "fast", "caption_script": "roman" if lang == "ur" else None, "formats": [self.state["format"]],
+        script.options |= {"pace": "fast", "breath": BREATH, "caption_script": "roman" if lang == "ur" else None, "formats": [self.state["format"]],
                            "voice_id": self.state["voice"] or None, "variation": style["variation"], "grade": style["grade"],
                            "card_look": auto.pick_card_look()}
         if script.options.get("story"):  # every shot told as a line of one story, and its clip for the editor's folder

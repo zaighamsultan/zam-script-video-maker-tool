@@ -51,6 +51,8 @@ export default function Scene({ t, dur, items, tall }: OwnProps) { return <> ...
 
 `../motion/lands` (under the open sky; say road, plain, city, sea ... in the picture story and a filmed sky comes behind it)
 - `Land {half, squeeze, tint}`: a wide plain with a road along z. `menhir()` + `stoneSkin()`: standing stones. `Fissure {h, w, open, heat}`: a crack with light in it.
+- `Dunes {at, left, right, high}` + `River {t, at, half, head}`: a sand desert with a flat valley and a river in it that can run in (`head` = the z its front has reached), green on both banks. `riverX(z, at)` and `duneHeight(x, z, at, left, right, high)` tell where things may stand. `Palms {count, place}`: date palms.
+- `limestone([a, b])`: pale stone for blocks, walls and statues; colour it with the material (light sand goes pale, so give a stone that lies on it a darker, greyer colour).
 - `City {t, radius}`: a great city with streets, river, trees and a golden dome, made to be seen from the top as well.
 
 `../motion/scenes`: `Fire`, `Wheel`, `Engine` (what earlier ages brought).
