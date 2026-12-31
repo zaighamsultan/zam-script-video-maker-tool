@@ -1,7 +1,7 @@
 """The shooting script: no hole in time, every sound named, and the plan's words are found even when a word is said twice."""
 import json
 
-from zam import auto, director, llm, script_writer, shooting, story
+from zam import director, llm, script_writer, shooting, story
 
 TEXT = """TITLE: Salt
 [SCENE 1 | HOOK]
@@ -32,7 +32,7 @@ def test_every_frame_is_told_and_every_sound_has_its_time(tmp_path):
     assert all(r["see"] and r["camera"] and r["vfx"] for r in rows)
     own = [r for r in rows if "stone" in r["see"].lower() and "slab" not in r["see"]]
     assert own[0]["see"].startswith("A low row") and own[-1]["see"].startswith("The last stone")
-    assert any(name == "Wind gust" for r in rows if r["scene"] == 2 for _, name in r["sfx"])  # real clips are not silent at the join
+    assert not any(r["sfx"] for r in rows)  # nothing was chosen, so it is silent
     told = json.loads(shooting.write(tmp_path, s).read_text(encoding="utf-8"))
     assert [x["scene"] for x in told["scenes"]] == [1, 2, 3] and "estimate" in told["times"]
     first = told["scenes"][0]["shots"][0]
@@ -42,12 +42,6 @@ def test_every_frame_is_told_and_every_sound_has_its_time(tmp_path):
 def test_a_word_said_twice_does_not_lose_the_shot():
     said = "Ek AI naya hai aur AI phir se seekhta hai".split()
     assert director._clear_word(said, 5, 0) == 6 and director._clear_word(said, 1, 0) == 1
-
-
-def test_a_join_with_its_own_sound_gets_no_second_one():
-    s = script_writer.parse_formatted(TEXT, "ur")
-    laid = [{"type": "sfx", "anchorScene": 2, "offset": 0.1}]
-    assert [o["anchorScene"] for o in auto.join_layers(s, {}, laid)] == [3]
 
 
 MAP = {"line": "Rain carries salt from the rocks to the sea.", "life": "a journey: start -> road -> home", "thread": "one drop of water",

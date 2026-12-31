@@ -3,7 +3,7 @@ import { Atmosphere, Cam, Glow, clamp01, ease, mix, type V3 } from "../motion/ki
 import { Blast, EarthBall, Stars, SunBall, type OwnProps } from "../motion/parts";
 import { Exit } from "../motion/bridge";
 
-export const SOUNDS = [{"name": "boom", "at": 0.8, "volume": 0.75, "seconds": 2.6}, {"name": "gust", "at": 1.1, "volume": 0.35, "seconds": 2.4}];
+export const SOUNDS = [];
 
 export default function SunDies({ t, dur, items, tall }: OwnProps) {
   const at = Math.min(items[0]?.at ?? 1, dur - 0.9);

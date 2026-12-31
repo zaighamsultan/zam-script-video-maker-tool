@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from . import nature
+from . import sfx
 from . import story as story_map
 from .models import Scene, Script
 
@@ -38,7 +38,7 @@ _CARD_KIND = {"date": "date", "تاریخ": "date", "place": "place", "جگہ": 
 # label@لفظ = آواز میں یہ لفظ آئے تو یہ چیز آئے؛ آخری حصہ (اختیاری) = کس لفظ پر بی رول سے 3D منظر پر cut
 _VISUAL = re.compile(r"^\s*(visual|scene\s*3d|منظر)\s*[:：]\s*(.*)$", re.I)
 MOTION_KINDS = ("history", "compare", "network", "generations", "compress", "crowd", "paths", "door", "gallery", "footage", "tv", "monument", "window", "collapse", "sun", "evolution", "travel", "own")
-# قدرتی آواز: "Sound: dog@bark"  (نام nature.REAL میں سے)
+# قدرتی آواز: "Sound: dog@bark"  (نام sfx.NAMES میں سے)
 _SOUND = re.compile(r"^\s*(sound|nature|قدرتی آواز)\s*[:：]\s*(.*)$", re.I)
 
 
@@ -78,7 +78,7 @@ def parse_sounds(value: str) -> list[dict]:
     out = []
     for raw in re.split(r"[,،]", value):
         name, _, word = raw.partition("@")
-        if name.strip().lower() in nature.ANIMALS_AND_WEATHER:
+        if name.strip().lower() in sfx.NAMES:
             out.append({"name": name.strip().lower(), "word": word.strip()[:60]})
     return out[:4]
 

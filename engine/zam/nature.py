@@ -56,10 +56,33 @@ def _blip(t, at: float, f0: float, rise: float, decay: float):
     return np.sin(2 * np.pi * (f0 * u + f0 * rise * u ** 2)) * np.exp(-decay * u) * (1 - np.exp(-u * 900)) * (t >= at)
 
 
+def _cave(x, secs: float, wet: float, seed: int = 3):
+    """The long, soft echo of a cave (stereo): dark, without hiss."""
+    np = _np()
+    n = int(SR * secs)
+    out = []
+    for ch in range(2):
+        t = np.arange(n) / SR
+        ir = _noise(n, seed + ch, 150, 1700) * np.exp(-t * 6.9 / secs) * np.clip((t - 0.012) / 0.03, 0, 1)
+        ir /= np.sqrt((ir ** 2).sum())
+        size = len(x) + n
+        out.append(np.fft.irfft(np.fft.rfft(x, size) * np.fft.rfft(ir, size), size)[: len(x)] * wet + x)
+    return np.stack(out, 1)
+
+
 def water_drop():
-    t = _t(1.3)
-    x = _blip(t, 0.02, 720, 7, 26) + 0.45 * _blip(t, 0.115, 1150, 6, 34) + 0.2 * _blip(t, 0.2, 940, 6, 40)
-    return _room(x, 1.1, 0.4)
+    """One drop into still water in a cave: the bubble under the drop sings and rises, then the echo."""
+    t = _t(2.4)
+    x = _blip(t, 0.0, 480, 4.5, 21) + 0.28 * _blip(t, 0.13, 760, 5, 30)
+    return _cave(x, 2.0, 0.5)
+
+
+def drop_on_stone():
+    """One drop on dry stone in a cave: a short soft tap, then the echo."""
+    np = _np()
+    t = _t(1.8)
+    x = np.sin(2 * np.pi * (330 + 260 * np.exp(-t * 90)) * t) * np.exp(-t * 75) + 0.3 * _noise(len(t), 17, 700, 2600) * np.exp(-t * 210)
+    return _cave(x * (1 - np.exp(-t * 2500)), 1.6, 0.55, 9)
 
 
 def bubbles():
@@ -78,16 +101,6 @@ def page_turn():
     rustle = np.abs(_noise(n, 11, 10, 70)) ** 1.5
     x = _noise(n, 12, 900, 7000) * body * (0.35 + rustle * 1.6) + 0.35 * _noise(n, 13, 120, 600) * np.exp(-((t - 0.49) / 0.03) ** 2)
     return _room(x, 0.5, 0.12)
-
-
-def wind_gust():
-    np = _np()
-    t = _t(1.5)
-    n = len(t)
-    env = np.sin(np.pi * np.clip(t / 1.5, 0, 1)) ** 2.2
-    k = np.clip(np.sin(np.pi * t / 1.5), 0, 1)
-    x = _noise(n, 21, 120, 700) * (1 - 0.5 * k) + _noise(n, 22, 500, 1900) * 0.55 * k
-    return _room(x * env * (0.8 + 0.2 * _noise(n, 23, 1, 8)), 0.6, 0.15)
 
 
 def wood_knock():
@@ -156,50 +169,29 @@ def radio_crackle():
     return _room(x + 0.9 * np.sin(2 * np.pi * 320 * t) * np.exp(-90 * t), 0.4, 0.1)
 
 
-def breeze():
-    """درختوں میں ہلکی ہوا، 16 سیکنڈ۔ ساری لہریں پورے چکر کی ہیں، اس لیے loop کا جوڑ سنائی نہیں دیتا۔"""
-    np = _np()
-    n = SR * 16
-    out = []
-    for ch in range(2):
-        slow = 0.6 + 0.4 * _noise(n, 71, 0.05, 0.3)
-        leaves = np.clip(0.4 + 0.6 * _noise(n, 72, 0.1, 0.6), 0, 1)
-        out.append(_noise(n, 73 + ch, 90, 520) * slow + 0.3 * _noise(n, 75 + ch, 900, 4200) * leaves)
-    return np.stack(out, 1)
-
-
 SYNTH = {  # نام: (label، function، سیکنڈ)
-    "drop": ("Water drop", water_drop, 1.3), "bubbles": ("Bubbles", bubbles, 1.4),
-    "page": ("Page turn", page_turn, 0.85), "gust": ("Wind gust", wind_gust, 1.5),
+    "drop": ("Water drop", water_drop, 2.4), "drop_stone": ("Drop on stone", drop_on_stone, 1.8), "bubbles": ("Bubbles", bubbles, 1.4),
+    "page": ("Page turn", page_turn, 0.85),
     "wood": ("Wood knock", wood_knock, 0.7), "santoor": ("Santoor", santoor, 2.2),
     "santoor_rise": ("Santoor rise", santoor_rise, 2.8), "bell": ("Old bell", old_bell, 3.0),
     "drum": ("Deep drum", deep_drum, 1.8), "crackle": ("Old radio", radio_crackle, 0.6),
-    "amb_breeze": ("Soft wind, loop", breeze, 16),
 }
 
+# only public domain, CC0 or CC BY: a share-alike recording under a video would put its licence on the whole video
 REAL = {  # نام: (label، Wikimedia کی فائل، کہاں سے، کتنے سیکنڈ)
-    "dog": ("Dog bark (real)", "Barking of a dog 2.ogg", 0, 3),
-    "rooster": ("Rooster (real)", "Kukuriku.flac", 0, 3.5),
-    "birds": ("Birds (real)", "Poecile atricapillus - Black-capped Chickadee - XC70185.ogg", 0, 6),
     "horse": ("Horse (real)", "Wiehern.ogg", 0, 3),
     "lion": ("Lion roar (real)", "Lionroar.wav", 0, 5),
-    "thunder": ("Thunder (real)", "Rain and thunder (01).ogg", 0, 7),
-    # پوری ویڈیو کے نیچے بہت ہلکا ماحول؛ loop ہوتا ہے
-    "amb_rain": ("Rain, loop (real)", "Bourne woods rain 2020-05-10 0804.mp3", 2, 18),
-    "amb_wind": ("Forest wind, loop (real)", "Wind in Swedish pine forest at 25 mps.ogg", 3, 18),
+    "thunder": ("Thunder (real)", "https://www.nps.gov/nps-audiovideo/legacy/mp3/nri/avElement/nri-Thunder.mp3", 2.7, 9),  # clean: silence, then only thunder
 }
-ANIMALS_AND_WEATHER = tuple(k for k in REAL if not k.startswith("amb_"))
 
 
 def write_synth(name: str, out: Path) -> None:
     import wave
     np = _np()
     x = SYNTH[name][1]()
-    bed = name.startswith("amb_")
-    if not bed:
-        n = min(len(x) // 4, int(SR * 0.08))
-        x[-n:] *= np.linspace(1, 0, n)[:, None]
-    x = (x / (np.abs(x).max() + 1e-9) * (0.4 if bed else 0.85) * 32767).astype("<i2")
+    n = min(len(x) // 4, int(SR * 0.08))
+    x[-n:] *= np.linspace(1, 0, n)[:, None]
+    x = (x / (np.abs(x).max() + 1e-9) * 0.85 * 32767).astype("<i2")
     with wave.open(str(out), "wb") as f:
         f.setnchannels(2)
         f.setsampwidth(2)
@@ -216,8 +208,12 @@ def fetch_real(name: str, out: Path) -> None:
     global _blocked_until
     if time.time() < _blocked_until:
         raise RuntimeError("Wikimedia asked us to wait")
-    _, title, start, secs = REAL[name]
-    info = sources.wikimedia_file(title)
+    label, title, start, secs = REAL[name]
+    info = sources.wikimedia_file(title) if not title.startswith("http") else {
+        "title": label.replace(" (real)", ""), "url": title, "author": "National Park Service", "page_url": "https://www.nps.gov/subjects/sound/sounds-thunder.htm",
+        "license": "Public domain", "license_url": ""}
+    if "SA" in info["license"].upper().replace("-", " ").split():
+        raise RuntimeError(f"{title}: a share-alike recording is not used under a video")
     r = requests.get(info["url"], timeout=60, headers={"User-Agent": sources.USER_AGENT})
     if r.status_code == 429:
         _blocked_until = time.time() + _COOLDOWN
@@ -225,17 +221,9 @@ def fetch_real(name: str, out: Path) -> None:
     raw = out.with_suffix(".src" + Path(title).suffix)
     raw.write_bytes(r.content)
     try:
-        if name.startswith("amb_"):  # آخری 2 سیکنڈ شروع میں گھلے ہوئے، تاکہ loop کا جوڑ سنائی نہ دے
-            media.ffmpeg("-ss", str(start), "-t", str(secs + 2), "-i", str(raw), "-filter_complex",
-                         f"[0:a]aformat=sample_rates=44100:channel_layouts=stereo,loudnorm=I=-20:TP=-3,asplit[a][b];"
-                         f"[a]atrim=0:{secs},asetpts=PTS-STARTPTS,afade=t=in:d=2[m];"
-                         f"[b]atrim={secs}:{secs + 2},asetpts=PTS-STARTPTS,afade=t=out:d=2[e];"
-                         f"[m][e]amix=inputs=2:duration=first:normalize=0[o]",
-                         "-map", "[o]", "-ar", "44100", "-c:a", "pcm_s16le", str(out))
-        else:
-            media.ffmpeg("-ss", str(start), "-t", str(secs), "-i", str(raw), "-af",
-                         "aformat=channel_layouts=stereo,loudnorm=I=-16:TP=-2,afade=t=in:d=0.03,areverse,afade=t=in:d=0.3,areverse",
-                         "-ar", "44100", "-c:a", "pcm_s16le", str(out))
+        media.ffmpeg("-ss", str(start), "-t", str(secs), "-i", str(raw), "-af",
+                     "aformat=channel_layouts=stereo,loudnorm=I=-16:TP=-2,afade=t=in:d=0.03,areverse,afade=t=in:d=0.3,areverse",
+                     "-ar", "44100", "-c:a", "pcm_s16le", str(out))
     finally:
         raw.unlink(missing_ok=True)
     out.with_suffix(".json").write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -258,6 +246,6 @@ def ledger(names: set[str]) -> list[Asset]:
         file = config.CACHE_DIR / "sfx" / f"{name}.json"
         if file.exists():
             i = json.loads(file.read_text(encoding="utf-8"))
-            out.append(Asset(0, "sound", "Wikimedia Commons", i["title"], i["author"], i["page_url"],
+            out.append(Asset(0, "sound", "National Park Service" if "nps.gov" in i["page_url"] else "Wikimedia Commons", i["title"], i["author"], i["page_url"],
                              i["license"], i["license_url"], "", extra={"edited": "trimmed, level adjusted"}))
     return out

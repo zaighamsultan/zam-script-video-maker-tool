@@ -27,7 +27,7 @@ def credits_lines(assets: list[Asset]) -> list[str]:
         elif a.kind in ("image", "sound"):  # CC BY کی شرط: نام، لائسنس، اور یہ کہ بدلا گیا
             what = "Photo" if a.kind == "image" else "Sound"
             changed = f", {a.extra['edited']}" if a.extra.get("edited") else ""
-            lines.append(f"• {what}: {a.author} / {a.source}, {a.license}{changed} ({a.url})")
+            lines.append(f"• {what}: {a.author if a.author == a.source else f'{a.author} / {a.source}'}, {a.license}{changed} ({a.url})")
         elif a.kind == "audio":
             lines.append(f"• {a.title}: {a.source}")
         elif a.kind == "font":

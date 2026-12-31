@@ -1,7 +1,7 @@
 """ایک کلک والا عمل: اسکرپٹ → سین → VFX template → render (render نقلی، تاکہ test تیز رہے)۔"""
 import pytest
 
-from zam import auto, director, llm
+from zam import auto, llm
 from zam.models import YOUR_TAKE_MARKER, Scene, Script
 
 SCRIPT = """TITLE: Why Do Cats Purr?
@@ -20,13 +20,19 @@ TIMELINE = {"fps": 30, "durationInFrames": 300,
                        {"id": 3, "durationInFrames": 100}]}
 
 
-def test_one_bed_of_air_and_a_quiet_calm_video():
+def test_silence_first_only_chosen_sounds_stay():
+    from zam import sfx, sound
+    say = lambda name, scene, **k: {"type": "sfx", "src": f"sfx:{name}", "anchorScene": scene, **k}  # noqa: E731
+    laid = [{"type": "motion"}, say("amb_wind", None, chosen=True), say("gust", 1, chosen=True), say("drum", 1), say("drop", 1, chosen=True),
+            say("page", 2, chosen=True), say("bell", 2, chosen=True), say("wood", 2, chosen=True)]
+    assert [o.get("src") for o in sound.tidy(laid)] == [None, "sfx:drop", "sfx:page", "sfx:bell"]
+    assert not {"whoosh", "swoosh_fast", "riser", "glitch", "boom", "gust"} & set(sfx.NAMES) and not any(n.startswith("amb_") for n in sfx.NAMES)
+
+
+def test_an_effect_steps_back_while_somebody_speaks():
     from zam import sound
-    said = [{"type": "motion"}, {"type": "sfx", "src": "sfx:amb_wind", "volume": 0.22}, {"type": "sfx", "src": "sfx:amb_breeze", "volume": 0.3, "anchorScene": 2},
-            {"type": "sfx", "src": "sfx:drum", "volume": 0.5}, {"type": "sfx", "src": "sfx:drop", "volume": 0.1}]
-    assert [o.get("src") for o in sound.tidy(said)] == [None, "sfx:amb_wind", "sfx:drum", "sfx:drop"]
-    assert [(o["src"], o["volume"]) for o in sound.tidy(said, True)[1:]] == [("sfx:amb_breeze", 0.22), ("sfx:drum", 0.22), ("sfx:drop", 0.1)]
-    assert said[3]["volume"] == 0.5  # what the user has approved stays as it is
+    level = sound._under_voice([{"start": 1.0, "end": 2.0}], 0.0, sound.RATE * 3)[:, 0]
+    assert level[sound.RATE // 2] > 0.99 and abs(level[sound.RATE * 3 // 2] - 0.4) < 0.01 and level[-1] > 0.99
 
 
 def test_vfx_templates_anchor_to_scenes():
@@ -38,7 +44,7 @@ def test_vfx_templates_anchor_to_scenes():
     assert {o.get("effect") for o in cine} >= {"light_leak"}
     for name in auto.VFX_TEMPLATES:  # never a frame around the picture: no black bars, no dark edges, no film edge
         assert not {o.get("effect") for o in auto.vfx_template_layers(name, TIMELINE)} & {"letterbox", "vignette", "film_burn"}
-    assert sum(1 for o in cine if o["type"] == "sfx") == 2  # ہر کٹ پر whoosh
+    assert not any(o["type"] == "sfx" for n in auto.VFX_TEMPLATES for o in auto.vfx_template_layers(n, TIMELINE))  # no noise at a cut
 
 
 def test_your_take_added_or_required():
@@ -69,7 +75,7 @@ def test_card_layers_vary_but_stay_in_scene():
     assert [c["cardKind"] for c in cards] == ["date", "stat", "headline"]
     for c in cards:  # سین کے اندر ختم ہو
         assert c["offset"] + c["duration"] <= 100 / 30 + 1e-6
-    assert sum(1 for o in layers if o["type"] == "sfx") >= 3
+    assert not any(o["type"] == "sfx" for o in layers)
 
 
 def test_date_card_sits_below_title_in_shorts():
@@ -97,16 +103,15 @@ def test_motion_items_land_on_spoken_words():
     ats = [i["at"] for i in top["items"]]
     assert ats[:3] == [0.6, 1.6, 2.6]  # دوسری بار "fire" بعد والا لفظ ہے
     assert ats[2] < ats[3] < 5  # نہ ملا: باقی وقت میں
-    assert sum(o["type"] == "sfx" for o in layers) == 4
+    assert not any(o["type"] == "sfx" for o in layers)
 
 
-def test_rain_is_heard_only_when_the_story_has_rain(monkeypatch):
+def test_only_the_sound_of_the_plan_is_laid_on_its_word(monkeypatch):
     monkeypatch.setattr(auto.nature, "available", lambda n: True)
-
-    def bed(line):
-        s = director.plain_script(f"Test\n\n{line}", "en")
-        tl = {"fps": 30, "durationInFrames": 90, "scenes": []}
-        return [o["src"] for o in auto.nature_layers(s, tl)]
-    assert bed("Sunlight needs 8 minutes to reach us.") == ["sfx:amb_wind"]
-    assert bed("Barish ke baad gaon chamak raha tha.") == ["sfx:amb_rain"]
-    assert bed("The trains brainstormed nothing.") == ["sfx:amb_wind"]
+    words = [{"text": w, "start": i * 0.5, "end": i * 0.5 + 0.4} for i, w in enumerate("Barish aur toofan aaya.".split())]
+    tl = {"fps": 30, "durationInFrames": 90, "scenes": [{"id": 1, "from": 0, "durationInFrames": 90, "words": words}]}
+    s = Script("t", "en", "h", "d", [], [Scene(1, "hook", "Barish aur toofan aaya.", "", [])])
+    assert auto.sound_layers(s, tl) == []  # rain in the story brings no rain under the voice
+    s.scenes[0].sounds = [{"name": "thunder", "word": "toofan"}]
+    one = auto.sound_layers(s, tl)
+    assert [(o["src"], o["offset"], o["chosen"]) for o in one] == [("sfx:thunder", 0.9, True)]

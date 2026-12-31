@@ -2,7 +2,7 @@
 
 import pytest
 
-from zam import auto, llm, motion_media, nature, numbers_en, pipeline, publish, sfx, sources, spoken
+from zam import auto, llm, motion_media, nature, numbers_en, pipeline, publish, sources, spoken
 from zam.models import Asset, Scene, Script, Word
 from zam.script_writer import parse_formatted
 
@@ -149,11 +149,7 @@ def test_natural_sounds_are_clean(name, tmp_path):
     nature.write_synth(name, out)
     with wave.open(str(out)) as f:
         x = np.frombuffer(f.readframes(f.getnframes()), "<i2").astype(float) / 32768
-    if name.startswith("amb_"):  # loop: آخر سے شروع تک چھلانگ عام لہر سے بڑی نہ ہو
-        left = x[::2]
-        assert abs(x).max() < 0.5 and abs(left[0] - left[-1]) <= abs(np.diff(left)).max()
-    else:
-        assert 0.7 < abs(x).max() < 0.95 and abs(x[-40:]).max() < 0.02  # نہ پھٹے، نہ آخر میں ٹک ہو
+    assert 0.7 < abs(x).max() < 0.95 and abs(x[-40:]).max() < 0.02  # نہ پھٹے، نہ آخر میں ٹک ہو
 
 
 def test_wikimedia_is_left_alone_after_it_says_too_many(tmp_path, monkeypatch):
@@ -165,18 +161,20 @@ def test_wikimedia_is_left_alone_after_it_says_too_many(tmp_path, monkeypatch):
         def raise_for_status(self):
             raise RuntimeError("429")
     monkeypatch.setattr(nature, "_blocked_until", 0.0)
-    monkeypatch.setattr(sources, "wikimedia_file", lambda t: {"url": "u"})
+    monkeypatch.setattr(sources, "wikimedia_file", lambda t: {"url": "u", "license": "CC BY 4.0"})
     monkeypatch.setattr(nature.requests, "get", lambda *a, **k: calls.append(1) or Busy())
     for _ in range(3):
         with pytest.raises(RuntimeError):
-            nature.fetch_real("dog", tmp_path / "dog.wav")
+            nature.fetch_real("lion", tmp_path / "lion.wav")
     assert len(calls) == 1
 
 
-def test_every_automatic_sound_exists():
-    names = {s["name"] for s in sfx.listing()}
-    used = {n for pair in auto.MOTION_SFX.values() for n in pair} | {n for v in auto.CARD_SFX.values() for n in v}
-    assert used <= names and set(auto.MOTION_SFX) == set(__import__("zam.script_writer", fromlist=["x"]).MOTION_KINDS)
+def test_a_share_alike_recording_is_never_used(tmp_path, monkeypatch):
+    monkeypatch.setattr(nature, "_blocked_until", 0.0)
+    monkeypatch.setattr(sources, "wikimedia_file", lambda t: {"url": "u", "license": "CC BY-SA 4.0"})
+    monkeypatch.setattr(nature.requests, "get", lambda *a, **k: pytest.fail("must not be downloaded"))
+    with pytest.raises(RuntimeError, match="share-alike"):
+        nature.fetch_real("lion", tmp_path / "lion.wav")
 
 
 def test_photo_and_sound_credits_carry_the_license():

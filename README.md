@@ -79,7 +79,7 @@ my-videos/
 ### In DaVinci Resolve
 
 Open any project, then click **Workspace > Scripts > ZAM Video**. The project of your newest video is built by itself: a bin for every kind of
-material with a bin per scene, one track each for scenes, captions, voice, sound effects and ambience, and a marker at every scene. Move, cut or replace what you like and
+material with a bin per scene, one track each for scenes, captions, voice, and sound effects, and a marker at every scene. Move, cut or replace what you like and
 export on the Deliver page. An existing project is never changed. If the button is not there: File > Import > Timeline, and choose the `.fcpxml` in `7 DaVinci`.
 
 ## Without Claude: the command line

@@ -1,4 +1,6 @@
-"""All the sound of one video from one list: the voice of every scene, the sound effects, the bed of wind or rain, the music.
+"""All the sound of one video from one list: the voice of every scene, the few sound effects, the music.
+
+The voice stands in front, and between the sentences it is silent. An effect is heard only where a scene has chosen it for its own event.
 
 The same list makes the mix of the finished video and the audio tracks in DaVinci, so both sound the same.
 """
@@ -24,11 +26,7 @@ def library() -> Path:
 
 def label(name: str) -> str:
     text = (nature.SYNTH.get(name) or nature.REAL.get(name) or sfx.LIBRARY[name])[0]
-    return text.replace(", loop", "").replace(" (real)", "")
-
-
-def names() -> set[str]:
-    return {*nature.SYNTH, *sfx.LIBRARY}
+    return text.replace(" (real)", "")
 
 
 def shelf(name: str) -> Path:
@@ -69,25 +67,38 @@ def _long(source: np.ndarray, n: int) -> np.ndarray:
     return np.tile(source, (n // len(source) + 1, 1))[:n].copy()
 
 
-HUSH = 0.22  # the loudest an effect may be in a calm video
+MOST = 2  # effects in one scene
 
 
-def tidy(overlays: list[dict], calm: bool = False) -> list[dict]:
-    """One bed of air under the whole video, never the same loop once more for every scene; a calm video gets soft wind and no loud effect."""
-    out, beds = [], 0
+def tidy(overlays: list[dict]) -> list[dict]:
+    """Silence is the ground, the voice comes first. Only sounds that a scene has chosen for its own event stay ("chosen"),
+    at most two in a scene; never a bed of wind under the video, never a noise at a cut."""
+    out, heard = [], {}
     for o in overlays:
-        name = (o.get("src") or "").removeprefix("sfx:")
-        if o.get("type") == "sfx" and not o.get("hidden") and name:
-            if name.startswith("amb_"):
-                beds += 1
-                if beds > 1:
-                    continue
-                if calm and name == "amb_wind":
-                    o = o | {"src": "sfx:amb_breeze"}
-            elif calm:
-                o = o | {"volume": min(HUSH, o.get("volume") or HUSH)}
+        if o.get("type") == "sfx" and (o.get("src") or "").startswith("sfx:"):
+            scene = o.get("anchorScene")
+            if not o.get("chosen") or o["src"].removeprefix("sfx:") not in sfx.NAMES or heard.get(scene, 0) >= MOST:
+                continue
+            heard[scene] = heard.get(scene, 0) + 1
         out.append(o)
     return out
+
+
+def _strength(x: np.ndarray) -> float:
+    """How loud the loudest 0.3 seconds are."""
+    n = max(1, int(RATE * 0.3))
+    e = np.convolve((x ** 2).mean(1), np.ones(n) / n, "same")[::200]
+    return float(np.sqrt(e.max())) if len(e) else 0.0
+
+
+def _under_voice(words: list[dict], at: float, n: int) -> np.ndarray:
+    """1 in a pause, 0.4 while somebody speaks: an effect never stands in front of a word."""
+    t = at + np.arange(0, n, 480) / RATE
+    talk = np.zeros(len(t))
+    for w in words:
+        talk[(t > w["start"] - 0.08) & (t < w["end"] + 0.08)] = 1
+    soft = np.convolve(np.pad(talk, 12, "edge"), np.ones(25) / 25, "valid")
+    return (1 - 0.6 * np.interp(np.arange(n), np.arange(len(t)) * 480, soft))[:, None]
 
 
 def build(d: Path, timeline: dict, edits: dict, music: Path | None, out: Path) -> list[dict]:
@@ -100,6 +111,7 @@ def build(d: Path, timeline: dict, edits: dict, music: Path | None, out: Path) -
     for s in timeline["scenes"]:
         parts.append({"group": "Voice", "scene": s["id"], "name": f"Scene {s['id']:02d} voice", "start": s["from"], "frames": s["durationInFrames"],
                       "wave": read(d / s["audio"]), "gain": 1.0})
+    spoken = float(np.median([_strength(p["wave"]) for p in parts])) if parts else 0.1
     for o in edits["overlays"]:
         if o.get("type") != "sfx" or o.get("hidden") or not (o.get("src") or "").startswith("sfx:"):
             continue
@@ -108,21 +120,14 @@ def build(d: Path, timeline: dict, edits: dict, music: Path | None, out: Path) -
         if at >= total - 2:
             continue
         wave, volume = read(shelf(name)), o.get("volume") or 1.0
-        if name.startswith("amb_"):
-            lap = round(len(wave) / RATE * fps)  # the file is a loop: laid one after the other it has no seam
-            for at in range(0, total, lap):
-                frames = min(lap, total - at)
-                piece = wave[:round(frames / fps * RATE)].copy()
-                soft = np.linspace(0, 1, min(RATE, len(piece)))[:, None]  # comes and goes softly
-                if at == 0:
-                    piece[:len(soft)] *= soft
-                if at + frames == total:
-                    piece[-len(soft):] *= soft[::-1]
-                parts.append({"group": "Ambience", "name": label(name), "file": shelf(name), "start": at, "frames": frames, "wave": piece, "gain": volume})
-            continue
         frames = min(int(len(wave) / RATE * fps), max(2, round(o["duration"] * fps)), total - at)
+        piece = wave[:round(frames / fps * RATE)].copy()
+        end = min(len(piece), int(RATE * min(2.0, 0.4 * frames / fps)))
+        piece[-end:] *= (np.linspace(1, 0, end) ** 2)[:, None]  # rings out, is never cut off
+        same = 0.55 * spoken / max(_strength(piece), 1e-4)  # volume 1 = clearly below the voice, whatever the file is like
+        piece *= _under_voice(timeline["words"], at / fps, len(piece))
         parts.append({"group": "Sound effects", "scene": o.get("anchorScene"), "name": label(name), "file": shelf(name), "start": at, "frames": frames,
-                      "wave": wave[:round(frames / fps * RATE)], "gain": volume})
+                      "wave": piece, "gain": volume * same})
 
     if music:
         wave = _long(read(music), size) * 0.25

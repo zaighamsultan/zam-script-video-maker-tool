@@ -14,7 +14,7 @@ import subprocess
 from pathlib import Path
 from typing import Callable
 
-from . import config, draw, eyes, llm, sound
+from . import config, draw, eyes, llm, sfx
 
 HOME = config.RENDERER / "src" / "own"
 GUIDE = config.SKILL / "references" / "own-scenes.md"
@@ -61,11 +61,11 @@ def install(folder: Path, names: list[str]) -> None:
 
 
 def sounds_of(text: str) -> list[dict]:
-    """export const SOUNDS = [{"name": "boom", "at": 1.2, "volume": 0.6, "seconds": 2.5}]; written as JSON"""
+    """export const SOUNDS = [{"name": "drop", "at": 1.2, "volume": 0.9, "seconds": 2.4}]; written as JSON"""
     m = _SOUNDS.search(text)
     try:
         found = json.loads(m.group(1)) if m else []
-        return [{"name": str(x["name"]), "at": max(0.0, float(x["at"])), "volume": min(1.0, float(x.get("volume", 0.4))), "seconds": float(x.get("seconds", 2.5))} for x in found]
+        return [{"name": str(x["name"]), "at": max(0.0, float(x["at"])), "volume": min(1.0, float(x.get("volume", 0.9))), "seconds": float(x.get("seconds", 2.5))} for x in found]
     except (ValueError, KeyError, TypeError, AttributeError) as e:
         raise ValueError(f"SOUNDS must be a JSON list with name, at, volume, seconds ({e})") from None
 
@@ -105,7 +105,7 @@ def _facts(scene, motion: dict, layer: dict, timeline: dict, file: Path, camera:
     return "\n".join([f"## FILE: {file}", f"What happens: {motion['text']}", f"The whole sentence: {scene.narration}",
                       f"Length (dur): {layer['duration']:.2f} s. Heard, with its second in this scene: {', '.join(heard) or 'nothing'}",
                       "Beats: " + ("; ".join(beats) or "none"), f"The camera the user has approved, beat by beat, build exactly this: {camera or 'free'}", f"Next picture: {scene.bridge.get('link', '') or 'free'}",
-                      "Sounds the user has approved (keep them in SOUNDS, others may be added): \"gust\" on every beat, \"drum\" on the last one",
+                      "Sounds: silence is right. Name one only when it is heard in this very event (a drop falls, a door shuts) or a title opens; at most two, best in a pause of the voice. Never wind, whoosh or boom",
                       f"Shape of the video: {timeline['width']} x {timeline['height']}"])
 
 
@@ -120,7 +120,7 @@ def build(work: Path, script, timeline: dict, edits: dict, d: Path, log: Callabl
         log(f"✍️ {len(missing)} scenes of its own are to be written")
         _question(folder, [f"WRITE {len(missing)} SCENE FILE(S), each to the path after FILE. First read {GUIDE} (building blocks, rules, worked examples).",
                            *[_facts(*made[o["own"]], o, timeline, files[o["own"]], _camera(script, o, edits["overlays"])) for o in missing],
-                           "Sounds that can be named in SOUNDS: " + ", ".join(sorted(sound.names()))], files[missing[0]["own"]])
+                           "Sounds that can be named in SOUNDS: " + ", ".join(sorted(sfx.NAMES))], files[missing[0]["own"]])
     names = sorted(files)
     install(folder, names)
     note = folder / "checked.json"
@@ -158,6 +158,8 @@ def build(work: Path, script, timeline: dict, edits: dict, d: Path, log: Callabl
     from .auto import _layer
     for o in layers:
         for x in sounds_of(files[o["own"]].read_text(encoding="utf-8")):
-            if x["name"] in sound.names() and x["at"] < o["duration"]:
+            if x["name"] not in sfx.NAMES:
+                log(f"   ⚠️ {o['own']}: there is no sound \"{x['name']}\"")
+            if x["name"] in sfx.NAMES and x["at"] < o["duration"]:
                 edits["overlays"].append(_layer(type="sfx", src=f"sfx:{x['name']}", mediaKind="audio", offset=round(o["offset"] + x["at"], 2), duration=x["seconds"],
-                                                volume=x["volume"], anchorScene=o["anchorScene"], group="motion", label="3D"))
+                                                volume=x["volume"], anchorScene=o["anchorScene"], group="motion", label="3D", chosen=True))

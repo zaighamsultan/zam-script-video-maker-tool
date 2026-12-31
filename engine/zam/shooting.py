@@ -80,14 +80,9 @@ def _dicts(words: list[Word]) -> list[dict]:
 
 
 def layers(script: Script, timeline: dict) -> list[dict]:
-    """The scenes and sounds as they will be laid; the sounds of an own scene are chosen here and used when it is built."""
-    out = auto.motion_layers(script, timeline) + auto.card_layers(script, timeline, script.options.get("card_look") or auto.pick_card_look())
-    for o in [o for o in out if o.get("motion") == "own"]:
-        n = len(o["items"])
-        out += [{"type": "sfx", "src": f"sfx:{auto.MOTION_SFX['own'][i == n - 1]}", "anchorScene": o["anchorScene"], "offset": o["offset"] + it["at"]}
-                for i, it in enumerate(o["items"])]
-    out += auto.nature_layers(script, timeline)
-    return out + auto.join_layers(script, timeline, out)
+    """The scenes and the few sounds as they will be laid; an own scene names its sound when it is built."""
+    return (auto.motion_layers(script, timeline) + auto.card_layers(script, timeline, script.options.get("card_look") or auto.pick_card_look())
+            + auto.sound_layers(script, timeline))
 
 
 def _phases(o: dict, end: float) -> list[dict]:
@@ -165,8 +160,7 @@ def shots(script: Script, timeline: dict, overlays: list[dict]) -> list[dict]:
 
 
 def _sound(o: dict) -> str:
-    name = o["src"].removeprefix("sfx:")
-    return "Fire crackle (file: Old radio)" if name == "crackle" else sound.label(name)
+    return sound.label(o["src"].removeprefix("sfx:"))
 
 
 def _clock(t: float) -> str:
@@ -198,7 +192,6 @@ def to_dict(script: Script, timeline: dict, overlays: list[dict], real: bool, fi
     """Everything in its order, to be read by a person: the story first, then its scenes, then the shots of each scene."""
     fps, rows = timeline["fps"], shots(script, timeline, overlays)
     grade, tale = script.options.get("grade") or {}, script.options.get("story") or {}
-    bed = [sound.label(o["src"].removeprefix("sfx:")) for o in overlays if o.get("type") == "sfx" and o["src"].startswith("sfx:amb_")]
     out: dict = {"video": script.title, "length": f"{timeline['durationInFrames'] / fps:.1f} seconds, {timeline['durationInFrames']} frames, {fps} frames per second",
                  "times": "of the finished video" if real else "an estimate until the voice is made; then this file is written again"}
     if tale:
@@ -207,7 +200,7 @@ def to_dict(script: Script, timeline: dict, overlays: list[dict], real: bool, fi
     if script.options.get("pictures"):
         out.setdefault("story", {})["what the pictures tell, read in one go"] = " ".join(dict.fromkeys(r["see"] for r in rows))
     out["whole video"] = {"colour": f"{grading.LOOKS[grade.get('look', 'none')][0]}, light film grain, every picture on the whole screen",
-                          "captions": "one line at the bottom, a border round the word that is spoken", "sound under everything": f"{', '.join(bed) or 'none'} (very quiet)"}
+                          "captions": "one line at the bottom, a border round the word that is spoken", "sound": "silence behind the voice; an effect only at the event it belongs to"}
     made = prompts.clips(script, rows, numbers(rows))
     if made:
         out["make it with AI"] = {"tool": "any image or video generator", "the same text for copy and paste": f"{deliver.SCRIPT}/{prompts.FILE}",

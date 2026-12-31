@@ -64,9 +64,7 @@ function Layer({ o, urdu, font, mediaSrc }: { o: Overlay; urdu: boolean; font: s
 
   if (o.type === "sfx") {
     if (!o.src) return null;
-    // "amb_" = پوری ویڈیو کا ہلکا ماحول (ہوا، بارش): دہراتا رہے، اور شروع/آخر میں نرم
-    if (!o.src.startsWith("sfx:amb_")) return <Html5Audio src={mediaSrc(o.src)} volume={o.volume ?? 1} />;
-    return <Html5Audio loop src={mediaSrc(o.src)} volume={(f) => (o.volume ?? 1) * Math.max(0, Math.min(1, f / fps, (total - f) / fps))} />;
+    return <Html5Audio src={mediaSrc(o.src)} volume={o.volume ?? 1} />;
   }
   if (o.type === "vfx") return <OverlayVfx o={o} frame={frame} total={total} />;
   if (o.type === "card") return <ExplainerCard o={o} urdu={urdu} font={font} />;

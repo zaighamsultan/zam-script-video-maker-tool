@@ -121,7 +121,7 @@ def make_voices(script: Script, project: Path, demo: bool, progress: Progress) -
     voices = [clean_voice(v, audio_dir) for v in voices]
     if most := script.options.get("breath"):
         voices = [shorter_breaths(v, audio_dir, most) for v in voices]
-    return [room_for_event(s, cinematic_pause(s, v, audio_dir), audio_dir, s is script.scenes[-1]) for s, v in zip(script.scenes, voices)]
+    return [room_for_event(s, cinematic_pause(s, v, audio_dir), audio_dir, s is script.scenes[-1], script.options.get("quiet") or 0.0) for s, v in zip(script.scenes, voices)]
 
 
 
@@ -219,7 +219,7 @@ def cinematic_pause(scene, audio: SceneAudio, folder: Path) -> SceneAudio:
     return SceneAudio(audio.scene_id, out, audio.duration + gap, moved)
 
 
-def room_for_event(scene, audio: SceneAudio, folder: Path, closing: bool) -> SceneAudio:
+def room_for_event(scene, audio: SceneAudio, folder: Path, closing: bool, quiet: float = 0.0) -> SceneAudio:
     """A scene of its own ("own") shows something happen: silence after the voice when the words are over too early for it.
     The same for the name of a real picture that comes with the last words."""
     from .auto import NAME_SECONDS, OWN_AFTER, OWN_SECONDS, item_times, motion_starts
@@ -229,7 +229,7 @@ def room_for_event(scene, audio: SceneAudio, folder: Path, closing: bool) -> Sce
     words, whole = [{"text": w.text, "raw": w.raw, "start": w.start} for w in audio.words], audio.duration + PAD
     start = motion_starts(motions, words, whole)[-1] or 0.0
     if motions[-1]["kind"] == "own":
-        gap = max(OWN_SECONDS - (whole - start), OWN_AFTER if closing else 0.0)
+        gap = max(OWN_SECONDS - (whole - start), OWN_AFTER + quiet if closing else quiet)  # quiet: the silence of a calm video, in which the event is heard
     else:
         last = item_times(motions[-1], words, start, whole)
         gap = min(0.9, NAME_SECONDS - (whole - last[-1])) if last else 0.0
@@ -356,6 +356,8 @@ def fingerprint(project: Path, script: Script, demo: bool, music: Path | None = 
         data["pause"] = 2  # cinematic_pause کا طریقہ بدلے تو یہ عدد بڑھائیں
     if script.options.get("breath"):
         data["breath"] = script.options["breath"]
+    if script.options.get("quiet"):
+        data["quiet"] = script.options["quiet"]
     data["chosen"] = dict(sorted(matching.picks.items()))
     if any(s.beats for s in script.scenes):
         data["beats"] = [s.beats for s in script.scenes]

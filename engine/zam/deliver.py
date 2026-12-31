@@ -106,8 +106,6 @@ def hand_over(folder: Path, script: Script, timeline: dict, drawn: list[dict], s
             lane = next((n for n, end in enumerate(lanes) if end <= c["start"]), len(lanes))
             lanes[lane:lane + 1] = [c["start"] + c["frames"]]
             lay("audio", f"Sound effects {lane + 1}", {**clip, "file": c["file"], "color": "Purple"})
-        elif c["group"] == "Ambience":
-            lay("audio", "Ambience", {**clip, "file": c["file"], "color": "Blue"})
         else:
             lay("audio", c["group"], {**clip, "file": keep(c["file"], MUSIC, f"{safe(c['name'])}.wav"), "color": "Blue"})
 
@@ -128,7 +126,7 @@ def hand_over(folder: Path, script: Script, timeline: dict, drawn: list[dict], s
         if f.suffix.lower() in (".mp4", ".mov", ".webm", ".png", ".jpg", ".jpeg"):
             bins.setdefault(f.parent.relative_to(folder).parts, []).append(str(f))
     put(final, folder / "final-video.mp4")
-    order = ["Voice", *sorted(t for t in tracks if t.startswith("Sound effects")), "Ambience", "Music"]
+    order = ["Voice", *sorted(t for t in tracks if t.startswith("Sound effects")), "Music"]
     ready = [tracks[t] for t in ("Scenes", "Captions", "Cards") if t in tracks] + [tracks[t] for t in order if t in tracks]
     return {
         "name": f"{folder.name} {safe(script.title, 50)}", "folder": str(folder), "width": timeline["width"], "height": timeline["height"],

@@ -3,7 +3,7 @@ import { Atmosphere, Cam, clamp01, ease } from "../motion/kit";
 import { Counter, RealView, clock, type OwnProps } from "../motion/parts";
 import { Exit } from "../motion/bridge";
 
-export const SOUNDS = [{"name": "click", "at": 0.35, "volume": 0.3, "seconds": 0.4}, {"name": "click", "at": 0.85, "volume": 0.3, "seconds": 0.4}, {"name": "click", "at": 1.35, "volume": 0.32, "seconds": 0.4}, {"name": "click", "at": 1.85, "volume": 0.35, "seconds": 0.4}, {"name": "drum", "at": 2.45, "volume": 0.7, "seconds": 2.8}];
+export const SOUNDS = [{"name": "click", "at": 0.35, "volume": 0.6, "seconds": 0.4}, {"name": "drum", "at": 2.45, "volume": 0.9, "seconds": 2.8}];
 
 export default function CountdownDark(p: OwnProps) {
   const { t, dur, tall } = p;

@@ -23,7 +23,7 @@ def test_every_prompt_carries_the_rule_book():
 
 def test_every_visual_in_the_book_can_be_made():
     kinds = set(rules.book()["visuals"])
-    assert kinds <= set(director.LIMITS) and kinds <= set(script_writer.MOTION_KINDS) and kinds <= set(auto.MOTION_SFX)
+    assert kinds <= set(director.LIMITS) and kinds <= set(script_writer.MOTION_KINDS)
     assert "tv" not in kinds and "crowd" not in kinds
 
 

@@ -3,7 +3,7 @@ import { Atmosphere, Cam, clamp01, ease, mix, type V3 } from "../motion/kit";
 import { Counter, EarthBall, LightArrow, Stars, SunBall, type OwnProps } from "../motion/parts";
 import { Exit } from "../motion/bridge";
 
-export const SOUNDS = [{"name": "gust", "at": 0.1, "volume": 0.4, "seconds": 2.4}, {"name": "drum", "at": 2.12, "volume": 0.55, "seconds": 2.6}];
+export const SOUNDS = [];
 
 export default function LightTravels({ t, dur, tall }: OwnProps) {
   const hit = Math.min(2.2, dur - 1.1); // the light arrives; after that the eye needs a moment to read the result

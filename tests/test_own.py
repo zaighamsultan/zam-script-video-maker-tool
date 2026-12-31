@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from zam import auto, director, llm, own, pipeline, rules, script_writer, sound
+from zam import auto, director, llm, own, pipeline, rules, script_writer, sfx
 from zam.models import SceneAudio, Word
 
 TEXT = """[SCENE 1]
@@ -41,8 +41,8 @@ def test_the_event_rule_comes_first_and_the_director_can_ask_for_own():
 
 
 def test_sounds_and_mistakes_of_a_scene_file(tmp_path, monkeypatch):
-    good = 'export const SOUNDS = [{"name": "boom", "at": 1.5, "volume": 0.6}];\nexport default function S() { return null; }\n'
-    assert own.sounds_of(good) == [{"name": "boom", "at": 1.5, "volume": 0.6, "seconds": 2.5}] and "boom" in sound.names()
+    good = 'export const SOUNDS = [{"name": "bell", "at": 1.5, "volume": 0.6}];\nexport default function S() { return null; }\n'
+    assert own.sounds_of(good) == [{"name": "bell", "at": 1.5, "volume": 0.6, "seconds": 2.5}] and "bell" in sfx.NAMES
     with pytest.raises(ValueError):
         own.sounds_of("export const SOUNDS = [{name: 'boom'}];")
     (tmp_path / "a.tsx").write_text('import fs from "node:fs";\nconst x = Math.random();\n', encoding="utf-8")

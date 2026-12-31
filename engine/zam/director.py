@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from typing import Callable
 
-from . import history, llm, nature, rules, story, words_en
+from . import history, llm, rules, sfx, story, words_en
 from .models import YOUR_TAKE_MARKER, Scene, Script
 
 # ---------------------------------------------------------------- 1) سینز (الفاظ وہی رہتے ہیں)
@@ -156,7 +156,7 @@ _SCHEMA = {
                                    "text": {"type": "string"}, "sub": {"type": "string"}},
                     "required": ["kind", "text", "sub"], "additionalProperties": False}},
                 "sounds": {"type": "array", "items": {
-                    "type": "object", "properties": {"name": {"type": "string", "enum": list(nature.ANIMALS_AND_WEATHER)},
+                    "type": "object", "properties": {"name": {"type": "string", "enum": list(sfx.NAMES)},
                                                      "i": {"type": "integer"}},
                     "required": ["name", "i"], "additionalProperties": False}},
             },
@@ -211,8 +211,8 @@ HOW TO WRITE THE PLAN
 - on_screen: 2 to 5 strong English words, only for scenes without a visual; otherwise "".
 - cards: 0 or 1 per scene, only a fact said in that scene (stat, date, place, name, headline with its real, named source). No card
   in a scene whose visual already shows it.
-- sounds: only when that animal or weather is mentioned or clearly fits one word (thunder on a frightening word). At most two in
-  the video.
+- sounds: [] for most scenes, silence is right. One only where the event itself is heard (a knock, a page, a drop, thunder) or a title
+  opens, on exactly that word; at most one scene in three. A scene with "own" names its sound later, leave it [] there.
 - title: a short English title. description: 2 or 3 sentences. tags: 8 to 15.
 
 BEFORE YOU ANSWER, go through your plan shot by shot and ask

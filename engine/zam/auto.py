@@ -2,14 +2,14 @@
 
 user کا کام کم سے کم: اسکرپٹ paste کرے، زبان اور format چنے، "Create video" دبائے۔
 باقی سب خود: سین، ویڈیو والا بی رول، آواز، captions کا انداز، color grade،
-VFX template اور sound effects، render، اور publish kit۔ بعد میں چاہے تو Customize میں بدل سکتا ہے۔
+VFX template، render، اور publish kit۔ بعد میں چاہے تو Customize میں بدل سکتا ہے۔
 """
 from __future__ import annotations
 
 import random
 import re
 
-from . import editing, llm, motion_media, nature, own
+from . import editing, llm, motion_media, nature, own, sfx
 from .models import YOUR_TAKE_MARKER, Scene, Script
 
 # ---------------------------------------------------------------- VFX templates (web کے vfx-templates.ts جیسے)
@@ -32,30 +32,20 @@ def vfx_template_layers(name: str, timeline: dict) -> list[dict]:
     def vfx(effect, sid, dur, k):
         out.append(_layer(effect=effect, anchorScene=sid, duration=dur, intensity=k))
 
-    def sfx(sound, sid, dur, vol):
-        out.append(_layer(type="sfx", src=f"sfx:{sound}", mediaKind="audio", anchorScene=sid, duration=dur, volume=vol))
-
     for i, s in enumerate(timeline["scenes"]):
         sec = s["durationInFrames"] / fps
         cut = i > 0
         if name == "cinematic" and cut:
             vfx("light_leak", s["id"], min(1.2, sec), 0.55)
-            sfx("whoosh", s["id"], 0.9, 0.45)
         elif name == "energetic":
             if cut:
                 vfx("zoom_punch", s["id"], 0.45, 0.8)
                 vfx("flash", s["id"], 0.25, 0.5)
-                sfx("swoosh_fast", s["id"], 0.45, 0.8)
-            else:
-                sfx("riser", s["id"], min(2.2, sec), 0.4)
         elif name == "retro":
             if i % 2 == 1:
                 vfx("light_leak", s["id"], min(1.0, sec), 0.5)
-            if cut:
-                sfx("shutter", s["id"], 0.15, 0.7)
         elif name == "glitch" and cut:
             vfx("glitch", s["id"], 0.4, 0.8)
-            sfx("glitch", s["id"], 0.5, 0.6)
         elif name == "calm":
             vfx("blur_in", s["id"], 0.6, 0.6)
 
@@ -67,19 +57,11 @@ def vfx_template_layers(name: str, timeline: dict) -> list[dict]:
 
 # ---------------------------------------------------------------- explainer cards (date، stat، headline...)
 #
-# fixed template نہیں: ہر ویڈیو کا اپنا "look" (accent رنگ، highlight، کس طرف، کیسے آئے، کون سی آوازیں)،
+# fixed template نہیں: ہر ویڈیو کا اپنا "look" (accent رنگ، highlight، کس طرف، کیسے آئے)،
 # لیکن ایک ویڈیو کے اندر ایک جیسا، تاکہ پیشہ ورانہ لگے۔
 
 ACCENTS = ["#E11D48", "#F59E0B", "#2563EB", "#10B981", "#A855F7", "#EF4444", "#0EA5E9"]
 HIGHLIGHTS = ["#FDE047", "#FCA5A5", "#86EFAC", "#FDBA74", "#93C5FD"]
-CARD_SFX = {  # ہر قسم کے لیے ممکنہ آوازیں (سب قدرتی)؛ look ہر قسم کی ایک چن لیتا ہے
-    "date": ["page", "drop", "wood"],
-    "place": ["gust", "drop", "bubbles"],
-    "stat": ["santoor", "bell", "drop"],
-    "headline": ["page", "wood"],
-    "quote": ["page", "santoor", "gust"],
-    "name": ["drop", "bubbles", "wood"],
-}
 
 
 def pick_card_look(seed: int | None = None) -> dict:
@@ -89,8 +71,6 @@ def pick_card_look(seed: int | None = None) -> dict:
         "highlight": rng.choice(HIGHLIGHTS),
         "side": rng.choice(["left", "right"]),
         "animation": rng.choice(["slide", "pop", "fade"]),
-        "sfx": {k: rng.choice(v) for k, v in CARD_SFX.items()},
-        "impact": rng.random() < 0.6,  # نئے حصے (your take / ending) پر bass impact
     }
 
 
@@ -100,7 +80,7 @@ _CARD_POS = {"date": (0.30, 0.16), "place": (0.30, 0.16), "name": (0.30, 0.70), 
 
 
 def card_layers(script: Script, timeline: dict, look: dict) -> list[dict]:
-    """اسکرپٹ کے cards کو سین سے جڑی layers (اور ان کی SFX) میں بدلیں۔"""
+    """اسکرپٹ کے cards کو سین سے جڑی layers میں بدلیں۔"""
     fps = timeline["fps"]
     lengths = {s["id"]: s["durationInFrames"] / fps for s in timeline["scenes"]}
     vertical = timeline.get("height", 0) > timeline.get("width", 0)
@@ -129,26 +109,12 @@ def card_layers(script: Script, timeline: dict, look: dict) -> list[dict]:
                               sub=show(card.get("sub", ""))[:120], anchorScene=scene.id, offset=round(offset, 2),
                               duration=dur, x=x, y=y, color=look["accent"], background=look["highlight"],
                               side=look["side"], animation=look["animation"], group="cards", label="explainer"))
-            out.append(_layer(type="sfx", src=f"sfx:{look['sfx'].get(kind, 'whoosh')}", mediaKind="audio",
-                              anchorScene=scene.id, offset=round(offset, 2), duration=1.0, volume=0.6,
-                              group="cards", label="explainer"))
-        if look.get("impact") and scene.section in ("your_take", "ending") and scene.id != script.scenes[0].id:
-            out.append(_layer(type="sfx", src="sfx:drum", mediaKind="audio", anchorScene=scene.id, offset=0.0,
-                              duration=1.8, volume=0.5, group="cards", label="explainer"))
     return out
 
 
 # ---------------------------------------------------------------- 3D concept scenes
 
 _PUNCT = " .,!?۔؟،؛:؛\"'()[]…-"
-MOTION_SFX = {  # منظر کی ہر چیز کے آنے کی آواز؛ آخری چیز کی الگ (بڑا لمحہ)
-    "history": ("whoosh", "boom"), "compare": ("gust", "drum"), "network": ("drop", "santoor_rise"),
-    "generations": ("wood", "drum"), "compress": ("gust", "drum"), "crowd": ("drum", "santoor"),
-    "paths": ("drop", "santoor"), "door": ("wood", "bell"),
-    "gallery": ("page", "santoor_rise"), "footage": ("page", "page"), "tv": ("page", "page"),
-    "monument": ("wood", "drum"), "window": ("page", "santoor"), "collapse": ("gust", "drum"),
-    "sun": ("whoosh", "boom"), "evolution": ("gust", "santoor_rise"), "travel": ("gust", "gust"), "own": ("gust", "drum"),
-}
 NAME_SECONDS = 2.4  # the last name of a scene has to be read before the next scene comes
 OWN_SECONDS, OWN_AFTER = 3.2, 1.6  # an event needs time to happen; the last one also time to be seen when the voice is silent
 SUN_SECONDS = 3.5  # سورج والا منظر: لفظ نکلے، تختے پر گرے، ٹوٹے اور دھول اٹھے؛ اس سے کم میں آنکھ نہیں پکڑتی
@@ -245,21 +211,6 @@ def sun_hit(at: float, sec: float) -> float:
     return max(out + 1.5, min(sec * 0.6, out + 2.4))
 
 
-def _motion_sfx(kind: str, items: list[dict]) -> list[tuple[str, float, float, float]]:
-    """(آواز، وقت، لمبائی، volume): ہر چیز کے آنے پر، آخری پر بڑی آواز۔"""
-    if kind == "sun":
-        a, b = items[0]["at"], items[-1]["at"]
-        return [("whoosh", a, 1.4, 0.4), ("crackle", a, 2.6, 0.35), ("drum", a + (b - a) * 0.52, 2.0, 0.35),
-                ("drum", a + (b - a) * 0.7, 2.0, 0.3), ("boom", b, 2.6, 0.65), ("gust", b + 0.15, 2.4, 0.3)]
-    if kind == "own":  # the scene file names its own sounds (own.py)
-        return []
-    first, final = MOTION_SFX[kind]
-    if kind in ("footage", "tv", "compare"):  # اصلی فوٹیج: ہر نئی تصویر پر بس ہلکی سی آواز
-        return [(first, it["at"], 1.4, 0.22) for it in items]
-    return [(final, it["at"], 2.6, 0.55) if i == len(items) - 1 else (first, it["at"], 1.4, 0.3)
-            for i, it in enumerate(items)]
-
-
 def motion_layers(script: Script, timeline: dict) -> list[dict]:
     """اسکرپٹ کے 3D مناظر کو layers میں بدلیں؛ ہر چیز اسی لفظ پر آتی ہے جو آواز بول رہی ہے۔"""
     fps = timeline["fps"]
@@ -295,7 +246,7 @@ def _file(f: dict) -> dict:
 
 
 def _one_motion(scene_id: int, m: dict, files: list, labels: dict, when: dict, closing: bool) -> list[dict]:
-    """ایک منظر اپنے وقت پر (motion_plan سے)، اور اس کی آوازیں۔"""
+    """ایک منظر اپنے وقت پر (motion_plan سے)۔"""
     start, sec = when["start"], when["end"]
     items = []
     for i, (it, at) in enumerate(zip(m.get("items") or [], when["at"])):
@@ -306,43 +257,20 @@ def _one_motion(scene_id: int, m: dict, files: list, labels: dict, when: dict, c
     if m["kind"] == "sun" and items:
         items = [items[0], {"label": "", "at": round(sun_hit(items[0]["at"], duration), 2)}]
     base = {"anchorScene": scene_id, "group": "motion", "label": "3D"}
-    out = [_layer(type="motion", motion=m["kind"], text=labels.get(m.get("text", ""), m.get("text", "")), items=items,
+    return [_layer(type="motion", motion=m["kind"], text=labels.get(m.get("text", ""), m.get("text", "")), items=items,
                   offset=round(start, 2), duration=duration, **base)]
-    for name, at, secs, volume in _motion_sfx(m["kind"], items) if items else []:
-        out.append(_layer(type="sfx", src=f"sfx:{name}", mediaKind="audio", offset=round(max(0.0, start + at - 0.12), 2),
-                          duration=secs, volume=volume, **base))
-    return out
 
 
-def join_layers(script: Script, timeline: dict, laid: list[dict]) -> list[dict]:
-    """A soft gust when the camera flies into a scene that brings no sound of its own at its start."""
-    loud = {o["anchorScene"] for o in laid if o["type"] == "sfx" and o.get("anchorScene") and o.get("offset", 0) < 0.6}
-    return [_layer(type="sfx", src="sfx:gust", mediaKind="audio", anchorScene=s.id, offset=0.0, duration=1.4, volume=0.2, group="motion", label="join")
-            for s in script.scenes[1:] if s.id not in loud]
-
-
-_RAIN = re.compile(r"\b(rain\w*|ba+rish\w*|monsoon|storms?|toofan|tufan)\b|بارش|طوفان|बारिश|तूफ़ान", re.I)
-
-
-def nature_layers(script: Script, timeline: dict) -> list[dict]:
-    """اسکرپٹ کی قدرتی آوازیں (کتا، بادل...) اپنے لفظ پر، اور پوری ویڈیو کے نیچے بہت ہلکی ہوا یا بارش۔"""
-    fps = timeline["fps"]
-    by_id = {s["id"]: s for s in timeline["scenes"]}
-    out = []
+def sound_layers(script: Script, timeline: dict) -> list[dict]:
+    """Only the sounds the plan has chosen, each on its word. Everything else is silence: no bed under the video, no noise at a cut."""
+    by_id, out = {s["id"]: s for s in timeline["scenes"]}, []
     for scene in script.scenes:
         tl = by_id.get(scene.id)
         for s in scene.sounds if tl else []:
-            if not nature.available(s["name"]):
-                continue
-            at = word_time(tl.get("words") or [], s.get("word", "")) or 0.2
-            out.append(_layer(type="sfx", src=f"sfx:{s['name']}", mediaKind="audio", anchorScene=scene.id,
-                              offset=round(max(0.0, at - 0.1), 2), duration=float(nature.REAL[s["name"]][3]), volume=0.4,
-                              group="motion", label="nature"))
-    said = " ".join([script.title, *(s.narration for s in script.scenes)])
-    bed = next((b for b in (["amb_rain"] if _RAIN.search(said) else []) + ["amb_wind", "amb_breeze"] if nature.available(b)), None)
-    if bed:
-        out.append(_layer(type="sfx", src=f"sfx:{bed}", mediaKind="audio", start=0.0, volume=0.22,
-                          duration=round(timeline["durationInFrames"] / fps, 2), group="motion", label="nature"))
+            if nature.available(s["name"]):
+                at = word_time(tl.get("words") or [], s.get("word", "")) or 0.2
+                out.append(_layer(type="sfx", src=f"sfx:{s['name']}", mediaKind="audio", anchorScene=scene.id, offset=round(max(0.0, at - 0.1), 2),
+                                  duration=sfx.seconds(s["name"]), volume=0.9, group="motion", label="event", chosen=True))
     return out
 
 
@@ -389,7 +317,7 @@ CLASSIC_ACCENTS = ["#E8B04A", "#E0713C", "#4FB39A", "#D9534F", "#6FA8DC"]  # س�
 
 
 def add_layers(path, script: Script, tl: dict, tone: str, progress) -> None:
-    """3D مناظر، VFX template، explainer cards اور sound effects خود لگائیں (edit.json میں)۔"""
+    """3D مناظر، VFX template، explainer cards اور plan کی چنی ہوئی آوازیں لگائیں (edit.json میں)۔"""
     name = "calm"  # the camera flight brings its own movement; effects on every cut would be too much
     data = editing.load(path)
     look = script.options.get("card_look") or pick_card_look()  # the one the shooting script was written with
@@ -398,10 +326,7 @@ def add_layers(path, script: Script, tl: dict, tone: str, progress) -> None:
     motion = motion_layers(script, tl)
     # سین کے شروع کی دھندلاہٹ بھی نہیں: 3D اڑان میں کیمرہ خود ایک منظر سے دوسرے میں جاتا ہے
     template = [o for o in vfx_template_layers(name, tl) if o.get("effect") != "blur_in"]
-    data["overlays"] = motion + template + cards
-    if not script.options.get("demo") and (motion or any(s.sounds for s in script.scenes)):
-        data["overlays"] += nature_layers(script, tl)
-        data["overlays"] += join_layers(script, tl, data["overlays"])
+    data["overlays"] = motion + template + cards + sound_layers(script, tl)
     editing.save(path, data)
     script.options["card_look"] = look
     script.save(path / "script.json")

@@ -135,10 +135,13 @@
       ]
     },
     "sound": {
-      "title": "SOUND",
+      "title": "SOUND: SILENCE FIRST, THE VOICE IN FRONT",
       "rules": [
-        "Sounds are natural and only where something happens: a page, wood, a water drop, wind, a deep drum on the big moment. Never electronic beeps.",
-        "An animal or weather sound is a real recording, only when the narration mentions it."
+        "The background is silent. No wind, no air, no hum, no bed of noise under the video, in no video. The voice is always the clearest thing that is heard; every word reaches the listener.",
+        "A sound effect is the exception. It is allowed only at the opening, at the closing, when a title appears, or for the one event of a scene that would feel broken without it: the drop that falls, the door that shuts, the thunder that arrives. When in doubt, leave it out. Most scenes have none.",
+        "Never a sound because the picture changes: no whoosh, no gust, no riser, no boom, no beep at a cut or a camera flight.",
+        "The one sound is clear, real and soft, exactly on the frame of its event, best in the silence right after a sentence, and it rings out to the end. If the voice says that nothing was heard, nothing is heard.",
+        "An animal or weather sound is a real recording under a free licence, only when the narration speaks of it."
       ]
     },
     "prompt": {
@@ -206,6 +209,7 @@
     "Seen without sound by a person who does not know the language: do the pictures tell the same story, step by step, in the right order?",
     "Are the joins different from each other, each with a reason in the story?",
     "Are all real pictures on the whole screen, without any frame around them?",
-    "Is every spoken word clear, above all the numbers: eight and not eat, ten and not teen?"
+    "Is every spoken word clear, above all the numbers: eight and not eat, ten and not teen?",
+    "Is it silent behind the voice, and does every sound effect belong to one event that would feel broken without it?"
   ]
 }
