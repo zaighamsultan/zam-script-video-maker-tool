@@ -209,7 +209,7 @@ _NOTES = {
 _REVIEW = f"""You are the strictest viewer of a documentary channel. You see one frame of every second of a finished video, numbered by its
 second, and the words that are heard. Judge it by these rules:
 
-{rules.text("event", "real", "words", "chain", "eyes", "look")}
+{rules.text("event", "sense", "real", "words", "chain", "eyes", "look")}
 
 Ask for every second:
 {rules.checks()}

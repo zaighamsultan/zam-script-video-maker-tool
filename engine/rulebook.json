@@ -35,6 +35,18 @@
         "Every video has another hero, with another look and another way of moving. In videos of faith no person stands for a holy person: there the hero is a light, a lamp, a road, a caravan seen from far."
       ]
     },
+    "sense": {
+      "title": "COMMON SENSE (would it really be done like this?)",
+      "rules": [
+        "Before every scene ask: where is the hero now, how does a person really get there, what does he need there, and could he live there? The picture shows the sensible answer without a word of explanation.",
+        "The way fits the place. Deep into the Earth: in the cabin of a drill machine that goes down like a lift, seen through its window. Into space: in a rocket. Under the sea: in a submarine. Over a desert: on a camel or in a car. On foot, by hand or on a rope only where a person would really do that: a path, a wall, a small cave.",
+        "The clothes fit the place. In space and deep under water a closed suit with a round helmet; at the ice a fur hood; in the sun a hat. The colours stay his own, so that he is known again at once.",
+        "Where a person would die (lava, hundreds of degrees, crushing pressure, poison, the Sun, a black hole) the hero never goes. He stops at the last safe place, stays in his cabin, and a machine without anybody in it goes on: a small drill, a probe, a robot arm. It looks, it takes the thing and brings it up to him. He waits, watches, and holds it in the next scene.",
+        "Heat is seen on the machine: its steel begins to glow, sparks fly, a red lamp burns. Never a person beside open lava or fire as if it were nothing.",
+        "Things obey nature: what is heavy hangs on a cable or stands on the ground, a hole has something that made it, a lamp is there where it is dark, a tool is held by the hand that uses it, sizes fit each other. To look into something tiny he uses a lens; he does not shrink.",
+        "How he came there and how he comes back belongs to the story: nobody is suddenly deep below or in space. The machine that carried him is seen again at the end."
+      ]
+    },
     "story": {
       "title": "ONE STORY FROM THE FIRST PICTURE TO THE LAST (plan this before any single scene)",
       "rules": [
@@ -211,6 +223,7 @@
   "checks": [
     "Say the sentence as WHO does WHAT, and how it ends: is exactly this seen happening, or only its topic?",
     "Is the hero of the video seen here, known at once by the same look, and does he do something?",
+    "Common sense: does he get there as a person really would (machine, rocket, ship), is he dressed for the place, and could he live there? Where he could not, does a machine go alone?",
     "Is every time, number or distance the voice says seen running, and does something happen when it ends?",
     "Is there a person when the voice says you, we or people?",
     "Would a tired viewer on a phone understand this shot in one second?",

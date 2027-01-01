@@ -27,12 +27,18 @@ beginning, and what made it different?
 
 2. ONE HERO, FROM THE FIRST SECOND TO THE LAST. A viewer does not stay for a topic, he stays for somebody: he wants to know what happens to him
 next. So choose ONE hero whose way through this story we follow. Nearly always a person without a name who lives what the voice says: for a
-story about the deep Earth somebody who climbs down into it, for the Sun a traveller who walks toward it, for money somebody with one coin. When the
+story about the deep Earth somebody who goes down into it in the cabin of a drill machine, for the Sun somebody who flies toward it in a rocket, for money somebody with one coin. When the
 voice says "you", the hero is this "you". Where the story really belongs to an animal or a thing (a drop, a letter, a stone), that is the hero, and then it moves and acts. For
 faith and holy persons the hero is never a person, only a light, a lamp, a road. The hero has one clear look (coat, colour, one thing he
 carries) that never changes, one wish or question, and is in EVERY scene, doing what the sentence says: he walks, falls, digs, looks,
 touches, runs away, arrives. Where he stops, the next scene finds him. A fact about something big or small is shown from where he stands. The voice does
 not speak of him and does not need to: no word changes, no fact is added.
+
+COMMON SENSE IN EVERY SCENE. Ask: how does a person really get to this place, what does he wear there, could he live there? Into the Earth he rides in
+a drill machine with a cabin, into space in a rocket and a space suit, under the sea in a submarine. A rope or his bare hands only where a person would
+really use them. Where a person would die (lava, great heat or pressure, poison, the Sun) he stays behind in the last safe place and a machine without
+anybody goes on alone, takes the thing and brings it to him; the next scene finds him with it. To look into something tiny he uses a lens. He never
+stands beside lava as if it were nothing. Write the machine, the suit and who goes on into the steps and into hero.
 
 3. FIND THE ORDER OF LIFE. Every story has stages that everybody on earth knows from life or nature, in an order nobody can exchange. The
 life of a man: birth, child, teen, young, old. A seed: planted, sprout, tree, fruit, forest. A day, a journey, a fight, a building. Say
@@ -68,7 +74,7 @@ THE ANSWER
   "The Journey", "Opens Its Eyes"), and only numbers the voice says. means = what the sentence really says, in simple words. before, after = the state of the
   hero when the scene begins and ends. steps = i (number of the word where the step begins, first one 0), step (who does what),
   inside (the small moments, in order). silent = what is understood without sound. hero = what the hero does in this scene, as one action
-  ("He lets the rope run and sinks past the last light."), beginning where the scene before left him."""
+  ("In the cabin of the drill machine he pulls the lever and sinks past the last light."), beginning where the scene before left him."""
 
 _TEST = {
     "type": "object",
@@ -86,7 +92,8 @@ to a friend. Write honestly what is SEEN, not what the maker wished; a label hel
 Only then read WHAT WAS MEANT at the end and compare, strictly. clear = true only when a stranger really gets the same event, in the
 same order, and sees why it follows from the scene before. A picture of the subject instead of the event, a number without anything
 happening, a picture that could stand in any other video: clear = false. A scene in which the hero is not seen, or only stands about while
-other things happen, is not clear either: a stranger has lost the one he follows. better = for a scene that is not clear, exactly which picture
+other things happen, is not clear either: a stranger has lost the one he follows (a machine that he sent ahead into a deadly place may act for him). A hero who does what would kill a
+person, or who gets somewhere as nobody really would, is not clear either: a stranger laughs. better = for a scene that is not clear, exactly which picture
 to change and what must be seen instead; "" when it is clear."""
 
 

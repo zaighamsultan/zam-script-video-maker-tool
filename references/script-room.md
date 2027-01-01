@@ -15,7 +15,8 @@ one that has a question the viewer cannot answer and cannot leave. Say the promi
 **Choose the hero now.** One person (or animal, or thing that moves) goes through the whole story, and the viewer stays to see what happens to them next. Ask: who could *live* this
 topic from the first second to the last? The deep Earth: somebody who climbs down. A diamond: the one who digs it out. Money: a person with one coin. Write the script so that there is a way to go (deeper,
 further, later), a danger or a wonder in the middle, and an arrival. Best of all the voice speaks to "you", and the hero on the screen is this "you". Nothing about the hero is
-said as a fact: the facts stay true, the hero only lives them.
+said as a fact: the facts stay true, the hero only lives them. Use common sense for their way: into the Earth in the cabin of a drill machine, into space in a rocket and a suit; where a person would die, a machine
+goes on alone and brings the thing back to them.
 
 ## 3. Build the road
 A script is a row of "but" and "therefore", never "and then". Before the first line, set these points:

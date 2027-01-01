@@ -106,13 +106,13 @@ function HeadLamp({ k, reach, air }: { k: number; reach: number; air: number }) 
 /**
  * One person, 1.83 high times s, feet at pos, looks to +z (rot turns).
  * act: "walk", or a mix that changes over time: {{ walk: 1 - k, kneel: k }}. way: the metres gone so far (feet and hands keep to it); in rope and climb the metres of rope.
- * hands: points in the world that the left and right hand hold, with hold 0..1. turn, nod: the head to its left, and down. bend: the back bends forward (over a table, a stone). lamp 0..1: the light on the helmet. carry: a thing in the right hand.
+ * hands: points in the world that the left and right hand hold, with hold 0..1. suit: a closed suit with a round helmet in his own colours, for space, the deep sea, poison or great heat. turn, nod: the head to its left, and down. bend: the back bends forward (over a table, a stone). lamp 0..1: the light on the helmet. carry: a thing in the right hand.
  */
-export function Hero({ pos, rot = 0, s = 1, t, act = "stand", way, wear = {}, hands = [null, null], hold = 1, turn = 0, nod = 0, pitch = 0, bend = 0, lamp = 0, reach = 16, air = 0.16, carry }: {
-  pos: V3; rot?: number; s?: number; t: number; act?: Act | Partial<Record<Act, number>>; way?: number; wear?: Wear; hands?: [V3 | null, V3 | null]; hold?: number; turn?: number; nod?: number; pitch?: number; bend?: number;
+export function Hero({ pos, rot = 0, s = 1, t, act = "stand", way, wear = {}, hands = [null, null], hold = 1, turn = 0, nod = 0, pitch = 0, bend = 0, suit = false, lamp = 0, reach = 16, air = 0.16, carry }: {
+  pos: V3; rot?: number; s?: number; t: number; act?: Act | Partial<Record<Act, number>>; way?: number; wear?: Wear; hands?: [V3 | null, V3 | null]; hold?: number; turn?: number; nod?: number; pitch?: number; bend?: number; suit?: boolean;
   lamp?: number; reach?: number; air?: number; carry?: React.ReactNode;
 }) {
-  const { kind = "explorer", coat = "#B57A24", legs = "#4A4A46", scarf = "#B02A1A", pack = "#5E4A33", hat = "#D9D2C2", skin = "#A87550" } = wear;
+  const { kind = "explorer", coat = "#B57A24", scarf = "#B02A1A", pack = "#5E4A33", hat = "#D9D2C2", skin = "#A87550" } = wear, legs = suit ? coat : wear.legs ?? "#4A4A46";
   const gone = way ?? t * 1.35;
   const mix = Object.entries(typeof act === "string" ? { [act]: 1 } : act).filter(([, w]) => (w ?? 0) > 0) as [Act, number][];
   const sum = mix.reduce((a, [, w]) => a + w, 0) || 1, p: Pose = new Array(16).fill(0);
@@ -153,8 +153,14 @@ export function Hero({ pos, rot = 0, s = 1, t, act = "stand", way, wear = {}, ha
           <mesh geometry={jacket} scale={[1.06, 1 + breath, 1]} castShadow receiveShadow><Cloth color={coat} n={4} two /></mesh>
           {!long && <mesh position={[0, -0.02, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1.09, 0.83, 1]}><torusGeometry args={[0.184, 0.018, 12, 44]} />{leather}</mesh>}
           <mesh position={[0, 0.535, -0.005]} rotation={[Math.PI / 2 - 0.12, 0, 0]} scale={[1, 0.9, 1.35]} castShadow><torusGeometry args={[0.088, 0.04, 14, 36]} /><Cloth color={scarf} n={2} /></mesh>
-          <Scarf color={scarf} fly={fly} t={t} long={city ? 0.5 : 0.85} />
-          <group position={[0, 0.25, -0.235]} scale={city ? 0.85 : 1}>
+          {!suit && <Scarf color={scarf} fly={fly} t={t} long={city ? 0.5 : 0.85} />}
+          {suit && <>
+            <mesh position={[0, 0.3, -0.25]} castShadow><boxGeometry args={[0.4, 0.5, 0.2]} /><meshStandardMaterial color={hat} roughness={0.5} metalness={0.1} /></mesh>
+            {[-0.1, 0.1].map((x) => <mesh key={x} position={[x, 0.3, -0.37]} castShadow><capsuleGeometry args={[0.065, 0.3, 8, 22]} /><meshStandardMaterial color={x < 0 ? scarf : "#9C978C"} roughness={0.35} metalness={0.5} /></mesh>)}
+            <mesh position={[0, 0.25, 0.165]} castShadow><boxGeometry args={[0.18, 0.13, 0.06]} /><meshStandardMaterial color={hat} roughness={0.5} /></mesh>{[-0.05, 0, 0.05].map((x, i) => <mesh key={x} position={[x, 0.265, 0.2]}><sphereGeometry args={[0.014, 12, 10]} /><meshStandardMaterial color={["#B02A1A", "#E0A83A", "#DDE6E0"][i]} roughness={0.3} /></mesh>)}
+            <mesh position={[0, 0.545, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow><torusGeometry args={[0.165, 0.034, 14, 48]} /><meshStandardMaterial color={scarf} roughness={0.4} metalness={0.2} /></mesh>
+          </>}
+          <group visible={!suit} position={[0, 0.25, -0.235]} scale={city ? 0.85 : 1}>
             <mesh geometry={bag[0]} castShadow receiveShadow><Cloth color={pack} n={3} /></mesh>
             <mesh geometry={bag[1]} position={[0, -0.08, -0.11]} castShadow><Cloth color={pack} n={2} /></mesh>
             <mesh geometry={bag[2]} position={[0, 0.19, -0.005]} castShadow><Cloth color={pack} n={2} rough={0.8} /></mesh>
@@ -169,7 +175,12 @@ export function Hero({ pos, rot = 0, s = 1, t, act = "stand", way, wear = {}, ha
             <mesh position={[0, 0.032, 0.01]} scale={[0.92, 0.66, 1]} castShadow><sphereGeometry args={[0.128, 36, 24]} /><Cloth color={scarf} n={2} /></mesh>
             <mesh position={[0, 0.118, 0.032]} scale={[0.9, 0.4, 0.86]}><sphereGeometry args={[0.13, 36, 20]} /><meshStandardMaterial color="#241A14" roughness={0.5} /></mesh>
             <mesh position={[0, 0.118, 0.05]} scale={[0.76, 0.29, 0.79]}><sphereGeometry args={[0.13, 36, 20]} /><meshStandardMaterial color="#C98A3C" metalness={0.85} roughness={0.12} envMapIntensity={1.8} /></mesh>
-            {kind === "explorer" ? <>
+            {suit ? <>
+              <mesh position={[0, 0.115, 0]} castShadow><sphereGeometry args={[0.205, 48, 36]} /><meshStandardMaterial color={hat} roughness={0.35} metalness={0.05} /></mesh>
+              <mesh position={[0, 0.118, 0.034]} scale={[0.96, 0.78, 1]}><sphereGeometry args={[0.187, 48, 36]} /><meshStandardMaterial color="#C98A3C" metalness={0.92} roughness={0.1} envMapIntensity={2} /></mesh>
+              <mesh position={[0, 0.118, 0.085]} scale={[1, 0.8, 1]}><torusGeometry args={[0.165, 0.014, 12, 48]} /><meshStandardMaterial color={scarf} roughness={0.4} /></mesh>
+              {lamp > 0.01 && <group position={[0, 0.13, 0.03]}><HeadLamp k={lamp} reach={reach * s} air={air} /></group>}
+            </> : kind === "explorer" ? <>
               <mesh position={[0, 0.135, -0.008]} scale={[0.95, 1.02, 1.08]} castShadow><sphereGeometry args={[0.145, 40, 20, 0, TAU, 0, 1.45]} /><meshStandardMaterial color={hat} roughness={0.42} metalness={0.05} side={THREE.DoubleSide} /></mesh>
               <mesh position={[0, 0.153, -0.008]} rotation={[Math.PI / 2, 0, 0]} scale={[0.95, 1.1, 1]} castShadow><torusGeometry args={[0.146, 0.012, 10, 44]} /><meshStandardMaterial color={hat} roughness={0.5} /></mesh>
               <mesh position={[0, 0.17, 0.15]} rotation={[Math.PI / 2, 0, 0]} castShadow><cylinderGeometry args={[0.034, 0.03, 0.035, 22]} /><meshStandardMaterial color="#33302C" metalness={0.6} roughness={0.4} /></mesh>

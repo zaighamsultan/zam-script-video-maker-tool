@@ -25,7 +25,7 @@ export default function Scene({ t, dur, items, tall }: OwnProps) { return <> ...
 
 - `t` = seconds in this scene, `items[i].at` = when beat i is spoken, `tall` = 9:16 video (place things above each other).
 - Everything follows from `t`. No Math.random (use `rnd("seed", a, b)`), no timer, no state that remembers the last frame.
-- Exactly one `<Atmosphere>` and one `<Cam>`. Imports only from react, three, @react-three/fiber, ../motion/kit, parts, hero, lands, things, scenes, sun, bridge, heritage.
+- Exactly one `<Atmosphere>` and one `<Cam>`. Imports only from react, three, @react-three/fiber, ../motion/kit, parts, hero, machines, lands, things, scenes, sun, bridge, heritage.
 - The camera always moves a little, and with a reason: it follows what moves, or pulls back to show the result. question.md gives the way of the
   camera that the script promises, beat by beat: build exactly this with `track()` on `pos` and `look`, as one flight without a jump.
   FROM THE TOP = high above and looking down steeply (55 to 80 degrees), so that the ground plan, the rows or the road are seen.
@@ -40,6 +40,8 @@ export default function Scene({ t, dur, items, tall }: OwnProps) { return <> ...
 - **One hero through the whole video.** question.md names him. He is in every scene and acts out the sentence; he begins where the last scene left him. Put the line
   `const WEAR: Wear = { ... };` in every file, exactly the same (the engine compares them). Big enough to be followed: at least a quarter of the picture high in most shots; once, to show how
   great something is, he may be very small. The camera goes with him. Never a figure that only stands in the corner.
+- **Common sense.** He gets everywhere as a person really would and wears what the place needs: into the Earth in a `DrillLift`, into space in a `Rocket` and a `suit`. Where a person would die (lava, great heat
+  or pressure, the Sun) he stays in his cabin and the `Probe` goes on without him, glows from the heat, takes the thing and brings it up. A rope only for a real climb. Into a tiny thing he looks through a lens.
 - A number that grows is shown twice: the figure runs, and so many things really stand there.
 - Look: real materials, sun, sky, stone, wood. No neon, no hologram, no picture frames.
 
@@ -61,6 +63,13 @@ export default function Scene({ t, dur, items, tall }: OwnProps) { return <> ...
 - `hands={[left, right]}`: points in the world he holds or touches (`null` = free), `hold` 0..1 lets him reach for them. `lamp` 0..1: the light on the helmet, it really lights what he looks at. `carry`: a thing in the right hand.
 - `Wear {kind, coat, legs, scarf, pack, hat, skin}`: kind "explorer" (helmet, rope: Earth, space, ice, sea), "wanderer" (long coat and hood: history, deserts, tales) or "city" (cap: money, work, today). New colours for every video.
 - He also stands in front of a real clip (`RealView`): put him, the ground and his things into `<Front>` (from `parts`), and light him like the clip. `bend`: he bends over a table or a stone.
+- `suit`: a closed suit with a round helmet and golden glass in his own colours (space, deep sea, poison).
+
+`../motion/machines` (what carries him; upright, window to +z)
+- `DrillLift {pos, rot, spin, heat, warn, door, light, cable, paint}`: the drill machine with a cabin, a lift with a screw under it. `pos` = the floor of the cabin: put `<Hero pos={same}>` into it. 2 wide, from 2.1 below `pos` to 3.2 above.
+  `spin` = radians the screw has turned, `heat` 0..1 = glowing steel, `warn` 0..1 = red lamp, `door` 0..1 = the window turns aside and he steps in. `lever(pos)`: where his hand holds the lever.
+- `Probe {pos, s, rot, spin, heat, claw, grab, cable, lamp}`: the small drill without anybody, for deadly places. `pos` = its point; `claw` 0..1 opens three arms below it, `grab` 0..1 closes them on a thing about 0.35 * s below `pos`.
+- `Rocket {pos, rot, s, t, burn, door, light, paint, band}`: with the same cabin window; `burn` 0..1 = the fire of the engine. `Cabin`: only the round room with its window, for a machine of your own (a submarine, a lift).
 
 `../motion/lands` (under the open sky; say road, plain, city, sea ... in the picture story and a filmed sky comes behind it)
 - `Land {half, squeeze, tint}`: a wide plain with a road along z. `menhir()` + `stoneSkin()`: standing stones. `Fissure {h, w, open, heat}`: a crack with light in it.
@@ -88,7 +97,7 @@ For everything else use three.js directly: `<mesh>`, `<extrudeGeometry>`, own sh
 
 ## Worked examples (read the one that is nearest)
 
-- [hero_goes_down.tsx](scenes/hero_goes_down.tsx): the hero on his rope through the layers of the Earth, he lands and kneels at what he finds. **Read this one first.**
+- [hero_goes_down.tsx](scenes/hero_goes_down.tsx): the hero rides down in the cabin of his drill machine; where it gets too hot for a person he stays, and a small drill goes on alone and takes hold of what lies there. **Read this one first.**
 - [light_travels.tsx](scenes/light_travels.tsx): something travels from A to B while the time runs, and changes B when it arrives.
 - [sun_dies.tsx](scenes/sun_dies.tsx): something swells, bursts and is gone.
 - [countdown_dark.tsx](scenes/countdown_dark.tsx): a countdown over a real place; at zero the place changes.

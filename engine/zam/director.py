@@ -181,6 +181,7 @@ HOW TO WRITE THE PLAN
 - idea: the sentence as an action: WHO or WHAT does WHAT, and how does it end? Then what the eye sees of it. Every visual and every shot
   of this scene must show this action. This is the most important line of the plan.
 - the hero of the story is seen in EVERY scene: give each scene an own visual in which he does the action of the sentence, and name him in its text
+- common sense: write into the text how he gets there and what he wears (drill machine with a cabin, rocket and space suit, submarine); into deadly heat or pressure only a machine without anybody goes, and he waits for it in his cabin
   ("The climber in the yellow coat ..."). Real clips stand before or between, as what he sees or touches, never two scenes long without him.
 - visuals: 1 to 3 per scene, in spoken order; a scene without any is allowed only when it is shorter than 6 words. "i" = the number of the word where that visual takes over the screen (0 = from the
   start). When the sentence moves to a new idea, start a new visual there; each needs at least 2 seconds, about 5 words. A visual

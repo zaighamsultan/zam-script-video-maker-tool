@@ -49,9 +49,9 @@ If one picture of your plan only shows the topic, the plan is not ready for the 
 
 ### One hero, from the first second to the last
 
-A viewer stays for somebody, not for a topic. Every video has **one constant hero**: a person who goes through the whole story (the deep Earth: somebody on a rope who sinks deeper in every scene), or an animal
+A viewer stays for somebody, not for a topic. Every video has **one constant hero**: a person who goes through the whole story (the deep Earth: somebody in the cabin of a drill machine who sinks deeper in every scene), or an animal
 or a thing that moves and acts. The hero is in **every scene**, keeps the same coat and colour, acts out the sentence, and begins each scene where the last one left them. Real clips show what they see.
-In the 3D scenes it is the ready figure `Hero` (walks, runs, falls, climbs, hangs on a rope, kneels, reaches). Every video gets another hero. In videos of faith it is never a person for a holy person, but a light, a lamp, a road.
+In the 3D scenes it is the ready figure `Hero` (walks, runs, falls, climbs, kneels, reaches), with a drill machine, a rocket and a closed suit ready for them. Every video gets another hero. In videos of faith it is never a person for a holy person, but a light, a lamp, a road.
 You choose the hero with the script; the words of the user do not change for it, and nobody is asked. In the few lines beside the script say in one sentence who the viewer will follow.
 
 ## 1. Start a new project

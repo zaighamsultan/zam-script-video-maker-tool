@@ -35,7 +35,7 @@ happens in the middle, what is far behind, where the light comes from, how the c
 
 THE RULES OF THIS CHANNEL. Every prompt obeys all that fit it:
 
-{rules.text("prompt", "film", "event", "space", "chain", "eyes", "look", "sound", "truth")}
+{rules.text("prompt", "film", "event", "sense", "space", "chain", "eyes", "look", "sound", "truth")}
 
 THE ANSWER
 - look: one or two sentences that end EVERY prompt, so that all clips look like one film: film stock, lens, light, colours, materials.

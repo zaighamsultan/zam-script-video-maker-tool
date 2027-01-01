@@ -29,7 +29,8 @@ Cover the caption and look only at the picture: can a child tell what HAPPENS (w
 - a time or a number that the voice says is seen running or changing, large and readable;
 - nothing important is cut off at the edge or lies behind the captions (the lowest fifth of the picture);
 - the camera is where the script says: low, close, or FROM THE TOP (then ground and tops are seen from high above, not only from the front);
-- the hero of the video is in it, known again at once by the same look, and does something; he is not lost in the picture;
+- the hero of the video is in it, known again at once by the same look, and does something; he is not lost in the picture (where a person would die, the machine he sent acts for him);
+- common sense: he got there as a person really would (drill machine, rocket, ship), wears what the place needs, and is nowhere a person could not live: never on foot or on a rope beside lava;
 - it looks like nature or real material, not like a toy, a diagram or neon.
 Otherwise ok = false and problem says exactly what to change. Then change the scene file itself and run the same command again."""
 
@@ -85,7 +86,7 @@ def _mistakes(names: list[str], folder: Path) -> list[str]:
             out.append(f"{n}.tsx: {e}")
         if re.search(r"Math\.random|Date\.now|new Date|performance\.now|setTimeout|setInterval|requestAnimationFrame", text):
             out.append(f"{n}.tsx: everything must follow from t; no Math.random, clock or timer (every frame is drawn on its own)")
-        if bad := sorted(set(re.findall(r"""from\s+["']([^"']+)["']""", text)) - {"react", "three", "@react-three/fiber", "../motion/kit", "../motion/parts", "../motion/bridge", "../motion/heritage", "../motion/scenes", "../motion/sun", "../motion/lands", "../motion/things", "../motion/hero"}):
+        if bad := sorted(set(re.findall(r"""from\s+["']([^"']+)["']""", text)) - {"react", "three", "@react-three/fiber", "../motion/kit", "../motion/parts", "../motion/bridge", "../motion/heritage", "../motion/scenes", "../motion/sun", "../motion/lands", "../motion/things", "../motion/hero", "../motion/machines"}):
             out.append(f"{n}.tsx: only the building blocks may be imported, not {', '.join(bad)}")
     tsc = config.RENDERER / "node_modules" / "typescript" / "bin" / "tsc"
     done = subprocess.run([shutil.which("node"), str(tsc), "-p", "."], cwd=config.RENDERER, capture_output=True, text=True, encoding="utf-8", errors="replace")
