@@ -10,6 +10,7 @@
          [--format short|long|both]          9:16, 16:9 or both with one voice (also later, for a finished video)
   zam edit [video-3 | script.txt]  the script with text fields: the user changes words themselves
          [--beside reference.txt]            two columns: the reference to read, the new script to edit
+         [--length 90 | 1:30 | 2min]         the length the user wants: says how many words are missing or too many
          [--own]                             (with new) the text comes from a video file that the user made themselves
   zam open [video-3]               brings the finished video into DaVinci Resolve
   zam setup                        .env, sound effects, DaVinci button (setup.ps1 / setup.sh call this)
@@ -63,9 +64,12 @@ def report(folder: Path) -> bool:
     return bool(ok and ready)
 
 
-def show_editor(editor, file: Path, reference: str = "") -> int:
+def show_editor(editor, file: Path, reference: str = "", length: str = "") -> int:
     text = file.read_text(encoding="utf-8-sig")
-    print(f"PAGE FOR THE BROWSER: {editor.write(file.parent, text, reference)}\nWIDGET FOR THE CHAT:\n{editor.widget(text, reference)}")
+    goal = editor.seconds(length) if length else 0
+    if goal:
+        print(editor.fits(text, goal))
+    print(f"PAGE FOR THE BROWSER: {editor.write(file.parent, text, reference, goal)}\nWIDGET FOR THE CHAT:\n{editor.widget(text, reference, goal=goal)}")
     return 0
 
 
@@ -78,6 +82,7 @@ def main() -> int:
     p.add_argument("--folder", default=os.getcwd())
     p.add_argument("--video", default="")
     p.add_argument("--beside", default="")
+    p.add_argument("--length", default="")
     p.add_argument("--own", action="store_true")
     p.add_argument("--format", choices=["short", "long", "both"], default="")
     p.add_argument("--music", default="")
@@ -116,7 +121,8 @@ def main() -> int:
                 return 1
             d, file = reference.read(a.what)
             print(f"REFERENCE from a {d['from']}: \"{d['title']}\" by {d['by'] or 'unknown'}, {reference.clock(d['seconds'])}, language {d['language'] or 'unknown'}, {d['how']}"
-                  + (f", {d['views']:,} views" if d.get("views") else "") + f"\nWHAT IS SAID, WITH TIMES: {file}"
+                  + (f", {d['views']:,} views" if d.get("views") else "") + f"\nLENGTH OF THE ORIGINAL: {round(d['seconds'])} s; a new script of this length has about {round(d['seconds'] * editor.PACE)} words in Urdu or Hindi, {round(d['seconds'] * editor.PACE_EN)} in English"
+                  + f"\nWHAT IS SAID, WITH TIMES: {file}"
                   + (f"\nWHAT IS SEEN (16 pictures, from left to right): {d['sheet']}" if d.get("sheet") else "")
                   + ("\nA LINK: show the user its story in your own short words, scene by scene, never the text itself." if d["from"] == "link" else ""))
             return 0
@@ -124,7 +130,7 @@ def main() -> int:
             if a.beside and not Path(a.beside).is_file():
                 print(f"PROBLEM: no such file: {Path(a.beside).resolve()}")
                 return 1
-            return show_editor(editor, Path(a.what), Path(a.beside).read_text(encoding="utf-8-sig") if a.beside else "")
+            return show_editor(editor, Path(a.what), Path(a.beside).read_text(encoding="utf-8-sig") if a.beside else "", a.length)
         if a.command == "new":
             if not Path(a.what or ".").is_file():
                 print(f"PROBLEM: there is no script file {Path(a.what).resolve()}" if a.what else "PROBLEM: which script? For example: new script.txt")

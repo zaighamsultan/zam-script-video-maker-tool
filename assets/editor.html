@@ -58,7 +58,7 @@ function fresh(){rows.forEach(r=>r.box.style.display='none');rows=[];extra=[];D.
 const fields=()=>[...rows.map(r=>r.v),...extra],diff=()=>fields().filter(f=>line(f.a.value)!==line(f.text));
 const moved=()=>{const v=live();return v.length!==D.scenes.length||v.some((r,i)=>r!==rows[i])};
 function count(){const v=live().map(r=>r.v.a.value),n=v.reduce((s,x)=>s+words(x),0);num.textContent='';
-  [[v.length,' lines  '],[n,' words  '],['~'+Math.round(n/2.25)+'s','']].forEach(([x,y])=>num.append(el('b','',''+x),y));
+  [[v.length,' lines  '],[n,' words  '],['~'+Math.round(n/(D.pace||2.25))+'s',D.goal?' of '+D.goal+'s':'']].forEach(([x,y])=>num.append(el('b','',''+x),y));
   const c=fields().filter(f=>line(f.a.value)!==line(f.seen)).length;state.textContent=c?c+(c>1?' changes':' change'):sent?'Updated':'No changes yet'}
 function lock(on){ed.classList.toggle('ok',on);badge.textContent=on?'Approved':'Edit Mode';main.textContent=on?'Edit Again':D.draft?'Update & Approve':'Send Changes';main.className=on?'':'p';ed.querySelectorAll('textarea').forEach(a=>a.readOnly=on)}
 function settle(ok){sent=true;fields().forEach(f=>{f.seen=f.a.value;f.a.classList.remove('c')});

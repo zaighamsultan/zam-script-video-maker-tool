@@ -7,6 +7,7 @@ from pathlib import Path
 
 TEMPLATE = Path(__file__).resolve().parents[2] / "assets" / "editor.html"
 PAGE = "edit-script.html"
+PACE, PACE_EN = 2.25, 2.5  # words a second, measured on finished videos: Urdu and Hindi, English
 _HEAD = re.compile(r"^\s*\[(?:SCENE\s*(\d+)|([A-Z ]+))\s*(?:\|\s*([^\]]*))?\]\s*(.*?)\s*(?:\([\d.:\s\-–s]+\))?\s*$", re.I)
 _SHOT = re.compile(r"^\s*(\d+)\.\s")
 _LINE = re.compile(r"^\s*(Voice|Narration|See|Camera|B-roll|Text on screen)\s*:\s*(.+?)\s*$", re.I)
@@ -55,10 +56,35 @@ def beside(text: str, most: int = 0) -> dict:
     return {"title": title, "parts": parts}
 
 
-def widget(text: str, reference: str = "", most: int = 600) -> str:
+def seconds(length: str) -> int:
+    """"90", "1:30" or "2 min" in seconds."""
+    if m := re.fullmatch(r"\s*(\d+):(\d\d)\s*", length):
+        return int(m[1]) * 60 + int(m[2])
+    if m := re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*(m|min|minutes?|s|sec|seconds?)?\s*", length, re.I):
+        return round(float(m[1]) * (60 if (m[2] or "s").lower().startswith("m") else 1))
+    raise RuntimeError(f"no length: {length} (for example 90, 1:30 or 2 min)")
+
+
+def pace(text: str) -> float:
+    words = re.findall(r"[a-z]+", " ".join(s["voice"] for s in read(text)["scenes"]).lower())
+    return PACE_EN if sum(w in {"the", "of", "and", "is", "a", "in", "to", "it", "that", "you"} for w in words) > 0.15 * max(1, len(words)) else PACE
+
+
+def fits(text: str, goal: int) -> str:
+    """How far the script is from the length the user wants, in words."""
+    words, speed = len(" ".join(s["voice"] for s in read(text)["scenes"]).split()), pace(text)
+    now, off = round(words / speed), round(goal * speed) - words
+    verdict = "fits" if abs(now - goal) <= max(3, goal * 0.08) else f"{'write' if off > 0 else 'cut'} about {abs(off)} words"
+    return f"LENGTH: {words} words, about {now} s; wanted {goal} s: {verdict}"
+
+
+def widget(text: str, reference: str = "", most: int = 600, goal: int = 0) -> str:
     """The piece of HTML for the chat; with a reference it stands on the left, only to read, and the new script on the right."""
     script = read(text)
     script["draft"] = not any(s["more"] for s in script["scenes"])  # only words yet: the next step is the video
+    script["pace"] = pace(text)
+    if goal:
+        script["goal"] = goal
     if reference.strip():
         script["beside"] = beside(reference, most)
     if not script["scenes"]:
@@ -67,9 +93,9 @@ def widget(text: str, reference: str = "", most: int = 600) -> str:
     return TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", data)
 
 
-def write(folder: Path, text: str, reference: str = "") -> Path:
+def write(folder: Path, text: str, reference: str = "", goal: int = 0) -> Path:
     """The same as a page for the browser, for everybody whose chat cannot show it."""
     page = folder / PAGE
     page.write_text(f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Edit the script</title>'
-                    f"<style>{_LOOK}</style></head><body>\n{widget(text, reference, 0)}</body></html>\n", encoding="utf-8")
+                    f"<style>{_LOOK}</style></head><body>\n{widget(text, reference, 0, goal)}</body></html>\n", encoding="utf-8")
     return page

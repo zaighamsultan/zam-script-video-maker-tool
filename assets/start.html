@@ -1,40 +1,54 @@
 <style>
 #st{font-size:14px;color:var(--text-primary);padding:4px 0;display:grid;gap:10px}
 #st .o{background:var(--surface-2);border:.5px solid var(--border);border-radius:12px;padding:12px 16px}
-#st label{display:flex;gap:12px;align-items:baseline;cursor:pointer}
+#st .h{display:flex;gap:12px;align-items:baseline;cursor:pointer}
 #st b{font-weight:500}
 #st small{display:block;font-size:13px;color:var(--text-secondary);margin-top:2px}
 #st .i{margin:10px 0 0 28px}
-#st textarea{width:100%;box-sizing:border-box;font:inherit;line-height:1.5;padding:7px 10px;color:inherit;resize:vertical}
+#st textarea{display:block;width:100%;box-sizing:border-box;font:inherit;line-height:1.5;padding:7px 10px;color:inherit;resize:vertical}
+#st .l{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:10px;font-size:13px;color:var(--text-secondary);min-height:36px}
+#st .l label{display:flex;gap:6px;align-items:center;cursor:pointer;color:var(--text-primary)}
+#st .l input[type=text]{width:210px;font-size:13px}
 #st .e{color:var(--text-danger);font-size:13px;min-height:18px}
 #st button{justify-self:start}
 </style>
-<h2 class="sr-only">Start a new video project: choose one of five ways</h2>
+<h2 class="sr-only">Start a new video project: choose one of five ways and the length</h2>
 <div id="st"></div>
 <script>
 (()=>{
-const W=[
-['Your topic or idea','One line is enough. We talk it over, then I write the story.','What is it about?','My topic: ',2],
-['9 trending ideas of this week','I search the web now. You pick one number.','','Show me the 9 trending ideas',0],
-['A link to a video','YouTube, TikTok, Facebook, Instagram ... Only as a reference: you get a new script of your own.','Paste the link','Reference video link: ',1],
-['Your video file','I listen to it, show what is said, and write a new script beside it.','Path of the file, or attach the file to your message','My video file: ',1],
-['Your own script or voice-over','Your words stay as they are. You can edit them before we go on.','Paste the whole text','My script:\n',6]];
+const SAME='Same as the original',W=[
+['Your topic or idea','One line is enough. We talk it over, then I write the story.','What is it about?','My topic: ',2,'60 seconds'],
+['9 trending ideas of this week','I search the web now. You pick one number.','','Show me the 9 trending ideas',0,'60 seconds'],
+['A link to a video','YouTube, TikTok, Facebook, Instagram ... Only as a reference: you get a new script of your own.','Paste the link','Reference video link: ',1,SAME],
+['Your video file','I listen to it, show what is said, and write a new script beside it.','Path of the file, or attach the file to your message','My video file: ',1,SAME],
+['Your own script or voice-over','Your words stay as they are. With a custom length I write a second version beside it.','Paste the whole text','My script:\n',6,SAME]];
 const st=document.getElementById('st'),el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x)n.textContent=x;return n};
-let on=-1;const rows=W.map(([t,s,ask,,lines],i)=>{
-  const o=el('div','o'),l=el('label'),r=el('input'),w=el('span'),box=el('div','i');
+const secs=x=>{let m;x=x.trim().toLowerCase().replace(',','.');
+  if(m=x.match(/^(\d+):(\d\d)$/))return m[1]*60+ +m[2];
+  if(m=x.match(/^(\d+(?:\.\d+)?)\s*(?:m|min|mins|minute|minutes|mint)$/))return Math.round(m[1]*60);
+  if(m=x.match(/^(\d+)\s*(?:m|min|mins|minutes?)\s*(\d+)\s*(?:s|sec|secs|seconds?)?$/))return m[1]*60+ +m[2];
+  if(m=x.match(/^(\d+)\s*(?:s|sec|secs|second|seconds)?$/))return +m[1];return 0};
+const say=s=>s<120?s+' seconds':Math.floor(s/60)+' minutes'+(s%60?' '+s%60+' seconds':'');
+let on=-1;const rows=W.map(([t,s,ask,,lines,normal],i)=>{
+  const o=el('div','o'),l=el('label','h'),r=el('input'),w=el('span'),box=el('div','i');
   r.type='radio';r.name='way';w.append(el('b','',(i+1)+'. '+t),el('small','',s));l.append(r,w);o.append(l);
-  let a=null;if(lines){a=el('textarea');a.rows=lines;a.placeholder=ask;a.setAttribute('aria-label',ask);a.dataset.shareEdit='way '+(i+1);a.oninput=()=>e.textContent='';box.append(a);box.hidden=true;o.append(box)}
-  r.onchange=()=>{on=i;e.textContent='';rows.forEach((x,k)=>{if(x.a)x.box.hidden=k!==i});if(a)a.focus()};
-  st.append(o);return{a,box}});
+  let a=null;if(lines){a=el('textarea');a.rows=lines;a.placeholder=ask;a.setAttribute('aria-label',ask);a.dataset.shareEdit='way '+(i+1);a.oninput=()=>e.textContent='';box.append(a)}
+  const len=el('div','l'),pick=(x,c)=>{const b=el('label'),p=el('input');p.type='radio';p.name='len'+i;p.checked=c;b.append(p,x);len.append(b);return p};
+  len.append('Length');pick(normal,true);const own=pick('Custom',false),c=el('input');c.type='text';c.placeholder='45, 2 min, 1:30';c.setAttribute('aria-label','Custom length');c.hidden=true;c.dataset.shareEdit='way '+(i+1)+', custom length';
+  len.onchange=()=>{e.textContent='';c.hidden=!own.checked;if(own.checked)c.focus()};c.oninput=ev=>{ev.stopPropagation();e.textContent=''};len.append(c);box.append(len);
+  box.hidden=true;o.append(box);
+  r.onchange=()=>{on=i;e.textContent='';rows.forEach((x,k)=>x.box.hidden=k!==i);if(a)a.focus()};
+  st.append(o);return{a,box,own,c}});
 const e=el('div','e');e.setAttribute('aria-live','polite');
 const go=el('button','',window.sendPrompt?'Continue ↗':'Copy my choice');st.append(e,go);
 go.onclick=async()=>{
   if(on<0){e.textContent='Choose one of the five ways first';return}
-  const v=rows[on].a?rows[on].a.value.trim():'';
+  const q=rows[on],v=q.a?q.a.value.trim():'',n=secs(q.c.value);
   if(on===2&&!/^https?:\/\/\S+/.test(v)){e.textContent='Paste a link that begins with https://';return}
   if((on===0||on===4)&&!v){e.textContent='Write something in the field first';return}
-  const t='New project, way '+(on+1)+'. '+W[on][3]+(v||(on===3?'(attached)':''));
-  if(window.sendPrompt){window.sendPrompt(t);e.textContent='Your choice is in the message box. Send it.';return}
+  if(q.own.checked&&(n<10||n>3600)){e.textContent='Write a length from 10 seconds to 60 minutes, for example 45, 2 min or 1:30';q.c.focus();return}
+  const t='New project, way '+(on+1)+'. Length: '+(q.own.checked?say(n):W[on][5].toLowerCase())+'. '+W[on][3]+(v||(on===3?'(attached)':''));
+  if(window.sendPrompt){window.sendPrompt(t);e.textContent='Your choice is in the message box. Press Send.';return}
   await navigator.clipboard.writeText(t);e.textContent='Copied. Paste it into the chat with Claude.'};
 })();
 </script>

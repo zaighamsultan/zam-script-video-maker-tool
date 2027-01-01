@@ -27,6 +27,18 @@ A script is a row of "but" and "therefore", never "and then". Before the first l
 
 A 30 to 60 second video has the same points, one sentence each.
 
+**Every length is a whole story.** Urdu and Hindi have about 2.25 words a second, English 2.5. Plan the scenes for the wanted length before the first line:
+
+| Length | Scenes | Words (Urdu, English) | What fits |
+|---|---|---|---|
+| 30 s | 5 to 6 | 68, 75 | one surprise and its reason |
+| 60 s | 8 to 9 | 135, 150 | the whole road above, once |
+| 3 min | 15 to 20 | 405, 450 | two turns, one person or place followed through |
+| 10 min | 45 to 60 | 1350, 1500 | 4 to 6 chapters; each has its own question, turn and answer and opens the next; the big question waits for the last one |
+
+From a long original to a short script: keep only its strongest question and answer that one fully. From a short one to a long script: look for more real facts, causes, people and
+consequences; never more words for the same thought.
+
 ## 4. Write, then cut
 - Write three hooks that open in different ways (a moment, a number, a contradiction). Keep the one that works for somebody who does not care about the topic.
 - Write the script. Then cut a fifth of it. Every sentence must be new information, a picture or a feeling; the rest goes.

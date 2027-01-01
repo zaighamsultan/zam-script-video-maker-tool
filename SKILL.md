@@ -64,8 +64,18 @@ want to begin. Skip the question only when their message already gives the way a
 5. **Your own script or voice-over**
 
 If your tools can show HTML in the chat (such as `show_widget`), run `zam start` and show exactly the HTML it prints; the choice comes back as "New project, way N. ...".
-Otherwise write the five as a numbered list in the user's language. Together with the next question also settle what is not clear yet: the language of the voice and the length
-(say your suggestion: the language they write in, about 60 seconds). Never more than one round of questions before the script.
+Otherwise write the five as a numbered list in the user's language. Together with the next question also settle the language of the voice if it is not clear
+(your suggestion: the language they write in). Never more than one round of questions before the script.
+
+**The length is part of the choice** ("Length: ..." in the answer of the card, or the field `way N, custom length`). Do not ask for it again:
+
+- Ways 1 and 2: 60 seconds unless they name another one.
+- Ways 3, 4 and 5: **as long as the original** (`zam read` says how long it is and how many words that makes; in way 5 their text as it is).
+- A custom length always wins, in every way: 45 seconds from a 10 minute video, or 3 minutes from a 30 second one.
+
+Whatever the length, it is a **complete story** with beginning, turn and end, planned for this length from the start: never the first part of a longer one, never one stretched with
+empty sentences. Shorter means fewer steps, longer means more real facts and scenes ("Every length is a whole story" in the script room). If a length above 3 minutes is
+chosen, say once that drawing takes roughly 10 to 30 minutes for every minute of video.
 
 **Way 1, topic or idea.** Talk it over shortly, like a writer at a table: say in two lines what makes this topic strong, and offer **three story angles**, one sentence each
 with its hook, the best one first. They choose, mix or add their own thought. If they say "you decide", take the best one. Then write.
@@ -83,6 +93,7 @@ clearly misheard. Then the same as way 3, but the left column is what is said in
 
 **Way 5, their own script.** It stays **word for word**. Put it into scenes without changing a word and show it in the editor at once. Check its facts and tell them mistakes and lines that will
 be hard to hear in a short list beside it, each with a suggestion; change only what they say yes to. Then ask whether to go on.
+With a **custom length** they ask you for another version: their text stands on the left untouched (`--beside`), on the right your version in this length, in their tone, with their facts and best lines.
 
 In ways 3 and 4 **a video is only ever made from the new script**. The left column is for reading. If the user wants the original made as it is, explain it in one sentence: it
 belongs to somebody else (and YouTube does not pay for repeated content); offer to move the new script closer to what they like about it. Only when the user says that the video file is their **own** work does its text go way 5 (`zam new ... --own`).
@@ -98,6 +109,7 @@ Save the script as UTF-8 in a temporary file outside the user's folder, in the f
 ```
 zam edit <script file>                            ways 1, 2 and 5
 zam edit <script file> --beside <reference file>  ways 3 and 4: two columns, left only to read, right to edit
+         --length <seconds>                       always: the wanted length. After `LENGTH:` it says how many words to write or cut; do that before you show it
 ```
 
 The reference file is plain text: a first line `TITLE: ...`, then paragraphs with an empty line between them, each with its time in front (`[0:12] ...`). Show the HTML after `WIDGET FOR THE CHAT:`
