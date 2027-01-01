@@ -9,6 +9,8 @@
 #ed .r{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:.5px solid var(--border)}
 #ed .i{background:var(--bg-neutral);color:var(--text-secondary);font-size:13px;font-weight:500;border-radius:6px;min-width:30px;padding:4px 0;margin-top:7px;text-align:center}
 #ed .w{flex:1;min-width:0}
+#ed .t{font-size:13px;font-weight:500;color:var(--text-accent);padding:8px 0 0 14px}
+#ed .w>.m{padding-left:14px}
 #ed textarea{display:block;width:100%;box-sizing:border-box;resize:none;overflow:hidden;font:inherit;line-height:1.75;padding:7px 13px;min-height:42px;color:inherit;background:var(--surface-2)}
 #ed .r textarea:not(:focus){border-color:transparent;background:transparent;box-shadow:none;cursor:text}
 #ed .r textarea:focus{border-color:var(--border-accent)}
@@ -41,7 +43,7 @@ const list=el('div','l'),num=el('span','n'),state=el('div','m');state.setAttribu
 const live=()=>rows.filter(r=>line(r.v.a.value));
 function row(s){
   const box=el('div','r'),w=el('div','w'),r={box};
-  box.append(el('span','i',''+(rows.length+1)),w);r.v=field(w,s?'Scene '+s.id+', Voice':'New line '+(made+1),s?'Line '+s.id:'New line',s?s.voice:'');
+  box.append(el('span','i',''+(rows.length+1)),w);w.append(el('div','t','Scene '+(s?s.id+(s.title?': '+s.title:''):rows.length+1)));r.v=field(w,s?'Scene '+s.id+', Voice':'New line '+(made+1),s?'Line '+s.id:'New line',s?s.voice:'');
   if(s&&/your take/i.test(s.title))w.append(el('div','m','A suggestion for your own opinion: write your own words here'));
   if(s&&s.more.length){const d=el('details');d.append(el('summary','','Pictures and camera'));
     s.more.forEach(([n,x])=>{const l=el('label','',n);d.append(l);const f=field(d,'Scene '+s.id+', '+n,n,x);l.htmlFor=f.a.id;extra.push(f)});
