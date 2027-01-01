@@ -11,10 +11,10 @@ _HEAD = re.compile(r"^\s*\[(?:SCENE\s*(\d+)|([A-Z ]+))\s*(?:\|\s*([^\]]*))?\]\s*
 _SHOT = re.compile(r"^\s*(\d+)\.\s")
 _LINE = re.compile(r"^\s*(Voice|Narration|See|Camera|B-roll|Text on screen)\s*:\s*(.+?)\s*$", re.I)
 # a page in a browser has no colours of its own; in the chat these names come from the app
-_LOOK = """:root{color-scheme:light dark;--surface-2:#fff;--text-primary:#1b1b1a;--text-secondary:#5f5e5a;--text-danger:#a32d2d;--border:#0002;--border-accent:#378add;--bg-accent:#e6f1fb}
-@media(prefers-color-scheme:dark){:root{--surface-2:#262625;--text-primary:#eee;--text-secondary:#b3b3b3;--text-danger:#f09595;--border:#fff2;--border-accent:#85b7eb;--bg-accent:#0c447c}}
+_LOOK = """:root{color-scheme:light dark;--fill-accent:#2a78d6;--on-accent:#fff;--bg-neutral:#0000000f;--surface-2:#fff;--text-primary:#1b1b1a;--text-secondary:#5f5e5a;--text-danger:#a32d2d;--border:#0002;--border-accent:#378add;--bg-accent:#e6f1fb}
+@media(prefers-color-scheme:dark){:root{--bg-neutral:#ffffff1a;--surface-2:#18181b;--text-primary:#eee;--text-secondary:#b3b3b3;--text-danger:#f09595;--border:#fff2;--border-accent:#85b7eb;--bg-accent:#0c447c}}
 body{font-family:system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px}textarea{border:1px solid var(--border);border-radius:8px;background:transparent}
-button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit;cursor:pointer}.sr-only{position:absolute;clip-path:inset(50%)}"""
+@media(prefers-color-scheme:dark){body{background:#0b0b0b;color:#eee}}button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit;cursor:pointer}.sr-only{position:absolute;clip-path:inset(50%)}"""
 
 
 def read(text: str) -> dict:

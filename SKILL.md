@@ -105,6 +105,7 @@ exactly as it is; without such a tool show the script as text (with a reference:
 language: the story in one sentence, the length, the sources of the 2 or 3 strongest facts, one reminder that an honest sentence of their **own opinion** makes the video theirs (YouTube demotes mass-produced videos), and the question "Is this script final, or do you want to change something?".
 
 - "Script changes for ...": change exactly these lines, word for word, check a changed fact, show what changed.
+- "New version of ..., all lines": the user moved, added or removed lines. This list is now the whole script: one scene per line, in this order, word for word.
 - "Make it better / funnier / shorter": go back into the script room, do not just swap words.
 - **Only a clear yes makes it final** ("... is final. Go on to the video."). Then step 2 begins.
 
@@ -171,7 +172,8 @@ Run `zam edit video-N` (or `zam edit <script file>`; it reads `script.txt` and p
   a second time as text. Read the tool's own guide first if it has one.
 - Otherwise: show the script as text and give the path of the page it made (`1 Script/edit-script.html`). It opens in any browser; its button copies the changes.
 
-The user gets back to you with a list "Script changes for ...". It is what they typed: change exactly these lines, word for word, and nothing else. Check a changed fact
+The editor is a list of numbered lines: each can be changed, moved, added or removed, with words and seconds on top and one button, **Update & Approve** (words) or **Send Changes** (pictures).
+The user likes exactly this form, so never show a script in another one. They get back to you with a list "Script changes for ...". It is what they typed: change exactly these lines, word for word, and nothing else. Check a changed fact
 again and tell them if it is wrong. Then show what changed in a few lines. Sending changes is not a yes to the video.
 
 Leave nothing vague: a shot that is not clear to you is not clear to the user, so change the plan first. Say that the times are an estimate until the
