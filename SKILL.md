@@ -108,7 +108,9 @@ language: the story in one sentence, the length, the sources of the 2 or 3 stron
 - "New version of ..., all lines": the user added or removed lines. This list is now the whole script: one scene per line, in this order, word for word.
 - "Make it better / funnier / shorter": go back into the script room, do not just swap words.
 - The card updates itself when they press the button: it shows their text and says `Approved`. So write their changes into the script file, but do **not** draw the same card again; go straight on.
-- **Only a clear yes makes it final** ("... is final. Go on to the video."). Then step 2 begins.
+- "Script approved: ... (2 changes)" is the short message of the card. The changed lines come with it as the text of the card's fields (`[Scene 3, Voice]` ...): put exactly these into the script.
+  If the message names changes but no such text came with it, ask for them. Then go on at once; never ask a second time whether the script is final.
+- **Only a clear yes makes it final** ("Script approved", "... is final", or their own words). Then step 2 begins at once.
 
 **First thing of step 2: ask for the size**, with your question tool if you have one (skip it only when they have already named it):
 

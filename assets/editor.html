@@ -73,8 +73,10 @@ async function send(ok){
     c.length?'Script changes for "'+D.title+'":\n'+c.map(f=>'- '+f.where+': '+(line(f.a.value)||'(remove)')).join('\n'):'';
   if(extraNote)t+=(t?'\n':'')+'Note for "'+D.title+'": '+extraNote;
   if(ok)t+=(t?'\n':'')+'The script "'+D.title+'" is final'+(t?' with these changes':'')+'. Go on to the video.';
-  const chat=!!window.sendPrompt;if(chat)window.sendPrompt(t);else await copy(t);
-  settle(ok);state.textContent=(ok?'Updated and approved. ':'Updated. ')+(chat?'Now press Send in the message box.':'Copied: paste it into the chat with Claude.')}
+  const chat=!!window.sendPrompt,n=c.length+(extraNote?1:0);
+  if(chat&&D.draft&&!round&&!moved()&&rows.length===D.scenes.length)t=(ok?'Script approved':'Script changes')+': '+D.title+(n?' ('+n+(n>1?' changes':' change')+')':'');
+  if(chat)window.sendPrompt(t);else await copy(t);
+  settle(ok);state.textContent=(ok?'Updated and approved. ':'Updated. ')+(chat?'Press Send to go on.':'Copied: paste it into the chat with Claude.')}
 const bar=el('div','b'),badge=el('span','k','Edit Mode'),main=btn('',()=>ed.classList.contains('ok')?(lock(false),count()):send(!!D.draft),'p');bar.append(badge,num,btn('RTL/LTR',()=>{rtl=!rtl;ed.querySelectorAll('textarea').forEach(a=>a.dir=rtl?'rtl':'ltr')},'','Switch the writing direction'));
 if(D.draft)bar.append(btn('+ Line',add,'x'));
 bar.append(btn('Reset',()=>{round++;fresh();state.textContent='The first version is back'},'x','Back to the first version'),btn('Copy Script',async()=>{await copy(live().map(r=>line(r.v.a.value)).join('\n\n'));state.textContent='Script copied'}),main);lock(false);
