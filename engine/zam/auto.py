@@ -116,6 +116,7 @@ def card_layers(script: Script, timeline: dict, look: dict) -> list[dict]:
 
 _PUNCT = " .,!?۔؟،؛:؛\"'()[]…-"
 NAME_SECONDS = 2.4  # the last name of a scene has to be read before the next scene comes
+PROOF_SECONDS = 3.9  # the marker runs, then the line stays long enough to be read
 OWN_SECONDS, OWN_AFTER = 3.2, 1.6  # an event needs time to happen; the last one also time to be seen when the voice is silent
 SUN_SECONDS = 3.5  # سورج والا منظر: لفظ نکلے، تختے پر گرے، ٹوٹے اور دھول اٹھے؛ اس سے کم میں آنکھ نہیں پکڑتی
 
@@ -150,7 +151,8 @@ def motion_starts(motions: list[dict], words: list[dict], sec: float) -> list[fl
         at = word_time(words, m.get("start", ""), prev) or word_time(words, first.get("word") or first.get("label", ""), prev)
         # the voice is a little faster than the plan: the picture comes a moment later, it is not left out
         begin = None if at is None else max(at - 0.1, prev + 1.2) if at - 0.1 >= prev + 0.75 else None
-        ok = begin is not None and begin <= sec - 1.3
+        # a last scene of its own gets its time from the silence after the voice (pipeline.room_for_event)
+        ok = begin is not None and begin <= sec - (0.3 if m["kind"] == "own" and i == len(motions) - 1 else 1.3)
         out.append(round(begin, 3) if ok else None)
         prev = begin if ok else prev
     return out

@@ -14,7 +14,7 @@ import subprocess
 from pathlib import Path
 from typing import Callable
 
-from . import config, draw, eyes, llm, nature, sfx
+from . import config, draw, eyes, llm, nature, proof, sfx
 
 HOME = config.RENDERER / "src" / "own"
 GUIDE = config.SKILL / "references" / "own-scenes.md"
@@ -31,6 +31,7 @@ Cover the caption and look only at the picture: can a child tell what HAPPENS (w
 - the camera is where the script says: low, close, or FROM THE TOP (then ground and tops are seen from high above, not only from the front);
 - the hero of the video is in it, known again at once by the same look, and does something; he is not lost in the picture (where a person would die, the machine he sent acts for him);
 - common sense: he got there as a person really would (drill machine, rocket, ship), wears what the place needs, and is nowhere a person could not live: never on foot or on a rope beside lava;
+- where a proof is shown: the paper fills most of the picture, the marked line is large and can be read to its end before the scene closes, the marker follows the words, and the name of the source is seen;
 - it looks like nature or real material, not like a toy, a diagram or neon.
 Otherwise ok = false and problem says exactly what to change. Then change the scene file itself and run the same command again."""
 
@@ -73,6 +74,18 @@ def sounds_of(text: str) -> list[dict]:
         raise ValueError(f"SOUNDS must be a JSON list with name, at, volume, seconds ({e})") from None
 
 
+def _proofs(made: dict, folder: Path) -> list[str]:
+    """A source on the screen is only the one the engine has checked, letter for letter; and a checked one is really shown."""
+    out, scenes = [], {}
+    for n, (s, _) in made.items():
+        text = (folder / f"{n}.tsx").read_text(encoding="utf-8")
+        shown = "<Page" in text or "motion/proof" in text
+        scenes.setdefault(s.id, [s, []])[1].append(shown)
+        if shown and not (s.proof and proof.const(s.proof) in text):
+            out.append(f"{n}.tsx: " + (f"this line must stand in it exactly: {proof.const(s.proof)}" if s.proof else "shows a source, but this scene has no checked proof"))
+    return out + [f"scene {i}: one of its files must show its proof with <Page {{...PROOF}}>" for i, (s, seen) in scenes.items() if s.proof and not any(seen)]
+
+
 def _mistakes(names: list[str], folder: Path) -> list[str]:
     out = []
     looks = {n: " ".join(m.group(1).split()) for n in names if (m := _WEAR.search((folder / f"{n}.tsx").read_text(encoding="utf-8")))}
@@ -86,7 +99,7 @@ def _mistakes(names: list[str], folder: Path) -> list[str]:
             out.append(f"{n}.tsx: {e}")
         if re.search(r"Math\.random|Date\.now|new Date|performance\.now|setTimeout|setInterval|requestAnimationFrame", text):
             out.append(f"{n}.tsx: everything must follow from t; no Math.random, clock or timer (every frame is drawn on its own)")
-        if bad := sorted(set(re.findall(r"""from\s+["']([^"']+)["']""", text)) - {"react", "three", "@react-three/fiber", "../motion/kit", "../motion/parts", "../motion/bridge", "../motion/heritage", "../motion/scenes", "../motion/sun", "../motion/lands", "../motion/things", "../motion/hero", "../motion/machines"}):
+        if bad := sorted(set(re.findall(r"""from\s+["']([^"']+)["']""", text)) - {"react", "three", "@react-three/fiber", "../motion/kit", "../motion/parts", "../motion/bridge", "../motion/heritage", "../motion/scenes", "../motion/sun", "../motion/lands", "../motion/things", "../motion/hero", "../motion/machines", "../motion/proof"}):
             out.append(f"{n}.tsx: only the building blocks may be imported, not {', '.join(bad)}")
     tsc = config.RENDERER / "node_modules" / "typescript" / "bin" / "tsc"
     done = subprocess.run([shutil.which("node"), str(tsc), "-p", "."], cwd=config.RENDERER, capture_output=True, text=True, encoding="utf-8", errors="replace")
@@ -110,6 +123,7 @@ def _facts(scene, motion: dict, layer: dict, timeline: dict, file: Path, camera:
              for i, (it, m) in enumerate(zip(layer["items"], motion["items"]))]
     return "\n".join([f"## FILE: {file}", f"What happens: {motion['text']}", f"The whole sentence: {scene.narration}",
                       *([f"The hero, the same in every scene of this video: {hero} In this scene: {scene.bridge.get('hero') or 'he lives what the sentence says'} A person = <Hero> with const WEAR, exactly the same line in every file"] if hero else []),
+                      *([f"PROOF, its words are checked on the page. The scene file that shows it has this line exactly: {proof.const(scene.proof)} and lays it out with <Page {{...PROOF}} k={{...}}>; the hero's hand draws the marker (see ../motion/proof in the guide)"] if scene.proof else []),
                       f"Length (dur): {layer['duration']:.2f} s. Heard, with its second in this scene: {', '.join(heard) or 'nothing'}",
                       "Beats: " + ("; ".join(beats) or "none"), f"The camera of the script, beat by beat, build exactly this: {camera or 'free'}", f"Next picture: {scene.bridge.get('link', '') or 'free'}",
                       "Sounds: give the important thing of this scene its own sound, on the second it is seen (rays reach the ground, a stone is set, somebody smiles); one is usual, two at the most, then silence again. Nothing fits, or the voice speaks of silence: []. Never wind, whoosh or boom",
@@ -138,7 +152,7 @@ def build(work: Path, script, timeline: dict, edits: dict, d: Path, log: Callabl
         marks[o["own"]] = hashlib.sha1(json.dumps([text, o["duration"], [i["at"] for i in o["items"]]]).encode()).hexdigest()[:12]
         o["ownKey"] = marks[o["own"]]  # a changed file is drawn again
     if new := [o for o in layers if checked.get(o["own"]) != marks[o["own"]]]:
-        if wrong := _mistakes(names, folder):
+        if wrong := _proofs({n: made[n] for n in names}, folder) + _mistakes(names, folder):
             _question(folder, ["THE SCENE FILES HAVE MISTAKES. Correct them (paths src/own/NAME are copies, change the file in " + str(folder) + "):", *wrong[:25], f"The building blocks are described in {GUIDE}"], files[new[0]["own"]])
         fps, start = timeline["fps"], {s["id"]: s for s in timeline["scenes"]}
         wanted, shown = [], []

@@ -25,7 +25,7 @@ export default function Scene({ t, dur, items, tall }: OwnProps) { return <> ...
 
 - `t` = seconds in this scene, `items[i].at` = when beat i is spoken, `tall` = 9:16 video (place things above each other).
 - Everything follows from `t`. No Math.random (use `rnd("seed", a, b)`), no timer, no state that remembers the last frame.
-- Exactly one `<Atmosphere>` and one `<Cam>`. Imports only from react, three, @react-three/fiber, ../motion/kit, parts, hero, machines, lands, things, scenes, sun, bridge, heritage.
+- Exactly one `<Atmosphere>` and one `<Cam>`. Imports only from react, three, @react-three/fiber, ../motion/kit, parts, hero, machines, proof, lands, things, scenes, sun, bridge, heritage.
 - The camera always moves a little, and with a reason: it follows what moves, or pulls back to show the result. question.md gives the way of the
   camera that the script promises, beat by beat: build exactly this with `track()` on `pos` and `look`, as one flight without a jump.
   FROM THE TOP = high above and looking down steeply (55 to 80 degrees), so that the ground plan, the rows or the road are seen.
@@ -85,6 +85,12 @@ export default function Scene({ t, dur, items, tall }: OwnProps) { return <> ...
 - `ClayHouse{pos, size, rot, ajar, warm, x}`, `clay()`, `Slabs`, `Sands{tint, wet, ripple, tile}` (tile 30 to 40 for a camera from high above, else the ground repeats), `manShadow(arms)`: a shadow on a wall
 - A light in the clouds must have fog={false}, else the haze swallows it. A picture that is drawn anew for every frame goes into one CanvasTexture in useLayoutEffect.
 
+`../motion/proof` (one line of a real source, with a marker running over it; only in the scene whose question says PROOF)
+- `const PROOF = {...}` is the line from the question, letter for letter. The engine compares it; a source that it has not found on its page is never shown.
+- `Page {...PROOF, pos, rot, w, k, ink}`: a neutral sheet, upright and looking to +z, 1.25 * w high. `k` 0..1 = how far the marker has run over the whole line. No logo, no copied layout. With an empty source it says KEY POINT and names nobody.
+- `markAt(PROOF, {pos, rot, w}, k)` = where the marker is now (for `Marker {tip, to}` and his hand), `quoteAt(PROOF, {pos, rot, w})` = the middle of the line (look there).
+- Close enough that the line fills three quarters of the width; done by second 2.3, then at least a second to read it.
+
 `../motion/scenes`: `Fire`, `Wheel`, `Engine` (what earlier ages brought).
 
 `../motion/kit`
@@ -98,6 +104,7 @@ For everything else use three.js directly: `<mesh>`, `<extrudeGeometry>`, own sh
 ## Worked examples (read the one that is nearest)
 
 - [hero_goes_down.tsx](scenes/hero_goes_down.tsx): the hero rides down in the cabin of his drill machine; where it gets too hot for a person he stays, and a small drill goes on alone and takes hold of what lies there. **Read this one first.**
+- [the_proof.tsx](scenes/the_proof.tsx): the page of a real source on a table, the hero's hand draws the marker over its line. Read it when a question says PROOF.
 - [light_travels.tsx](scenes/light_travels.tsx): something travels from A to B while the time runs, and changes B when it arrives.
 - [sun_dies.tsx](scenes/sun_dies.tsx): something swells, bursts and is gone.
 - [countdown_dark.tsx](scenes/countdown_dark.tsx): a countdown over a real place; at zero the place changes.

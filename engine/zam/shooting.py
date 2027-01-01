@@ -68,7 +68,7 @@ def estimate(script: Script) -> dict:
         secs = talk + pipeline.PAD
         if m and m[-1]["kind"] == "own":
             start = auto.motion_starts(m, _dicts(words), secs)[-1] or 0.0
-            secs += max(auto.OWN_SECONDS - (secs - start), auto.OWN_AFTER if s is script.scenes[-1] else 0.0, 0.0)
+            secs += max((auto.PROOF_SECONDS if s.proof else auto.OWN_SECONDS) - (secs - start), auto.OWN_AFTER if s is script.scenes[-1] else 0.0, 0.0)
         frames = round(secs * fps)
         scenes.append({"id": s.id, "from": at, "durationInFrames": frames, "words": _dicts(words)})
         at += frames
@@ -243,6 +243,7 @@ def simple(script: Script, rows: list[dict]) -> str:
             heard = r["voice"].strip(" .,")
             out += [f"  {k}. {span(r['start'], r['end'])}  " + (f"\"{heard}\"" if heard else "(pause)"), f"     See:    {r['see']}", f"     Camera: {r['camera'][:1].upper()}{r['camera'][1:]}"]
         out += ["", f"B-roll: {', '.join(clips)}"] if clips else [""]
+        out += [f'Proof: "{s.proof["quote"]}", ' + (f'{s.proof["source"]}, {s.proof["title"]} ({s.proof["url"]})' if s.proof["url"] else "our own line")] if s.proof else []
         out += [f"Text on screen: {', '.join(words)}"] if words else []
         out += [f"Sound: {', '.join(sounds)}"] if sounds else []
         out += [f"Next scene: {s.bridge['link']}"] if s.bridge.get("link") and s is not script.scenes[-1] else []

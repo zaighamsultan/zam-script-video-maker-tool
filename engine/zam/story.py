@@ -152,7 +152,7 @@ def parse(value: str) -> dict:
 
 # ---------------------------------------------------------------- the pictures as one story, with the camera and the B-roll of every shot
 
-TOP = 3  # clips of one scene, those in the video counted: more only cost time and nobody uses them
+TOP = 1  # clips of one scene, one in the video counted: more only cost time and nobody uses them
 
 _PICTURES = {
     "type": "object",
@@ -181,8 +181,8 @@ the same in your words and add nothing.
 broll: a real clip for the editor's folder that shows the same moment of the story with real footage: an ENGLISH stock search of 2 to 4 simple
 words for a common thing a camera really films, moving, somebody or something doing the verb of this line. The clips of all shots in a
 row must tell the same story too. Never the same search twice, no names of people, never futuristic, neon, hologram, digital, abstract, 3D.
-A scene has at most 3 clips, its shots marked REAL CLIP counted. Search only for the strongest moments of the scene, the ones an editor would
-really use, and write "" for all its other shots and for every shot that is a real clip already.
+ONE clip a scene and no more: choose its single strongest moment, the one an editor would really use, and write "" for all its other shots. A
+scene that has a shot marked REAL CLIP already gets none.
 
 Read all your see lines in a row before you answer. Where a stranger would ask "why now this?", write the line again."""
 

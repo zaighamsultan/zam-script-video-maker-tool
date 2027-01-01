@@ -222,14 +222,14 @@ def cinematic_pause(scene, audio: SceneAudio, folder: Path) -> SceneAudio:
 def room_for_event(scene, audio: SceneAudio, folder: Path, closing: bool, quiet: float = 0.0) -> SceneAudio:
     """A scene of its own ("own") shows something happen: silence after the voice when the words are over too early for it.
     The same for the name of a real picture that comes with the last words."""
-    from .auto import NAME_SECONDS, OWN_AFTER, OWN_SECONDS, item_times, motion_starts
+    from .auto import NAME_SECONDS, OWN_AFTER, OWN_SECONDS, PROOF_SECONDS, item_times, motion_starts
     motions = scene.motions()
     if not motions or motions[-1]["kind"] not in ("own", "footage"):
         return audio
     words, whole = [{"text": w.text, "raw": w.raw, "start": w.start} for w in audio.words], audio.duration + PAD
     start = motion_starts(motions, words, whole)[-1] or 0.0
     if motions[-1]["kind"] == "own":
-        gap = max(OWN_SECONDS - (whole - start), OWN_AFTER + quiet if closing else quiet)  # quiet: the silence of a calm video, in which the event is heard
+        gap = max((PROOF_SECONDS if scene.proof else OWN_SECONDS) - (whole - start), OWN_AFTER + quiet if closing else quiet)  # quiet: the silence of a calm video, in which the event is heard
     else:
         last = item_times(motions[-1], words, start, whole)
         gap = min(0.9, NAME_SECONDS - (whole - last[-1])) if last else 0.0

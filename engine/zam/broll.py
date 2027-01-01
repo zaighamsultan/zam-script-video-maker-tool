@@ -1,4 +1,4 @@
-"""B-roll for the editor: real clips for the best moments drawn in 3D, at most 3 clips a scene, in the folder of its scene.
+"""B-roll for the editor: real clips for the best moments drawn in 3D, one clip a scene, in the folder of its scene.
 
 They are not in the finished video. They wait in "4 Real Clips/Scene 01" (and so in the same bin in DaVinci), so that the strongest moments of the
 story can also be shown with real footage. The search of each is planned with the picture story (story.py) and its clip is chosen by looking."""

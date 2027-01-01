@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from . import sfx
+from . import proof, sfx
 from . import story as story_map
 from .models import Scene, Script
 
@@ -49,6 +49,7 @@ _LEADS = re.compile(r"^\s*(leads\s*to|bridge|آگے|جوڑ)\s*[:：]\s*(.*)$", r
 # "STORY: ایک جملے میں کہانی | ساتھ چلنے والی چیز"، اور ہر سین کا قدم: "Plan: turn | camera in"
 _STORY = re.compile(r"^\s*story\s*[:：]\s*(.*)$", re.I)
 _STAGE = re.compile(r"^\s*stage\s*:\s*(.*)$", re.I)
+_PROOF = re.compile(r"^\s*proof\s*:\s*(.*)$", re.I)
 _PLAN = re.compile(r"^\s*plan\s*[:：]\s*([a-z]*)\s*\|\s*(?:camera\s*)?([a-z]*)\s*$", re.I)
 
 
@@ -105,7 +106,7 @@ def parse_formatted(text: str, language: str) -> Script | None:
             section = ("your_take" if ("take" in kind or "رائے" in kind or "take" in rest or "رائے" in rest)
                        else "hook" if "hook" in rest else "ending" if "end" in rest else "body")
             cur = {"section": section, "narration": [], "on_screen_text": "", "broll_keywords": [], "cards": [], "motion": None,
-                   "sounds": [], "visuals": [], "beats": [], "bridge": {}}
+                   "sounds": [], "visuals": [], "beats": [], "bridge": {}, "proof": {}}
             scenes.append(cur)
             continue
         visual = _VISUAL.match(line)
@@ -119,6 +120,10 @@ def parse_formatted(text: str, language: str) -> Script | None:
         leads = _LEADS.match(line)
         if leads and cur is not None:
             cur["bridge"] |= parse_leads(leads.group(2))
+            continue
+        shown = _PROOF.match(line)
+        if shown and cur is not None:
+            cur["proof"] = proof.parse(shown.group(1))
             continue
         sound = _SOUND.match(line)
         if sound and cur is not None:
@@ -161,7 +166,7 @@ def parse_formatted(text: str, language: str) -> Script | None:
         if section != "your_take":
             section = "hook" if i == 1 else "ending" if i == len(scenes) else section
         out.append(Scene(i, section, narration, s["on_screen_text"], s["broll_keywords"],
-                         s["cards"], s["motion"], s["sounds"], s["visuals"], s["beats"], s["bridge"]))
+                         s["cards"], s["motion"], s["sounds"], s["visuals"], s["beats"], s["bridge"], s["proof"]))
     title = title or out[0].on_screen_text or out[0].narration[:60]
     return Script(title=title, language=language, hook=out[0].narration,
                   description=" ".join(s.narration for s in out[:2])[:300], tags=[], scenes=out,

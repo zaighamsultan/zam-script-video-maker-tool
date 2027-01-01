@@ -5,7 +5,7 @@ is left after you have thrown the weak ones away. All of this is done before you
 [writing.md](writing.md); both files count for every script that you write.
 
 ## 1. Know more than you tell
-Search the web. Collect at least 8 facts with source and date; cross out what everybody knows. Keep the 3 that make a person say "what?". Look for the one
+Search the web. Collect at least 8 facts with source and date; cross out what everybody knows. Keep the 3 that make a person say "what?". Note for the strongest one the exact sentence and the address of the page: it becomes the proof that is marked on paper in the video. Look for the one
 human being, object or moment in which the whole topic can be seen (not "inflation", but one man who pays for bread with a wheelbarrow of money).
 
 ## 2. Find the angle

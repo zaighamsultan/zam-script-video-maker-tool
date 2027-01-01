@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from typing import Callable
 
-from . import history, llm, nature, rules, sfx, story, words_en
+from . import history, llm, nature, proof, rules, sfx, story, words_en
 from .models import YOUR_TAKE_MARKER, Scene, Script
 
 # ---------------------------------------------------------------- 1) سینز (الفاظ وہی رہتے ہیں)
@@ -161,8 +161,9 @@ _SCHEMA = {
                     "required": ["name", "i"], "additionalProperties": False}},
             },
             "required": ["id", "step", "idea", "visuals", "shots", "camera", "bridge", "on_screen", "cards", "sounds"], "additionalProperties": False}},
+        "proof": proof.SCHEMA,
     },
-    "required": ["title", "description", "tags", "story", "scenes"], "additionalProperties": False,
+    "required": ["title", "description", "tags", "story", "scenes", "proof"], "additionalProperties": False,
 }
 
 _SYSTEM = f"""You are the visual director and editor of a premium documentary channel: cinematic, historical, educational.
@@ -181,8 +182,8 @@ HOW TO WRITE THE PLAN
 - idea: the sentence as an action: WHO or WHAT does WHAT, and how does it end? Then what the eye sees of it. Every visual and every shot
   of this scene must show this action. This is the most important line of the plan.
 - the hero of the story is seen in EVERY scene: give each scene an own visual in which he does the action of the sentence, and name him in its text
-- common sense: write into the text how he gets there and what he wears (drill machine with a cabin, rocket and space suit, submarine); into deadly heat or pressure only a machine without anybody goes, and he waits for it in his cabin
   ("The climber in the yellow coat ..."). Real clips stand before or between, as what he sees or touches, never two scenes long without him.
+- common sense: write into the text how he gets there and what he wears (drill machine with a cabin, rocket and space suit, submarine); into deadly heat or pressure only a machine without anybody goes, and he waits for it in his cabin
 - visuals: 1 to 3 per scene, in spoken order; a scene without any is allowed only when it is shorter than 6 words. "i" = the number of the word where that visual takes over the screen (0 = from the
   start). When the sentence moves to a new idea, start a new visual there; each needs at least 2 seconds, about 5 words. A visual
   leaves about 3 seconds after its last item and your shots take over, so plan shots for the whole scene.
@@ -217,6 +218,13 @@ HOW TO WRITE THE PLAN
 - sounds: the one sound of the important thing of this scene, on exactly the word at which it is seen. Choose by the event and its feeling:
   {nature.choices()}.
   [] where nothing fits or silence says more; not the same sound in two scenes that follow each other. A scene with "own" names its sound later, leave it [] there.
+- proof: the one line of a real source that the viewer sees with a marker running over it (rules under PROOF). Look the page up on the web now, open it, and copy the
+  words letter for letter: the engine opens the page too and sends the plan back when they do not stand there. scene = the scene that says this fact; give that scene an own visual
+  for it, at least 5 words or its end long, in which the hero lays the page before him and draws the marker over the line. quote = 3 to 14 words that stand together; source = who says it
+  ("NASA", "Guinness World Records", "Elon Musk on X"); title = the title of the page; date = when it was published, "" if it is not given; url = the full https address.
+  When no trustworthy page says it in words that fit, write one true line of your own in quote, in English, and leave source, title, date and url empty: the paper
+  then shows it as the channel's own KEY POINT. Never name a source or a person who did not write exactly these words.
+  Only a story that claims nothing (a tale, a feeling, the user's own memory) has none: scene 0 and five empty texts.
 - title: a short English title. description: 2 or 3 sentences. tags: 8 to 15.
 
 BEFORE YOU ANSWER, go through your plan shot by shot and ask
@@ -264,7 +272,7 @@ def recent_kinds(limit: int = 3) -> list[str]:
     return list(dict.fromkeys(history.recent("kinds", 12)))[:limit]
 
 
-def _ask(script: Script, mapped: dict | None = None, notes: list[str] = ()) -> dict:
+def _ask(script: Script, mapped: dict | None = None, notes: list[str] = (), wrong: str = "") -> dict:
     parts = []
     for s in script.scenes:
         parts.append(f"SCENE {s.id} ({s.section})\n" + " ".join(f"{i}:{w}" for i, w in enumerate(tokens_of(s))))
@@ -278,6 +286,8 @@ def _ask(script: Script, mapped: dict | None = None, notes: list[str] = ()) -> d
                    "each scene must be understood without sound)\n" + story.told(mapped) + "\n\n")
     if notes:
         prompt += "THE SILENT TEST OF YOUR LAST PLAN. A stranger did not understand these scenes. Change them, keep the others:\n" + "\n".join(f"- {x}" for x in notes) + "\n\n"
+    if wrong:
+        prompt += f"THE PROOF OF YOUR LAST PLAN CANNOT BE SHOWN: {wrong}. Look for another line or another page, keep the rest of the plan.\n\n"
     prompt += "First read the whole narration and understand the story. Then direct every scene, shot by shot."
     return llm.ask_json(_SYSTEM, prompt, _SCHEMA, effort="high")
 
@@ -864,6 +874,22 @@ def by_rules(script: Script) -> dict:
 
 # ---------------------------------------------------------------- سب ایک ساتھ
 
+PROOFS = 3  # so often another line is asked for
+
+
+def _proof_fault(script: Script, plan: dict) -> str:
+    """Why the proof of this plan cannot be shown; empty when it can, or when the plan has none."""
+    p = plan.get("proof") or {}
+    if not p.get("quote", "").strip():
+        return ""
+    mine = next((s for s in plan["scenes"] if s["id"] == p["scene"]), None)
+    if not mine or p["scene"] not in {s.id for s in script.scenes}:
+        return f"there is no scene {p['scene']}"
+    if not any(v["kind"] == "own" for v in mine["visuals"]):
+        return f"scene {p['scene']} has no own visual in which the hero marks the line"
+    return proof.problem(proof.clean(p))
+
+
 def direct(script: Script, demo: bool = False, fresh: bool = False, log: Callable[[str], None] = print, deep: bool = False) -> Script:
     """جن سینز میں منظر یا بی رول نہیں لکھا، انہیں director مکمل کرے۔ fresh: سب کچھ نئے سرے سے (AI کی لکھی اسکرپٹ)۔
     deep: first the story map, then the pictures, then the silent test (story.py)."""
@@ -872,7 +898,7 @@ def direct(script: Script, demo: bool = False, fresh: bool = False, log: Callabl
         link_scenes(script)
         return script
     log(f"🎬 director: {len(todo)} سین لفظ بہ لفظ پڑھے جا رہے ہیں...")
-    plan = mapped = None
+    plan, mapped, notes = None, None, []
     if not demo and llm.provider():
         try:
             mapped = story.map_story(script) if deep else None
@@ -882,6 +908,10 @@ def direct(script: Script, demo: bool = False, fresh: bool = False, log: Callabl
                 plan = _house_rules(script, _ask(script, mapped, notes))
                 if notes := story.silent_test(mapped, plan, 2):
                     log("   ⚠️ still not clear without sound: " + " / ".join(notes))
+            for _ in range(PROOFS):  # the words really stand on the page, or they are not shown
+                if not (wrong := _proof_fault(script, plan)):
+                    break
+                plan = _house_rules(script, _ask(script, mapped, notes, wrong))
         except llm.LLMError as e:
             log(f"   ⚠️ AI director ابھی دستیاب نہیں، سادہ اصولوں سے مناظر بنے: {e}")
     if plan is None and fresh and any(s.motion for s in script.scenes):
@@ -891,6 +921,11 @@ def direct(script: Script, demo: bool = False, fresh: bool = False, log: Callabl
     plan = plan or by_rules(script)
     _apply(script, plan, todo, only_missing=not fresh)
     if used_ai:
+        if (p := plan.get("proof") or {}).get("quote", "").strip() and not any(s.proof for s in script.scenes):
+            if wrong := _proof_fault(script, plan):
+                log(f"   ⚠️ no proof is shown: {wrong}")
+            else:
+                next(s for s in script.scenes if s.id == p["scene"]).proof = proof.clean(p)
         script.description = script.description if len(script.tags) else plan["description"] or script.description
         script.tags = script.tags or plan["tags"][:15]
         if mapped:
@@ -932,6 +967,8 @@ def to_text(script: Script, seconds: list[float] | None = None) -> str:
             out.append(f"On screen: {s.on_screen_text}")
         for c in s.cards:
             out.append(f"{c['kind'].title()}: {c['text']} | {c.get('sub', '')}")
+        if s.proof:
+            out.append(proof.line(s.proof))
         for x in s.sounds:
             out.append(f"Sound: {x['name']}@{x['word']}")
         if s.beats:

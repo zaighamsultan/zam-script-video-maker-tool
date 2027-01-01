@@ -31,6 +31,8 @@ class Scene:
     beats: list[dict] = field(default_factory=list)
     # اگلے سین سے جوڑ (اور step، camera): {opens: director.OPENINGS میں سے, link: پچھلی چیز سے اگلی کیسے نکلتی ہے, question: دیکھنے والا کیا سوچ رہا ہے}
     bridge: dict = field(default_factory=dict)
+    # the line of a real source that is highlighted in this scene: {quote, source, title, date, url, checked} (proof.py)
+    proof: dict = field(default_factory=dict)
 
     def motions(self) -> list[dict]:
         return [m for m in (self.motion, *self.visuals) if m]

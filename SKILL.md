@@ -155,7 +155,7 @@ so give them your deepest thinking, never a quick answer:
 2. **The visual plan**, made only of these moments.
 3. **The silent test**: you are a stranger who does not know the language. Judge strictly; most first plans have a scene that fails, and then the plan is asked for again.
 4. **The picture story**: every shot in one short English sentence; the sentences, read in one go, are a story of their own (one hero, every line follows from the last),
-   the camera of every shot (from the top, low, close; the 3D scenes are then built with exactly this camera), and for the strongest 3D shots the search for a real clip that shows the same moment: **at most 3 clips a scene**, those in the video counted. These clips are not in the video; they wait in `4 Real Clips/Scene NN` and in the
+   the camera of every shot (from the top, low, close; the 3D scenes are then built with exactly this camera), and for the strongest 3D shots the search for a real clip that shows the same moment: **one clip a scene**, the strongest moment, one in the video counted. These clips are not in the video; they wait in `4 Real Clips/Scene NN` and in the
    same bin in DaVinci, so that the user can edit with them.
 5. **The ready prompts**: every scene again as prompts for any image or video generator (start image, video prompt second by second, end image, reference images,
    one master prompt for the whole film), with all rules of the channel inside. Think like a director of photography. The engine sends a weak answer back with the reasons.
@@ -244,6 +244,9 @@ their folder/
 - **The event, not the topic**: see the rule at the top. It counts for every subject and every sentence.
 - **Real, not generated**: no AI-made human faces, no real person saying or doing what they did not. One look over the whole video.
 - **True**: no invented fact, quote, source or headline.
+- **One proof in every factual video**: for the strongest claim the viewer sees a sheet with the name of a real source, and a marker runs over its one line (3 to 14 words). You look the page up, the engine
+  opens it and compares the words (also a post on X). The line in the visual script: `Proof: words | source | title of the page | date | https address`. Facebook and Instagram cannot be read: take a page that
+  quotes the post. Nothing fits? `Proof: one true line of our own | | | |`: the paper then names nobody. Never make up a source, and never make the sheet look like the original page.
 - **Script word for word** once approved. Numbers and years are spoken in English in every language; labels on screen are English; the
   spoken captions are one line at the bottom, Roman letters for Urdu and Hindi.
 - **Silence behind the voice, and the right sound for what matters**: no wind, hum or any other bed under the video, no whoosh, gust, riser or boom at a

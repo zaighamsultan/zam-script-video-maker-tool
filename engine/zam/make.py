@@ -14,7 +14,7 @@ import shutil
 from pathlib import Path
 from typing import Callable
 
-from . import auto, broll, config, davinci, deliver, director, draw, editing, eyes, grading, history, llm, matching, nature, own, pipeline, prompts, script_writer, shooting, sound, story, variation, words_en
+from . import auto, broll, config, davinci, deliver, director, draw, editing, eyes, grading, history, llm, matching, nature, own, pipeline, prompts, proof, script_writer, shooting, sound, story, variation, words_en
 from .models import YOUR_TAKE_MARKER, Asset, Script
 
 BREATH = 0.42  # seconds: the longest silence inside a scene; more feels like the video has stopped
@@ -87,6 +87,8 @@ class Video:
         if any(YOUR_TAKE_MARKER in s.narration for s in script.scenes):
             raise llm.LLMError("the script still has the [[YOUR TAKE]] mark: ask the user for one honest sentence of their own opinion")
         director.direct(script, log=self.log, deep=True)
+        if wrong := proof.check(script):
+            raise llm.LLMError("PROOF: " + "; ".join(wrong) + ". Correct the Proof: line of the visual script (or take it out) and run zam new again")
         style = self.state.get("style") or self._style()
         self.save(style=style)
         script.options |= {"pace": "fast", "breath": CALM if self.state.get("calm") else BREATH, "quiet": QUIET[bool(self.state.get("calm"))], "caption_script": "roman" if lang == "ur" else None, "formats": [self.state["format"]],
@@ -163,6 +165,7 @@ class Video:
         assets += nature.ledger({(o.get("src") or "").removeprefix("sfx:") for o in edits["overlays"]})
         if music:
             assets.append(Asset(0, "audio", "User", f"Music: {music.name}", "user-provided", "", "The user must own the rights", ""))
+        assets += proof.ledger(script)
         assets += broll.gather(script, config.SIZES[fmt], assets, self.log)
         visual = director.to_text(script, [s["durationInFrames"] / timeline["fps"] for s in timeline["scenes"]])
         plan = deliver.hand_over(self.folder, script, timeline, drawn, sounds, assets, final, visual)
