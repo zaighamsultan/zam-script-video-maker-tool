@@ -10,7 +10,9 @@
 #ed .i{background:var(--bg-neutral);color:var(--text-secondary);font-size:13px;font-weight:500;border-radius:6px;min-width:30px;padding:4px 0;margin-top:7px;text-align:center}
 #ed .w{flex:1;min-width:0}
 #ed textarea{display:block;width:100%;box-sizing:border-box;resize:none;overflow:hidden;font:inherit;line-height:1.75;padding:7px 13px;min-height:42px;color:inherit;background:var(--surface-2)}
-#ed textarea.c{border-color:var(--border-accent)}
+#ed .r textarea:not(:focus){border-color:transparent;background:transparent;box-shadow:none;cursor:text}
+#ed .r textarea:focus{border-color:var(--border-accent)}
+#ed .r:has(textarea.c) .i{background:var(--bg-accent);color:var(--text-accent)}
 #ed .m,#ed label,#ed summary{color:var(--text-secondary);font-size:13px}
 #ed label{display:block;margin:8px 0 3px}
 #ed summary{cursor:pointer;margin-top:8px}

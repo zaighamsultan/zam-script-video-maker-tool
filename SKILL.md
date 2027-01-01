@@ -172,7 +172,7 @@ Run `zam edit video-N` (or `zam edit <script file>`; it reads `script.txt` and p
   a second time as text. Read the tool's own guide first if it has one.
 - Otherwise: show the script as text and give the path of the page it made (`1 Script/edit-script.html`). It opens in any browser; its button copies the changes.
 
-The editor is a list of numbered lines: nothing but the text in each line (no signs beside it: that was too complicated for the user; an emptied line is a removed line), with words and seconds on top and one button, **Update & Approve** (words) or **Send Changes** (pictures).
+The editor is a list of numbered lines: nothing but the text in each line (a box only round the line that is clicked, no signs beside it: that was too complicated for the user; an emptied line is a removed line), with words and seconds on top and one button, **Update & Approve** (words) or **Send Changes** (pictures).
 The user likes exactly this form, so never show a script in another one. They get back to you with a list "Script changes for ...". It is what they typed: change exactly these lines, word for word, and nothing else. Check a changed fact
 again and tell them if it is wrong. Then show what changed in a few lines. Sending changes is not a yes to the video.
 
