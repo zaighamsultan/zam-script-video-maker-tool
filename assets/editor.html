@@ -23,9 +23,11 @@
 #ed summary{cursor:pointer;margin-top:8px}
 #ed .e{color:var(--text-danger);font-size:13px}
 #ed .f{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
-#ed .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px;align-items:start}
-#ed .o{border-left:2px solid var(--border);padding:12px 0 0 12px;color:var(--text-secondary);line-height:1.7}
-#ed .o p{margin:0 0 10px}
+#ed .hd{display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;background:var(--surface-2);border:.5px solid var(--border);border-radius:var(--radius,8px);padding:9px 14px;margin:12px 0 8px}
+#ed .hd b{font-weight:500}
+#ed .hd.new{border:1px solid var(--border-accent);margin-top:18px}
+#ed .q{display:flex;gap:12px;border:.5px solid var(--border);border-radius:var(--radius,8px);padding:8px 14px;margin:0 0 6px;color:var(--text-secondary);line-height:1.7}
+#ed .q p{margin:0;flex:1;min-width:0}
 </style>
 <h2 class="sr-only">Script editor: change the lines, then update and approve</h2>
 <div id="ed"></div>
@@ -81,9 +83,11 @@ const bar=el('div','b'),badge=el('span','k','Edit Mode'),main=btn('',()=>ed.clas
 if(D.draft)bar.append(btn('+ Line',add,'x'));
 bar.append(btn('Reset',()=>{round++;fresh();state.textContent='The first version is back'},'x','Back to the first version'),btn('Copy Script',async()=>{await copy(live().map(r=>line(r.v.a.value)).join('\n\n'));state.textContent='Script copied'}),main);lock(false);
 ed.append(bar);
-if(D.beside){const g=el('div','two'),o=el('div','o');o.append(el('b','',D.beside.title),el('p','m','Only to read: no video is made from this side.'));
-  D.beside.parts.forEach(([at,x])=>{const p=el('p');p.dir='auto';if(at)p.append(el('b','',at+'  '));p.append(x);o.append(p)});g.append(o,list);ed.append(g)}
-else ed.append(list);
+const head=(a,b,c)=>{const h=el('div','hd'+c);h.append(el('b','',a),el('span','m',b));ed.append(h)};
+if(D.beside){head('Original reference script: '+D.beside.title,'Read-only • Not for video','');
+  D.beside.parts.forEach(([at,x],i)=>{const q=el('div','q'),p=el('p','',x);p.dir='auto';if(at)q.title=at;q.append(el('span','',i+1+'.'),p);ed.append(q)});
+  head('New original script: '+D.title,'Editable • Ready for video',' new')}
+ed.append(list);
 const last=el('div','x'),lab=el('label','','Anything else to change? Write it here');last.append(lab);const note=field(last,'Note','Note','');lab.htmlFor=note.a.id;
 const foot=el('div','f');if(D.draft)foot.append(btn('Send changes only',()=>send(false),'x'));foot.append(state);ed.append(last,foot);
 fresh();const all=()=>ed.querySelectorAll('textarea').forEach(fit);requestAnimationFrame(all);addEventListener('resize',all);

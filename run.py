@@ -9,7 +9,7 @@
   zam go [video-3] [--approved]    goes on until the next question, the approval or the end
          [--format short|long|both]          9:16, 16:9 or both with one voice (also later, for a finished video)
   zam edit [video-3 | script.txt]  the script with text fields: the user changes words themselves
-         [--beside reference.txt]            two columns: the reference to read, the new script to edit
+         [--beside reference.txt]            the reference on top to read, the new script below to edit
          [--length 90 | 1:30 | 2min]         the length the user wants: says how many words are missing or too many
          [--own]                             (with new) the text comes from a video file that the user made themselves
   zam open [video-3]               brings the finished video into DaVinci Resolve

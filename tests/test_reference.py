@@ -46,7 +46,7 @@ def test_what_is_neither_link_nor_film_says_so(known, tmp_path):
         reference.read("nothing here")
 
 
-def test_two_columns_the_reference_is_only_text():
+def test_the_reference_stands_above_and_is_only_text():
     html = editor.widget("TITLE: New\n\n[SCENE 1]\nNarration: One.\n", "TITLE: Old\n\n[0:07] It </script> rained.\n\nThen sun.")
     d = json.loads(html.split("const D=")[1].split(";\n")[0])
     assert d["beside"] == {"title": "Old", "parts": [["0:07", "It </script> rained."], ["", "Then sun."]]} and d["draft"] and html.count("</script>") == 1

@@ -85,17 +85,17 @@ explainer video: number, a title people would click, one line with the story in 
 gossip about private people, no topic that needs other people's footage. They pick a number, then you write.
 
 **Way 3, a link.** `zam read "<link>"` gives you what is said, with times, and the facts of the page. Nothing of the film is downloaded. Read all of it, learn why it works, then write a
-**new** script (see "With a reference" in the script room). Show both in two columns: left the story of the original, scene by scene with its times, **in your own short words** (the
-text of somebody else's video is not copied out; the link is there for whoever wants to hear it), right the new script. If the link cannot be read, say why and ask for the file or the text.
+**new** script (see "With a reference" in the script room). Show both in one card: **on top** the original, numbered line by line, only to read, **below it** the new script in the editor. For a link the top part is its story **in your own short words**, every step of it (the
+text of somebody else's video is not copied out; the link is there for whoever wants to hear it). If the user gives its text themself (pasted, or in a picture), show that text there. If the link cannot be read, say why and ask for the file or the text.
 
 **Way 4, a video file.** `zam read "<file>"` listens to it on this computer (free, private, takes about as long as the video) and makes a page of 16 pictures: look at it too. Repair words that were
-clearly misheard. Then the same as way 3, but the left column is what is said in their video, with times (`--beside` the text file that `zam read` names).
+clearly misheard. Then the same as way 3, but the top part is everything that is said in their video, line by line (`--beside` the text file that `zam read` names).
 
 **Way 5, their own script.** It stays **word for word**. Put it into scenes without changing a word and show it in the editor at once. Check its facts and tell them mistakes and lines that will
 be hard to hear in a short list beside it, each with a suggestion; change only what they say yes to. Then ask whether to go on.
-With a **custom length** they ask you for another version: their text stands on the left untouched (`--beside`), on the right your version in this length, in their tone, with their facts and best lines.
+With a **custom length** they ask you for another version: their text stands on top untouched (`--beside`), below it your version in this length, in their tone, with their facts and best lines.
 
-In ways 3 and 4 **a video is only ever made from the new script**. The left column is for reading. If the user wants the original made as it is, explain it in one sentence: it
+In ways 3 and 4 **a video is only ever made from the new script**. The top part is for reading. If the user wants the original made as it is, explain it in one sentence: it
 belongs to somebody else (and YouTube does not pay for repeated content); offer to move the new script closer to what they like about it. Only when the user says that the video file is their **own** work does its text go way 5 (`zam new ... --own`).
 
 ## 2. The script, until it is final
@@ -108,12 +108,12 @@ Save the script as UTF-8 in a temporary file outside the user's folder, in the f
 
 ```
 zam edit <script file>                            ways 1, 2 and 5
-zam edit <script file> --beside <reference file>  ways 3 and 4: two columns, left only to read, right to edit
+zam edit <script file> --beside <reference file>  ways 3 and 4: the original on top, only to read; the new script below, to edit
          --length <seconds>                       always: the wanted length. After `LENGTH:` it says how many words to write or cut; do that before you show it
 ```
 
 The reference file is plain text: a first line `TITLE: ...`, then paragraphs with an empty line between them, each with its time in front (`[0:12] ...`). Show the HTML after `WIDGET FOR THE CHAT:`
-exactly as it is; without such a tool show the script as text (with a reference: a table with two columns) and give the path of the page. Around it only a few lines in the user's
+exactly as it is; without such a tool show the script as text (with a reference: the original first, then the new script) and give the path of the page. Around it only a few lines in the user's
 language: the story in one sentence, the length, the sources of the 2 or 3 strongest facts, one reminder that an honest sentence of their **own opinion** makes the video theirs (YouTube demotes mass-produced videos), and the question "Is this script final, or do you want to change something?".
 
 - "Script changes for ...": change exactly these lines, word for word, check a changed fact, show what changed.
