@@ -13,7 +13,7 @@ _LINE = re.compile(r"^\s*(Voice|Narration|See|Camera|B-roll|Text on screen)\s*:\
 # a page in a browser has no colours of its own; in the chat these names come from the app
 _LOOK = """:root{color-scheme:light dark;--surface-2:#fff;--text-primary:#1b1b1a;--text-secondary:#5f5e5a;--text-danger:#a32d2d;--border:#0002;--border-accent:#378add;--bg-accent:#e6f1fb}
 @media(prefers-color-scheme:dark){:root{--surface-2:#262625;--text-primary:#eee;--text-secondary:#b3b3b3;--text-danger:#f09595;--border:#fff2;--border-accent:#85b7eb;--bg-accent:#0c447c}}
-body{font-family:system-ui,sans-serif;max-width:720px;margin:24px auto;padding:0 16px}textarea{border:1px solid var(--border);border-radius:8px;background:transparent}
+body{font-family:system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px}textarea{border:1px solid var(--border);border-radius:8px;background:transparent}
 button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit;cursor:pointer}.sr-only{position:absolute;clip-path:inset(50%)}"""
 
 
@@ -38,18 +38,38 @@ def read(text: str) -> dict:
     return {"title": title, "scenes": [s for s in scenes if s["voice"]]}
 
 
-def widget(text: str) -> str:
-    """The piece of HTML for the chat."""
+def beside(text: str, most: int = 0) -> dict:
+    """The reference for the left side: a first line TITLE: ..., then paragraphs, each with its time in front if it has one."""
+    title, parts = "The reference", []
+    for p in re.split(r"\n\s*\n", text.lstrip("\ufeff").strip()):
+        if head := re.match(r"\s*TITLE\s*:\s*(.+)", p, re.I):
+            title, p = head[1].strip(), p[head.end():]
+        if p.strip():
+            m = re.match(r"\s*\[([\d:]+)\]\s*(.*)", p, re.S)
+            parts.append([m[1], " ".join(m[2].split())] if m else ["", " ".join(p.split())])
+    words = 0
+    for i, (_, x) in enumerate(parts):
+        words += len(x.split())
+        if most and words > most and i + 1 < len(parts):
+            return {"title": title, "parts": [*parts[:i + 1], ["", "... The rest is in the page for the browser."]]}
+    return {"title": title, "parts": parts}
+
+
+def widget(text: str, reference: str = "", most: int = 600) -> str:
+    """The piece of HTML for the chat; with a reference it stands on the left, only to read, and the new script on the right."""
     script = read(text)
+    script["draft"] = not any(s["more"] for s in script["scenes"])  # only words yet: the next step is the video
+    if reference.strip():
+        script["beside"] = beside(reference, most)
     if not script["scenes"]:
         raise RuntimeError("no scenes found in this script: every scene needs a line [SCENE 1] and a line Voice: or Narration:")
     data = json.dumps(script, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c").replace("\u2028", " ").replace("\u2029", " ")
     return TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", data)
 
 
-def write(folder: Path, text: str) -> Path:
+def write(folder: Path, text: str, reference: str = "") -> Path:
     """The same as a page for the browser, for everybody whose chat cannot show it."""
     page = folder / PAGE
     page.write_text(f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Edit the script</title>'
-                    f"<style>{_LOOK}</style></head><body>\n{widget(text)}</body></html>\n", encoding="utf-8")
+                    f"<style>{_LOOK}</style></head><body>\n{widget(text, reference, 0)}</body></html>\n", encoding="utf-8")
     return page

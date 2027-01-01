@@ -2,3 +2,5 @@ python-dotenv
 requests
 numpy
 Pillow
+yt-dlp
+faster-whisper

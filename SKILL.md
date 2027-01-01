@@ -1,6 +1,6 @@
 ---
 name: zam-video
-description: Makes a complete documentary-style YouTube video from a topic name, the user's own script, or one of this week's top trending topics - fact-checked script, real clips and photos, 3D scenes, ElevenLabs voice, word-synced captions, sound - as a finished MP4 plus a DaVinci Resolve project for editing. Use when the user wants to make, write, change or finish a video, a YouTube script with visuals, a Short or an explainer, asks for trending video topics, wants to set up ZAM Video, or says "zam video", "video banao" or "make a video".
+description: Makes a complete documentary-style YouTube video from a topic, this week's trending ideas, a reference video link or file, or the user's own script - fact-checked story script, real clips and photos, 3D scenes, ElevenLabs voice, word-synced captions, sound - as a finished MP4 plus a DaVinci Resolve project for editing. Use when the user wants to make, write, change or finish a video, a YouTube script with visuals, a Short or an explainer, asks for trending video topics, wants to set up ZAM Video, or says "start new project", "zam video", "video banao", or "make a video".
 ---
 
 # ZAM Script Video Maker Tool
@@ -47,33 +47,82 @@ real clip or, when no camera can film it, with a 3D scene made for this one sent
 
 If one picture of your plan only shows the topic, the plan is not ready for the user.
 
-## 1. Three ways to start
+## 1. Start a new project
 
-Ask the user (skip it when their message already answers it):
+When the user says "start new project" (or "new video", "naya project", "video banao" and the like), a project has **two steps, in this order**:
 
-1. **Topic name**: they give a topic, you write the script.
-2. **Own script**: they give the voice-over. It stays **word for word**; you plan only the pictures.
-3. **Top 9 trending topics of this week**: search the web now (news, science, technology, history, sport, money; also "trending on
-   YouTube this week"), and list 9 different ones that suit an explainer video: number, title, one line why it is big this week, the
-   source with its date. Never list from memory. No gossip about private people, no topic that needs other people's footage. The user
-   picks a number.
+1. **The script** (sections 1 and 2): only words, until the user says that the script is final.
+2. **The video** (sections 3 to 6): size, pictures, voice, drawing, folder.
 
-If it is not clear from their words, also settle in the same question: the language and the length (default about 60 seconds).
-The size of the video (short, long or both) is asked later, together with the script.
+Nothing of step 2 is spoken of or begun before the script is final. Run `zam check` quietly first (only speak of it when something is missing), then ask at once how they
+want to begin. Skip the question only when their message already gives the way and the material.
 
-## 2. The script
+1. **Your topic or idea**
+2. **9 trending ideas of this week**
+3. **A link to a video** (YouTube, Facebook, TikTok, Instagram or another platform), as a reference
+4. **Upload a video** (or give the path of the file)
+5. **Your own script or voice-over**
 
-Read [references/writing.md](references/writing.md) before you write one (its part "Write for the ear" decides how natural and clear the voice will be), and check every fact, number, date, name and quote on the web with a
-trustworthy source. What cannot be proved goes out. For the user's own script: check the facts too, **tell** them about mistakes, but do
-not change a word without their yes.
+If your tools can show HTML in the chat (such as `show_widget`), run `zam start` and show exactly the HTML it prints; the choice comes back as "New project, way N. ...".
+Otherwise write the five as a numbered list in the user's language. Together with the next question also settle what is not clear yet: the language of the voice and the length
+(say your suggestion: the language they write in, about 60 seconds). Never more than one round of questions before the script.
 
-Save the text as UTF-8 in a temporary file outside the user's folder, then:
+**Way 1, topic or idea.** Talk it over shortly, like a writer at a table: say in two lines what makes this topic strong, and offer **three story angles**, one sentence each
+with its hook, the best one first. They choose, mix or add their own thought. If they say "you decide", take the best one. Then write.
+
+**Way 2, trending.** Search the web now (news, science, technology, history, sport, money; also "trending on YouTube this week") and list **9 different ideas** that suit an
+explainer video: number, a title people would click, one line with the story in it, why it is big this week, the source with its date. Never from memory. No
+gossip about private people, no topic that needs other people's footage. They pick a number, then you write.
+
+**Way 3, a link.** `zam read "<link>"` gives you what is said, with times, and the facts of the page. Nothing of the film is downloaded. Read all of it, learn why it works, then write a
+**new** script (see "With a reference" in the script room). Show both in two columns: left the story of the original, scene by scene with its times, **in your own short words** (the
+text of somebody else's video is not copied out; the link is there for whoever wants to hear it), right the new script. If the link cannot be read, say why and ask for the file or the text.
+
+**Way 4, a video file.** `zam read "<file>"` listens to it on this computer (free, private, takes about as long as the video) and makes a page of 16 pictures: look at it too. Repair words that were
+clearly misheard. Then the same as way 3, but the left column is what is said in their video, with times (`--beside` the text file that `zam read` names).
+
+**Way 5, their own script.** It stays **word for word**. Put it into scenes without changing a word and show it in the editor at once. Check its facts and tell them mistakes and lines that will
+be hard to hear in a short list beside it, each with a suggestion; change only what they say yes to. Then ask whether to go on.
+
+In ways 3 and 4 **a video is only ever made from the new script**. The left column is for reading. If the user wants the original made as it is, explain it in one sentence: it
+belongs to somebody else (and YouTube does not pay for repeated content); offer to move the new script closer to what they like about it. Only when the user says that the video file is their **own** work does its text go way 5 (`zam new ... --own`).
+
+## 2. The script, until it is final
+
+Before you write, read [references/script-room.md](references/script-room.md) (how a strong story is found, built and judged) and
+[references/writing.md](references/writing.md) (the form, the language, and "Write for the ear", which decides how natural and clear the voice will be). Use your deepest thinking here: the
+whole video is only as good as this text. Check every fact, number, date, name and quote on the web with a trustworthy source. What cannot be proved goes out.
+
+Save the script as UTF-8 in a temporary file outside the user's folder, in the form with `[SCENE 1 | HOOK]` and `Narration:`. Show **only the final version**, always in the editor:
 
 ```
-zam new <file> [--format short|long|both] [--music <the user's own file>] [--voice <voice id>] [--calm]
+zam edit <script file>                            ways 1, 2 and 5
+zam edit <script file> --beside <reference file>  ways 3 and 4: two columns, left only to read, right to edit
 ```
 
-`--format` only when the user has already said which size they want; otherwise leave it out and ask at the approval. `--calm` is for faith, grief, illness, memory and every other quiet subject, and whenever the user asks for a peaceful video: longer breaths between
+The reference file is plain text: a first line `TITLE: ...`, then paragraphs with an empty line between them, each with its time in front (`[0:12] ...`). Show the HTML after `WIDGET FOR THE CHAT:`
+exactly as it is; without such a tool show the script as text (with a reference: a table with two columns) and give the path of the page. Around it only a few lines in the user's
+language: the story in one sentence, the length, the sources of the 2 or 3 strongest facts, one reminder that an honest sentence of their **own opinion** makes the video theirs (YouTube demotes mass-produced videos), and the question "Is this script final, or do you want to change something?".
+
+- "Script changes for ...": change exactly these lines, word for word, check a changed fact, show what changed.
+- "Make it better / funnier / shorter": go back into the script room, do not just swap words.
+- **Only a clear yes makes it final** ("... is final. Go on to the video."). Then step 2 begins.
+
+**First thing of step 2: ask for the size**, with your question tool if you have one (skip it only when they have already named it):
+
+1. **Short, 9:16**: upright, for TikTok, YouTube Shorts and Reels
+2. **Long, 16:9**: wide, for YouTube on a computer or TV
+3. **Both**: two finished videos with the same voice (no extra voice credit, but the drawing takes about twice as long)
+
+If the length of the script does not fit the size (a Short has at most 3 minutes), say so in the same question.
+
+## 3. The plan of the pictures
+
+```
+zam new <file> --format short|long|both [--music <the user's own file>] [--voice <voice id>] [--calm]
+```
+
+`--format` is the size they chose. `--calm` is for faith, grief, illness, memory and every other quiet subject, and whenever the user asks for a peaceful video: longer breaths between
 the sentences. In the plan: no fast cuts. Holy persons are never shown, not even as a
 shadow or from behind: only light, and the place. Religious sayings are checked at the source (book and number), and the user is told to let a scholar read the script.
 
@@ -93,7 +142,7 @@ so give them your deepest thinking, never a quick answer:
 6. **The clips**: all real clips are looked for and chosen by you now, before the approval (this costs nothing). After `NO REAL CLIP EXISTS FOR:` change these
    shots (another real thing, or a 3D scene) and run `zam new` again: the script never promises a picture that does not exist.
 
-## 3. The approval (never skip it)
+## 4. The approval of the pictures (never skip it)
 
 At `APPROVAL:` the engine has written the script, `video-N/1 Script/script.txt`. Read it, then show **all of it** in the chat exactly in its own form,
 in English (the voice stays in the words of the user), with only a few words of yours around it in the user's language:
@@ -115,7 +164,7 @@ Text on screen / Sound / Next scene
 This simple form is what the user wants to read. Do not add flow charts, prompts, frame numbers or tables to it. The details lie beside it and are only shown when they ask:
 `shooting-script.json` (story flow chart, every shot with time, frames, camera, VFX, SFX) and `ai-prompts.txt` (ready prompts for AI video tools).
 
-**Always give the script with an editor**, every time you show one (also a first draft in the chat), so that the user changes a word where they see it.
+**Always give the script with an editor**, every time you show one (also the words in step 1), so that the user changes a word where they see it.
 Run `zam edit video-N` (or `zam edit <script file>`; it reads `script.txt` and plain scenes with `[SCENE 1]` and `Voice:` or `Narration:`):
 
 - Your tools can show HTML in the chat (such as `show_widget`): show exactly the HTML it prints after `WIDGET FOR THE CHAT:`, and then do not print the whole script
@@ -126,16 +175,9 @@ The user gets back to you with a list "Script changes for ...". It is what they 
 again and tell them if it is wrong. Then show what changed in a few lines. Sending changes is not a yes to the video.
 
 Leave nothing vague: a shot that is not clear to you is not clear to the user, so change the plan first. Say that the times are an estimate until the
-voice is made. Add the length and how many ElevenLabs characters it will use. Remind them once that one honest sentence of their **own opinion** makes the video theirs (YouTube demotes mass-produced videos).
+voice is made. Add the length and how many ElevenLabs characters it will use.
 
-**Always ask for the size together with the script** (skip it only when the user has already named it), as one question with three choices, with your question
-tool if you have one:
-
-1. **Short, 9:16**: upright, for TikTok, YouTube Shorts and Reels
-2. **Long, 16:9**: wide, for YouTube on a computer or TV
-3. **Both**: two finished videos with the same voice (no extra voice credit, but the drawing takes about twice as long)
-
-Only the chosen size is made. Then wait. Their "yes" and their size have to be in the chat.
+If the size is not settled yet, the engine says `SHAPE:`; ask for it now, as in section 2. Only the chosen size is made. Then wait. Their "yes" has to be in the chat: the yes to the words was not a yes to the pictures and to the voice credit.
 
 - Yes: `zam go video-N --approved --format short|long|both`. With `both` the engine makes the 16:9 video in `video-N`, then goes on by itself with the 9:16 one in
   `video-N-short` (own folder, own DaVinci project). Its clips are chosen for the upright picture, and the scenes of its own come back to you as upright pictures:
@@ -144,7 +186,7 @@ Only the chosen size is made. Then wait. Their "yes" and their size have to be i
 - Changes to the words (from the editor or the chat): change the text and `zam new <file> --video video-N`. Voice and pictures of unchanged scenes are used again.
 - Changes only to the pictures: copy `video-N/1 Script/visual-script.txt`, change its `Visual:`, `B-roll:` or `Leads to:` lines and give that file to `zam new`.
 
-## 4. Making it
+## 5. Making it
 
 `zam go video-N` goes on until it needs you, and each run continues where the last one stopped. Drawing takes a while (roughly 10 to 30 minutes
 per minute of video on a laptop): run it in the background and tell the user what is happening now.
@@ -167,7 +209,7 @@ Say it in simple words and what helps. A key problem: the user checks `.env`. No
 A line `still not clear` means that a number could not be understood in the voice even after a second try: tell the user which one.
 ElevenLabs out of credit: stop and tell them; never switch the voice on your own.
 
-## 5. Handing over
+## 6. Handing over
 
 Run `zam open video-N`. In DaVinci Resolve Studio the project opens by itself. The free DaVinci does not let other programs in, so there the user
 clicks one thing: open any project, then **Workspace > Scripts > ZAM Video** (the button builds and opens the project; DaVinci must have been
@@ -205,7 +247,8 @@ their folder/
   cut, in no video and no style. But the important thing of a scene is heard when it happens (the sun's rays reach the ground, a stone is set, a coin falls,
   somebody smiles, people laugh, a serious fact lands), in the feeling of that moment, and then it is silent again. Most scenes have one such sound, never
   more than two; a video without any is wrong too. Music only when the user gives a file for it.
-- **The size is the user's choice**: short 9:16, long 16:9 or both, asked with every script, never guessed.
+- **The size is the user's choice**: short 9:16, long 16:9 or both, asked as soon as the script is final, never guessed.
+- **Script first**: no picture, voice or size before the words are final. A reference video is for learning; no video is made from its text.
 - **Every video new**: no fixed template, another order of pictures, another style. The engine remembers the last styles.
 - **Nothing is published by you.** Uploading is the user's own step.
 - Never delete a finished video or anything in the user's folder without their clear yes.

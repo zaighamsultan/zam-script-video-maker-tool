@@ -3,8 +3,11 @@
 A Claude skill that makes complete documentary-style YouTube videos on your own computer: script, real clips and photos, 3D scenes,
 voice, captions and sound, as a finished MP4 **and** a DaVinci Resolve project in which every piece can still be edited.
 
-You talk to Claude. Give it a topic, give it your own script, or let it find this week's top 9 trending topics. It writes the script, shows you what will
-be seen in every scene, waits for your yes, and makes the video.
+You talk to Claude: **start new project**. Then there are five ways to begin: your topic, 9 trending ideas of this week, a link to a video as a reference, a video file,
+or your own script. First comes the script alone: a new, fact-checked story that you can edit in the chat until it is final. Then you choose Short (9:16), Long (16:9) or both, see what
+will be shown in every scene, say yes, and get the video.
+
+A reference video is only for learning: what it says is shown beside the new script to read, and a script that repeats it word for word is refused.
 
 ## What you need
 

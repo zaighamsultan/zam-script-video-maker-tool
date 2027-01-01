@@ -1,12 +1,16 @@
 """ZAM Video from the command line. Claude runs these commands; a person can too.
 
   zam check                        what is installed, which keys are filled in, where the last video stands
+  zam start                        the five ways to begin a project, as a card for the chat
+  zam read <link | film.mp4>       what is said in a reference video, with times (only to read and to learn from)
   zam new script.txt               a new video from a voice-over text (or a visual script)
          [--video video-3]                   ... as a new version of that video
          [--format short|long|both] [--music song.mp3] [--voice <ElevenLabs voice id>]
   zam go [video-3] [--approved]    goes on until the next question, the approval or the end
          [--format short|long|both]          9:16, 16:9 or both with one voice (also later, for a finished video)
   zam edit [video-3 | script.txt]  the script with text fields: the user changes words themselves
+         [--beside reference.txt]            two columns: the reference to read, the new script to edit
+         [--own]                             (with new) the text comes from a video file that the user made themselves
   zam open [video-3]               brings the finished video into DaVinci Resolve
   zam setup                        .env, sound effects, DaVinci button (setup.ps1 / setup.sh call this)
 
@@ -59,9 +63,9 @@ def report(folder: Path) -> bool:
     return bool(ok and ready)
 
 
-def show_editor(editor, file: Path) -> int:
+def show_editor(editor, file: Path, reference: str = "") -> int:
     text = file.read_text(encoding="utf-8-sig")
-    print(f"PAGE FOR THE BROWSER: {editor.write(file.parent, text)}\nWIDGET FOR THE CHAT:\n{editor.widget(text)}")
+    print(f"PAGE FOR THE BROWSER: {editor.write(file.parent, text, reference)}\nWIDGET FOR THE CHAT:\n{editor.widget(text, reference)}")
     return 0
 
 
@@ -69,10 +73,12 @@ def main() -> int:
     for s in (sys.stdout, sys.stderr):
         s.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=["check", "setup", "new", "edit", "go", "open"])
+    p.add_argument("command", choices=["check", "setup", "start", "read", "new", "edit", "go", "open"])
     p.add_argument("what", nargs="?", default="")
     p.add_argument("--folder", default=os.getcwd())
     p.add_argument("--video", default="")
+    p.add_argument("--beside", default="")
+    p.add_argument("--own", action="store_true")
     p.add_argument("--format", choices=["short", "long", "both"], default="")
     p.add_argument("--music", default="")
     p.add_argument("--voice", default="")
@@ -88,7 +94,7 @@ def main() -> int:
         print(f"{'MADE   ' if env_file(folder) else 'KEPT   '} {folder / '.env'}")
     os.environ["ZAM_FOLDER"] = str(folder)
     sys.path.insert(0, str(HERE / "engine"))
-    from zam import davinci, deliver, editor, llm, make, own, sound, sources
+    from zam import davinci, deliver, editor, llm, make, own, reference, sound, sources
 
     try:
         if a.command == "setup":
@@ -101,13 +107,34 @@ def main() -> int:
             for name in make.videos()[:3]:
                 print(f"WORK    {name}: {make.Video(name).state.get('step')}")
             return 0 if ok else 1
+        if a.command == "start":
+            print("THE FIVE WAYS, WIDGET FOR THE CHAT:\n" + (HERE / "assets" / "start.html").read_text(encoding="utf-8"))
+            return 0
+        if a.command == "read":
+            if not a.what:
+                print("PROBLEM: which video? For example: read https://... or read film.mp4")
+                return 1
+            d, file = reference.read(a.what)
+            print(f"REFERENCE from a {d['from']}: \"{d['title']}\" by {d['by'] or 'unknown'}, {reference.clock(d['seconds'])}, language {d['language'] or 'unknown'}, {d['how']}"
+                  + (f", {d['views']:,} views" if d.get("views") else "") + f"\nWHAT IS SAID, WITH TIMES: {file}"
+                  + (f"\nWHAT IS SEEN (16 pictures, from left to right): {d['sheet']}" if d.get("sheet") else "")
+                  + ("\nA LINK: show the user its story in your own short words, scene by scene, never the text itself." if d["from"] == "link" else ""))
+            return 0
         if a.command == "edit" and Path(a.what or ".").is_file():
-            return show_editor(editor, Path(a.what))
+            if a.beside and not Path(a.beside).is_file():
+                print(f"PROBLEM: no such file: {Path(a.beside).resolve()}")
+                return 1
+            return show_editor(editor, Path(a.what), Path(a.beside).read_text(encoding="utf-8-sig") if a.beside else "")
         if a.command == "new":
             if not Path(a.what or ".").is_file():
                 print(f"PROBLEM: there is no script file {Path(a.what).resolve()}" if a.what else "PROBLEM: which script? For example: new script.txt")
                 return 1
             text = Path(a.what).read_text(encoding="utf-8-sig")
+            share, same = reference.close(text, a.own)
+            if share > reference.SHARE:
+                print(f"PROBLEM: {share:.0%} of this script stands word for word in a reference video. A reference is only to read. Write these sentences new, "
+                      "with another thought order and your own facts:\n" + "\n".join(f"- {s}" for s in same[:12]))
+                return 1
             music = Path(a.music).resolve() if a.music else ""
             if music and not music.exists():
                 print(f"PROBLEM: no such file: {music}")

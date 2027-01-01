@@ -9,6 +9,10 @@
 #ed summary{cursor:pointer;margin-top:10px;font-size:13px;color:var(--text-secondary)}
 #ed .f{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #ed .e{color:var(--text-danger);font-size:13px}
+#ed .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start}
+#ed .t{font-weight:500;margin:0 0 8px}
+#ed .r{border-left:2px solid var(--border);padding:0 0 0 12px;color:var(--text-secondary);line-height:1.6}
+#ed .r p{margin:0 0 10px}
 </style>
 <h2 class="sr-only">Script editor: change the text of any scene, then send the changes</h2>
 <div id="ed"></div>
@@ -21,7 +25,7 @@ const secs=x=>Math.round((x.match(/\S+/g)||[]).length/2.5+.5);
 const line=x=>x.trim().replace(/\s+/g,' ');
 function field(box,name,where,label,text){
   const id='f'+all.length,l=el('label','',label),a=el('textarea'),e=el('div','e');
-  l.htmlFor=id;a.id=id;a.rows=1;a.value=text;a.dataset.shareEdit=where;
+  l.htmlFor=id;a.id=id;a.dir='auto';a.rows=1;a.value=text;a.dataset.shareEdit=where;
   e.id=id+'e';e.setAttribute('aria-live','polite');a.setAttribute('aria-describedby',e.id);
   const f={a,e,name,where,text};all.push(f);
   a.oninput=()=>{e.textContent='';fit(a);a.classList.toggle('c',line(a.value)!==line(text));count()};
@@ -32,6 +36,11 @@ const time=el('span','m'),state=el('span','m'),clocks=[];
 time.setAttribute('aria-live','off');state.setAttribute('aria-live','polite');
 function count(){let t=0;for(const c of clocks){const s=secs(c.v.a.value);t+=s;c.n.textContent='about '+s+' s'}
   time.textContent='Whole video: about '+t+' s';const n=changed().length;state.textContent=n?n+(n>1?' changes':' change'):'No changes yet'}
+let main=ed;
+if(D.beside){const g=el('div','two'),r=el('div','r'),n=el('div');main=n;
+  r.append(el('div','t',D.beside.title),el('p','m','Only to read: no video is made from this side.'));
+  D.beside.parts.forEach(([at,x])=>{const p=el('p');p.dir='auto';if(at)p.append(el('b','',at+'  '));p.append(x);r.append(p)});
+  n.append(el('div','t','Your new script'));g.append(r,n);ed.append(g)}
 D.scenes.forEach(s=>{
   const b=el('div','s'),h=el('div','h'),n=el('span','m');
   h.append(el('span','','Scene '+s.id+(s.title?': '+s.title:'')),n);b.append(h);
@@ -39,18 +48,22 @@ D.scenes.forEach(s=>{
   if(s.more.length){const d=el('details');d.append(el('summary','','Pictures and camera'));
     s.more.forEach(([w,x])=>field(d,w,'Scene '+s.id+', '+w,w,x));
     d.ontoggle=()=>d.querySelectorAll('textarea').forEach(fit);b.append(d)}
-  ed.append(b)});
-const last=el('div','s');field(last,'Note','Note','Anything else to change? Write it here',' '.trim());ed.append(last);
+  main.append(b)});
+const last=el('div','s');field(last,'Note','Note','Anything else to change? Write it here',' '.trim());main.append(last);
 const foot=el('div','f'),go=el('button','',window.sendPrompt?'Put my changes in the message ↗':'Copy my changes');
-foot.append(go,state,time);ed.append(foot);
-go.onclick=async()=>{
+foot.append(go);
+if(D.draft){const ok=el('button','',window.sendPrompt?'This script is final, next step ↗':'Copy: this script is final');foot.append(ok);ok.onclick=()=>send(true)}
+foot.append(state,time);ed.append(foot);
+go.onclick=()=>send(false);
+async function send(final){
   const c=changed(),bad=all.find(f=>f.name==='Voice'&&!line(f.a.value));
   if(bad){bad.e.textContent='This scene has no voice. Write a line, or ask in the note to remove the scene.';bad.a.focus();return}
-  if(!c.length){state.textContent='Change a text first';return}
-  const t='Script changes for "'+D.title+'":\n'+c.map(f=>'- '+f.where+': '+(line(f.a.value)||'(remove)')).join('\n');
-  if(window.sendPrompt){window.sendPrompt(t);state.textContent='Your changes are in the message box. Send it.';return}
+  if(!c.length&&!final){state.textContent='Change a text first';return}
+  const t=(c.length?'Script changes for "'+D.title+'":\n':'')+c.map(f=>'- '+f.where+': '+(line(f.a.value)||'(remove)')).join('\n')+
+    (final?(c.length?'\n':'')+'The script "'+D.title+'" is final'+(c.length?' with these changes':'')+'. Go on to the video.':'');
+  if(window.sendPrompt){window.sendPrompt(t);state.textContent='It is in the message box. Send it.';return}
   try{await navigator.clipboard.writeText(t)}catch(_){const x=el('textarea');x.value=t;document.body.append(x);x.select();document.execCommand('copy');x.remove()}
-  state.textContent='Copied. Paste it into the chat with Claude.'};
+  state.textContent='Copied. Paste it into the chat with Claude.'}
 count();requestAnimationFrame(()=>all.forEach(f=>fit(f.a)));addEventListener('resize',()=>all.forEach(f=>fit(f.a)));
 })();
 </script>
