@@ -99,3 +99,25 @@ def test_the_proof_gets_time_to_be_read_and_a_scene_one_clip(monkeypatch):
     monkeypatch.setattr(llm, "ask_json", lambda *a, **k: {"shots": [{"shot": n, "see": "s", "camera": "c", "broll": f"clip {n}"} for n in names]})
     story.picture_story(s, rows, names)
     assert [sum(bool(p["broll"]) for p in s.options["pictures"] if p["scene"] == i) for i in (1, 2)] == [1, 1]
+
+
+FREE = """<p>Short one.</p><p id="a">The <span>1,234-metre&#160;(4,049&nbsp;ft)</span> long bridge is the longest since 1979.<sup class="reference"><a href="#n">[1]</a></sup>
+It stands in the <a href="/v">green valley</a>. <style>p{}</style>People walk over it.</p>"""
+
+
+def test_a_free_article_is_shown_with_its_whole_real_paragraph(monkeypatch):
+    monkeypatch.setattr(Answer, "text", FREE)
+    url, quote = "https://en.wikipedia.org/wiki/Bridge", "1,234-metre (4,049 ft) long bridge is the longest since 1979."
+    whole = "The 1,234-metre (4,049 ft) long bridge is the longest since 1979. It stands in the [[green valley]]. People walk over it."
+    assert proof.paragraph(url, quote) == whole
+    assert proof.paragraph("https://museum.example/bridge", quote) == ""  # nobody gave that text away: only the short quote
+    monkeypatch.setattr(proof, "ROOM", 18)
+    assert proof.paragraph(url, quote) == whole.rsplit(" People", 1)[0]  # shortened by whole sentences, never inside one
+    s = script_writer.parse_formatted(TEXT.replace("The bridge is 1,234 m long | Valley Museum | Our bridge | | https://museum.example/bridge", f"{quote} | Wikipedia | Bridge | | {url}"), "en")
+    assert proof.check(s) == [] and "[[green valley]]" in proof.const(s.scenes[1].proof)
+    assert any("CC BY-SA 4.0" in x and url in x for x in publish.credits_lines(proof.ledger(s)))
+
+
+def test_only_texts_that_are_free_count_as_free():
+    assert proof.licence("https://www.nasa.gov/x") and proof.licence("https://de.wikipedia.org/wiki/X")
+    assert not any(proof.licence(u) for u in ("https://apod.nasa.gov/x", "https://notwikipedia.org/x", "https://wikipedia.org.example.com/x", "https://www.bbc.com/x"))

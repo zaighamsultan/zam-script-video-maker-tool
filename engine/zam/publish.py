@@ -31,7 +31,7 @@ def credits_lines(assets: list[Asset]) -> list[str]:
         elif a.kind == "audio":
             lines.append(f"• {a.title}: {a.source}")
         elif a.kind == "quote":
-            lines.append(f"• Source of \"{a.extra['quote']}\": {a.source}, {a.title} ({a.url})")
+            lines.append(f"• Source of \"{a.extra['quote']}\": {a.source}, {a.title} ({a.url})" + (f", text: {a.license} {a.license_url}".rstrip() if a.license != "Short quotation with its source" else ""))
         elif a.kind == "font":
             lines.append(f"• Font: {a.title} ({a.license})")
     lines += [f"• Photos ({what}): {', '.join(dict.fromkeys(names))} / {source}" for (what, source), names in sets.items()]

@@ -87,9 +87,9 @@ export default function Scene({ t, dur, items, tall }: OwnProps) { return <> ...
 
 `../motion/proof` (one line of a real source, with a marker running over it; only in the scene whose question says PROOF)
 - `const PROOF = {...}` is the line from the question, letter for letter. The engine compares it; a source that it has not found on its page is never shown.
-- `Page {...PROOF, pos, rot, w, k, ink}`: a neutral sheet, upright and looking to +z, 1.25 * w high. `k` 0..1 = how far the marker has run over the whole line. No logo, no copied layout. With an empty source it says KEY POINT and names nobody.
+- `Page {...PROOF, pos, rot, w, k, ink}`: a sheet, upright and looking to +z. When PROOF has a `paragraph` (free text) it is an article like on a web page, 1.56 * w high: title, photo, the whole real paragraph with blue links, and only the line is marked. Give it `photo={p.pictures[0]}`, `caption={items[0]?.credit}` (the credit must be there), `focus` 0 top .. 1 bottom of the photo, and `pic: !!items[0]?.src` in the place, the same for `markAt` and `quoteAt`. Else it is a neutral sheet, 1.25 * w high, with the line alone. `k` 0..1 = how far the marker has run over the whole line. No logo, no copied layout. With an empty source it says KEY POINT and names nobody.
 - `markAt(PROOF, {pos, rot, w}, k)` = where the marker is now (for `Marker {tip, to}` and his hand), `quoteAt(PROOF, {pos, rot, w})` = the middle of the line (look there).
-- Close enough that the line fills three quarters of the width; done by second 2.3, then at least a second to read it.
+- Close enough that the sheet fills nine tenths of the width; done by second 2.3, then at least a second to read it.
 
 `../motion/scenes`: `Fire`, `Wheel`, `Engine` (what earlier ages brought).
 

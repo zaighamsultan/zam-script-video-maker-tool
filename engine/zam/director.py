@@ -220,8 +220,10 @@ HOW TO WRITE THE PLAN
   [] where nothing fits or silence says more; not the same sound in two scenes that follow each other. A scene with "own" names its sound later, leave it [] there.
 - proof: the one line of a real source that the viewer sees with a marker running over it (rules under PROOF). Look the page up on the web now, open it, and copy the
   words letter for letter: the engine opens the page too and sends the plan back when they do not stand there. scene = the scene that says this fact; give that scene an own visual
-  for it, at least 5 words or its end long, in which the hero lays the page before him and draws the marker over the line. quote = 3 to 14 words that stand together; source = who says it
+  for it, at least 5 words or its end long, in which the hero lays the page before him and draws the marker over the line. quote = 3 to 14 words that stand together (Wikipedia up to 20, best one whole sentence); source = who says it
   ("NASA", "Guinness World Records", "Elon Musk on X"); title = the title of the page; date = when it was published, "" if it is not given; url = the full https address.
+  Look for a Wikipedia article first, or a page of NASA, NOAA or USGS: their text is free, so the whole real paragraph is shown like on the web page, and only the line is marked. Check
+  with a second source that the line is true. That visual gets one item with the word it comes on and, in image, the name of the real thing, for the photo in the article.
   When no trustworthy page says it in words that fit, write one true line of your own in quote, in English, and leave source, title, date and url empty: the paper
   then shows it as the channel's own KEY POINT. Never name a source or a person who did not write exactly these words.
   Only a story that claims nothing (a tale, a feeling, the user's own memory) has none: scene 0 and five empty texts.

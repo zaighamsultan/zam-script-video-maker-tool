@@ -245,7 +245,8 @@ their folder/
 - **Real, not generated**: no AI-made human faces, no real person saying or doing what they did not. One look over the whole video.
 - **True**: no invented fact, quote, source or headline.
 - **One proof in every factual video**: for the strongest claim the viewer sees a sheet with the name of a real source, and a marker runs over its one line (3 to 14 words). You look the page up, the engine
-  opens it and compares the words (also a post on X). The line in the visual script: `Proof: words | source | title of the page | date | https address`. Facebook and Instagram cannot be read: take a page that
+  opens it and compares the words (also a post on X). The line in the visual script: `Proof: words | source | title of the page | date | https address`. **Take a Wikipedia article (or a page of NASA, NOAA, USGS) first**: its text is free, so
+  the viewer sees a whole article page with photo and paragraph, and only the one line is marked; give the label of that visual a photo search (`The Record@word#name of the thing`). Facebook and Instagram cannot be read: take a page that
   quotes the post. Nothing fits? `Proof: one true line of our own | | | |`: the paper then names nobody. Never make up a source, and never make the sheet look like the original page.
 - **Script word for word** once approved. Numbers and years are spoken in English in every language; labels on screen are English; the
   spoken captions are one line at the bottom, Roman letters for Urdu and Hindi.
