@@ -89,7 +89,7 @@ export on the Deliver page. An existing project is never changed. If the button 
 ```
 zam check                      what is ready, which keys are filled in
 zam new script.txt             a new video from a script
-zam go video-1 --approved      make it
+zam go video-1 --approved --format short|long|both      make it: 9:16, 16:9, or both with one voice (the second one in video-1-short)
 zam edit video-1               the script with text fields, to change words yourself
 zam open video-1               bring it into DaVinci Resolve
 ```

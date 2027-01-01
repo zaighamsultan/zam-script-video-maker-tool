@@ -14,7 +14,7 @@ import subprocess
 from pathlib import Path
 from typing import Callable
 
-from . import config, draw, eyes, llm, sfx
+from . import config, draw, eyes, llm, nature, sfx
 
 HOME = config.RENDERER / "src" / "own"
 GUIDE = config.SKILL / "references" / "own-scenes.md"
@@ -105,7 +105,7 @@ def _facts(scene, motion: dict, layer: dict, timeline: dict, file: Path, camera:
     return "\n".join([f"## FILE: {file}", f"What happens: {motion['text']}", f"The whole sentence: {scene.narration}",
                       f"Length (dur): {layer['duration']:.2f} s. Heard, with its second in this scene: {', '.join(heard) or 'nothing'}",
                       "Beats: " + ("; ".join(beats) or "none"), f"The camera the user has approved, beat by beat, build exactly this: {camera or 'free'}", f"Next picture: {scene.bridge.get('link', '') or 'free'}",
-                      "Sounds: silence is right. Name one only when it is heard in this very event (a drop falls, a door shuts) or a title opens; at most two, best in a pause of the voice. Never wind, whoosh or boom",
+                      "Sounds: give the important thing of this scene its own sound, on the second it is seen (rays reach the ground, a stone is set, somebody smiles); one is usual, two at the most, then silence again. Nothing fits, or the voice speaks of silence: []. Never wind, whoosh or boom",
                       f"Shape of the video: {timeline['width']} x {timeline['height']}"])
 
 
@@ -120,7 +120,7 @@ def build(work: Path, script, timeline: dict, edits: dict, d: Path, log: Callabl
         log(f"✍️ {len(missing)} scenes of its own are to be written")
         _question(folder, [f"WRITE {len(missing)} SCENE FILE(S), each to the path after FILE. First read {GUIDE} (building blocks, rules, worked examples).",
                            *[_facts(*made[o["own"]], o, timeline, files[o["own"]], _camera(script, o, edits["overlays"])) for o in missing],
-                           "Sounds that can be named in SOUNDS: " + ", ".join(sorted(sfx.NAMES))], files[missing[0]["own"]])
+                           "Sounds that can be named in SOUNDS, and when each one fits: " + nature.choices()], files[missing[0]["own"]])
     names = sorted(files)
     install(folder, names)
     note = folder / "checked.json"

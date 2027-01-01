@@ -200,7 +200,7 @@ def to_dict(script: Script, timeline: dict, overlays: list[dict], real: bool, fi
     if script.options.get("pictures"):
         out.setdefault("story", {})["what the pictures tell, read in one go"] = " ".join(dict.fromkeys(r["see"] for r in rows))
     out["whole video"] = {"colour": f"{grading.LOOKS[grade.get('look', 'none')][0]}, light film grain, every picture on the whole screen",
-                          "captions": "one line at the bottom, a border round the word that is spoken", "sound": "silence behind the voice; an effect only at the event it belongs to"}
+                          "captions": "one line at the bottom, a border round the word that is spoken", "sound": "silence behind the voice; the important thing of a scene has its own sound, then it is silent again"}
     made = prompts.clips(script, rows, numbers(rows))
     if made:
         out["make it with AI"] = {"tool": "any image or video generator", "the same text for copy and paste": f"{deliver.SCRIPT}/{prompts.FILE}",

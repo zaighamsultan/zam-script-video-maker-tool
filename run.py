@@ -3,8 +3,9 @@
   zam check                        what is installed, which keys are filled in, where the last video stands
   zam new script.txt               a new video from a voice-over text (or a visual script)
          [--video video-3]                   ... as a new version of that video
-         [--format long|short] [--music song.mp3] [--voice <ElevenLabs voice id>]
+         [--format short|long|both] [--music song.mp3] [--voice <ElevenLabs voice id>]
   zam go [video-3] [--approved]    goes on until the next question, the approval or the end
+         [--format short|long|both]          9:16, 16:9 or both with one voice (also later, for a finished video)
   zam edit [video-3 | script.txt]  the script with text fields: the user changes words themselves
   zam open [video-3]               brings the finished video into DaVinci Resolve
   zam setup                        .env, sound effects, DaVinci button (setup.ps1 / setup.sh call this)
@@ -72,7 +73,7 @@ def main() -> int:
     p.add_argument("what", nargs="?", default="")
     p.add_argument("--folder", default=os.getcwd())
     p.add_argument("--video", default="")
-    p.add_argument("--format", choices=["long", "short"], default="")
+    p.add_argument("--format", choices=["short", "long", "both"], default="")
     p.add_argument("--music", default="")
     p.add_argument("--voice", default="")
     p.add_argument("--calm", action="store_true")
@@ -138,8 +139,9 @@ def main() -> int:
         if not keys_ready():
             print(f"KEYS    not filled in yet: the plan can be made, the pictures and the voice need the keys in {folder / '.env'}")
         print(f"VIDEO   {video.name}")
-        video.go(a.approved)
-        print(f"DONE    {video.folder}. Next: open {video.name}")
+        video.go(a.approved, a.format if a.command == "go" else "")
+        both = [video.name, *(n for n in make.videos() if n != video.name and make._base(n) == video.name)] if video.state.get("shape") == "both" else [video.name]
+        print("\n".join(f"DONE    {folder / n}. Next: open {n}" for n in both))
         return 0
     except llm.Waiting as q:
         print(f"QUESTION: read {q.question}, look at its pictures, write the answer to {q.answer}, then run: go {video.name}")

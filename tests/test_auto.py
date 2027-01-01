@@ -20,6 +20,11 @@ TIMELINE = {"fps": 30, "durationInFrames": 300,
                        {"id": 3, "durationInFrames": 100}]}
 
 
+def test_every_sound_says_when_it_fits():
+    from zam import nature, sfx
+    assert set(nature.WHEN) == set(sfx.NAMES)
+
+
 def test_silence_first_only_chosen_sounds_stay():
     from zam import sfx, sound
     say = lambda name, scene, **k: {"type": "sfx", "src": f"sfx:{name}", "anchorScene": scene, **k}  # noqa: E731

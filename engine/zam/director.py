@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from typing import Callable
 
-from . import history, llm, rules, sfx, story, words_en
+from . import history, llm, nature, rules, sfx, story, words_en
 from .models import YOUR_TAKE_MARKER, Scene, Script
 
 # ---------------------------------------------------------------- 1) سینز (الفاظ وہی رہتے ہیں)
@@ -211,8 +211,9 @@ HOW TO WRITE THE PLAN
 - on_screen: 2 to 5 strong English words, only for scenes without a visual; otherwise "".
 - cards: 0 or 1 per scene, only a fact said in that scene (stat, date, place, name, headline with its real, named source). No card
   in a scene whose visual already shows it.
-- sounds: [] for most scenes, silence is right. One only where the event itself is heard (a knock, a page, a drop, thunder) or a title
-  opens, on exactly that word; at most one scene in three. A scene with "own" names its sound later, leave it [] there.
+- sounds: the one sound of the important thing of this scene, on exactly the word at which it is seen. Choose by the event and its feeling:
+  {nature.choices()}.
+  [] where nothing fits or silence says more; not the same sound in two scenes that follow each other. A scene with "own" names its sound later, leave it [] there.
 - title: a short English title. description: 2 or 3 sentences. tags: 8 to 15.
 
 BEFORE YOU ANSWER, go through your plan shot by shot and ask

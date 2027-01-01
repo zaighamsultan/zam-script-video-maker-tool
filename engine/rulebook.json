@@ -135,12 +135,13 @@
       ]
     },
     "sound": {
-      "title": "SOUND: SILENCE FIRST, THE VOICE IN FRONT",
+      "title": "SOUND: SILENCE BEHIND THE VOICE, AND THE RIGHT SOUND FOR WHAT MATTERS",
       "rules": [
         "The background is silent. No wind, no air, no hum, no bed of noise under the video, in no video. The voice is always the clearest thing that is heard; every word reaches the listener.",
-        "A sound effect is the exception. It is allowed only at the opening, at the closing, when a title appears, or for the one event of a scene that would feel broken without it: the drop that falls, the door that shuts, the thunder that arrives. When in doubt, leave it out. Most scenes have none.",
-        "Never a sound because the picture changes: no whoosh, no gust, no riser, no boom, no beep at a cut or a camera flight.",
-        "The one sound is clear, real and soft, exactly on the frame of its event, best in the silence right after a sentence, and it rings out to the end. If the voice says that nothing was heard, nothing is heard.",
+        "The important thing of a scene is heard when it happens: the rays of the sun reach the ground, a stone is set, a coin falls, a door shuts, somebody smiles, people laugh, a serious fact lands. This keeps the eye on the picture. Most scenes have one such sound, a few have two, and some stay silent on purpose. A video without any sound effect is as wrong as one that is full of them.",
+        "The sound has the feeling of its moment: warm for a smile, low and slow for a serious fact, small and bright for something that shines. Never a funny sound in a serious moment. In a holy story only the natural sounds of things (a page, a coin, a door, a knock), no instrument and no chime. The same sound is not heard in two scenes that follow each other.",
+        "After each sound it is silent again: a sound is short, it never runs on under the next sentence. Never a sound because the picture changes: no whoosh, no gust, no riser, no boom, no beep at a cut or a camera flight.",
+        "Every sound is clear, real and soft, exactly on the frame of its event, best in the silence right after a sentence, and it rings out to the end. If the voice says that nothing was heard, nothing is heard.",
         "An animal or weather sound is a real recording under a free licence, only when the narration speaks of it."
       ]
     },
@@ -210,6 +211,6 @@
     "Are the joins different from each other, each with a reason in the story?",
     "Are all real pictures on the whole screen, without any frame around them?",
     "Is every spoken word clear, above all the numbers: eight and not eat, ten and not teen?",
-    "Is it silent behind the voice, and does every sound effect belong to one event that would feel broken without it?"
+    "Is it silent behind the voice, does the important thing of the scene have its own fitting sound, and is it silent again after it?"
   ]
 }

@@ -18,7 +18,7 @@ import { Atmosphere, Cam, ease, type V3 } from "../motion/kit";
 import { Counter, type OwnProps } from "../motion/parts";
 import { Exit } from "../motion/bridge";
 
-export const SOUNDS = [{"name": "drop", "at": 2.4, "volume": 0.9, "seconds": 2.4}];   // JSON; [] is right for most scenes
+export const SOUNDS = [{"name": "drop", "at": 2.4, "volume": 0.9, "seconds": 2.4}];   // JSON; the sound of the important thing
 
 export default function Scene({ t, dur, items, tall }: OwnProps) { return <> ... </>; }
 ```
@@ -29,9 +29,9 @@ export default function Scene({ t, dur, items, tall }: OwnProps) { return <> ...
 - The camera always moves a little, and with a reason: it follows what moves, or pulls back to show the result. question.md gives the way of the
   camera that the user approved, beat by beat: build exactly this with `track()` on `pos` and `look`, as one flight without a jump.
   FROM THE TOP = high above and looking down steeply (55 to 80 degrees), so that the ground plan, the rows or the road are seen.
-- **Sound: silence first.** `SOUNDS` stays `[]` unless this event would feel broken without its sound (the drop falls, the door shuts, the thunder
-  arrives) or a title opens. Then one sound, two at the most, exactly on the frame of the event, best after the last word, where the engine has
-  left a pause. Never wind, whoosh, riser or boom (they do not exist here any more), never a sound for a camera flight or a cut. `volume` 1 is already a little
+- **Sound: silence behind the voice, and the right sound for what matters.** The important thing of the scene has its own sound in `SOUNDS`, exactly on the
+  frame where it is seen: rays reach the ground (`sun`), a stone is set (`build`), somebody smiles (`smile`), a serious fact lands (`serious`), a drop falls.
+  One is usual, two at the most, then silence again. `[]` only where nothing fits or the silence itself is the story. question.md tells when each sound fits. Never wind, whoosh, riser or boom (they do not exist here any more), never a sound for a camera flight or a cut. `volume` 1 is already a little
   below the voice, and the engine lowers it by itself while somebody speaks. Clean examples: `one_drop.tsx`, `sound_travels.tsx`.
 - Keep the lowest fifth of the picture free for the captions. Text on the screen: English, short, large.
 - `<Exit pos w h />` marks the thing out of which the next scene comes. Choose the smallest exact thing (one eye, one window, the crack), and

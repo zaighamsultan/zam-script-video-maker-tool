@@ -22,6 +22,7 @@ QUIET = {True: 0.9, False: 0.4}  # calm or not: the silence after a scene of its
 CALM = 0.8  # the same for a quiet, serious subject (new --calm): the listener needs time to feel a sentence
 LOOKS = 2  # how often weak shots are replaced after a look at them
 KEEP = 3   # unfinished work of this many videos stays on the disk (it can be made again from the script)
+SHAPES = {"short": "9:16 upright, for TikTok, YouTube Shorts and Reels", "long": "16:9 wide, for YouTube and the computer", "both": "both videos, with the same voice"}
 CLASSIC = ["#E8B04A", "#E0713C", "#4FB39A", "#D9534F", "#6FA8DC"]
 
 
@@ -38,6 +39,11 @@ def videos() -> list[str]:
     """Newest work first."""
     found = [p for p in _shelf().glob("video-*") if (p / "state.json").exists()]
     return [p.name for p in sorted(found, key=lambda p: (p / "state.json").stat().st_mtime, reverse=True)]
+
+
+def _base(name: str) -> str:
+    """video-3-short is the upright twin of video-3 (and video-3-long the wide one)."""
+    return name.removesuffix("-short").removesuffix("-long")
 
 
 def next_name() -> str:
@@ -63,13 +69,14 @@ class Video:
 
     # ------------------------------------------------------------ 1) the plan
 
-    def new(self, text: str, fmt: str = "long", music: str = "", voice: str = "", calm: bool = False) -> None:
+    def new(self, text: str, fmt: str = "", music: str = "", voice: str = "", calm: bool = False) -> None:
         """A new script for this video (also a changed one: what stays the same is not made again)."""
         self.work.mkdir(parents=True, exist_ok=True)
         (self.work / "input.txt").write_text(text, encoding="utf-8")
         for f in ("choose.json", "edit.json", "script.json"):
             (self.work / f).unlink(missing_ok=True)
-        self.save(step="plan", format=fmt or self.state.get("format", "long"), music=music or self.state.get("music", ""),
+        shape = fmt or self.state.get("shape", "")  # empty: the user is asked when they see the script
+        self.save(step="plan", shape=shape, format="short" if shape == "short" else "long", music=music or self.state.get("music", ""),
                   voice=voice or self.state.get("voice", ""), calm=calm or self.state.get("calm", False), look=0, tried=[], layers="")
 
     def plan(self) -> None:
@@ -175,19 +182,62 @@ class Video:
 
     # ------------------------------------------------------------ run
 
-    def go(self, approved: bool = False) -> None:
+    def _shape(self, shape: str) -> None:
+        """The user has chosen: the plan stays, real clips are looked for again in the new shape (upright clips for an upright video)."""
+        fmt = "short" if shape == "short" else "long"
+        if fmt != self.state["format"]:
+            for f in ("picks.json", "choose.json", "edit.json"):
+                (self.work / f).unlink(missing_ok=True)
+            script = self.script
+            script.options["formats"] = [fmt]
+            script.save(self.work / "script.json")
+        self.save(shape=shape, format=fmt)
+
+    def twin(self) -> Video:
+        """The same video in the other shape: script, voice and own scenes are taken over, so it costs no voice credit; clips and pictures are made for it."""
+        other = "long" if self.state["format"] == "short" else "short"
+        two, told = Video(f"{self.name}-{other}", self.log), hashlib.sha1((self.work / "script.json").read_bytes()).hexdigest()[:12]
+        if two.state.get("twin_of") == told:
+            return two
+        two.work.mkdir(parents=True, exist_ok=True)
+        for f in ("choose.json", "edit.json"):
+            (two.work / f).unlink(missing_ok=True)
+        for f in ("input.txt", "readings.json"):
+            if (self.work / f).exists():
+                shutil.copy2(self.work / f, two.work / f)
+        for part, kinds in (("audio", "*"), ("questions", "*.json"), ("own", "s*_*.tsx")):
+            (two.work / part).mkdir(exist_ok=True)
+            for f in (self.work / part).glob(kinds):
+                shutil.copy2(f, two.work / part / f.name)
+        for f in (two.work / "audio").glob("*.json"):  # a recording knows its own place
+            note = json.loads(f.read_text(encoding="utf-8"))
+            note["path"] = str(two.work / "audio" / Path(note["path"]).name)
+            f.write_text(json.dumps(note, ensure_ascii=False, indent=1), encoding="utf-8")
+        script = self.script
+        script.options["formats"] = [other]
+        script.save(two.work / "script.json")
+        two.save(**{k: self.state[k] for k in ("music", "voice", "style", "calm") if k in self.state}, step="make", shape=other, format=other, look=0, tried=[], layers="", counted=True, twin_of=told)
+        return two
+
+    def go(self, approved: bool = False, shape: str = "") -> None:
         if self.state.get("step") == "plan":
             self.plan()
         if self.state["step"] == "clips":
             self.clips()
         if self.state["step"] == "approve":
             if not approved:
-                raise Stop(f"APPROVAL: show the user the narration and what is seen in every scene. Only after a clear yes run: go {self.name} --approved. "
-                           f"For changes: write the new text to a file and run: new <file> --video {self.name}")
+                raise Stop(f"APPROVAL: show the user the narration and what is seen in every scene. Only after a clear yes run: go {self.name} --approved --format short|long|both. "
+                           f"For changes: write the new text to a file and run: new <file> --video {self.name}"
+                           + ("" if self.state.get("shape") else "\n" + self._ask_shape()))
+            if not (shape or self.state.get("shape")):
+                raise Stop(self._ask_shape())
+            self._shape(shape or self.state["shape"])
             script = self.script
             script.approved = True
             script.save(self.work / "script.json")
             self.save(step="make")
+        elif shape and shape != self.state["format"] and _base(self.name) == self.name:  # asked for later: the other shape is added
+            self.save(shape="both")
         done = self.folder / "final-video.mp4"
         if self.state["step"] not in ("plan", "clips", "approve") and done.exists() and any(f.stat().st_mtime > done.stat().st_mtime for f in (self.work / "own").glob("s*_*.tsx")):
             self.save(step="make")  # a scene was corrected after the video was ready: draw what changed again
@@ -195,11 +245,21 @@ class Video:
             self.make()
         if self.state["step"] == "check":
             self.check()
+        if self.state.get("shape") == "both" and self.state["step"] == "done":  # the first one is ready, now the same in the other shape
+            two = self.twin()
+            self.log(f"THE OTHER SHAPE: {two.name}")
+            two.go()
+
+    def _ask_shape(self) -> str:
+        return ("SHAPE: ask the user together with the script which video they want: " + "; ".join(f"{k} = {v}" for k, v in SHAPES.items())
+                + f". Then run: go {self.name} --approved --format short|long|both")
 
 
 def tidy() -> list[str]:
     """Work files of old videos go; the finished videos in the user's folder are never touched."""
-    gone = videos()[KEEP:]
+    names = videos()
+    kept = list(dict.fromkeys(_base(n) for n in names))[:KEEP]
+    gone = [n for n in names if _base(n) not in kept]
     for name in gone:
         shutil.rmtree(_shelf() / name, ignore_errors=True)
     return gone

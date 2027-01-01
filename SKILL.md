@@ -58,8 +58,8 @@ Ask the user (skip it when their message already answers it):
    source with its date. Never list from memory. No gossip about private people, no topic that needs other people's footage. The user
    picks a number.
 
-If it is not clear from their words, also settle in the same question: the language, the length (default about 60 seconds) and
-the shape (`long` 16:9 is the default, `short` is 9:16).
+If it is not clear from their words, also settle in the same question: the language and the length (default about 60 seconds).
+The size of the video (short, long or both) is asked later, together with the script.
 
 ## 2. The script
 
@@ -70,10 +70,10 @@ not change a word without their yes.
 Save the text as UTF-8 in a temporary file outside the user's folder, then:
 
 ```
-zam new <file> [--format long|short] [--music <the user's own file>] [--voice <voice id>] [--calm]
+zam new <file> [--format short|long|both] [--music <the user's own file>] [--voice <voice id>] [--calm]
 ```
 
-`--calm` is for faith, grief, illness, memory and every other quiet subject, and whenever the user asks for a peaceful video: longer breaths between
+`--format` only when the user has already said which size they want; otherwise leave it out and ask at the approval. `--calm` is for faith, grief, illness, memory and every other quiet subject, and whenever the user asks for a peaceful video: longer breaths between
 the sentences. In the plan: no fast cuts. Holy persons are never shown, not even as a
 shadow or from behind: only light, and the place. Religious sayings are checked at the source (book and number), and the user is told to let a scholar read the script.
 
@@ -127,9 +127,20 @@ again and tell them if it is wrong. Then show what changed in a few lines. Sendi
 
 Leave nothing vague: a shot that is not clear to you is not clear to the user, so change the plan first. Say that the times are an estimate until the
 voice is made. Add the length and how many ElevenLabs characters it will use. Remind them once that one honest sentence of their **own opinion** makes the video theirs (YouTube demotes mass-produced videos).
-Then wait. Their "yes" has to be in the chat.
 
-- Yes: `zam go video-N --approved`
+**Always ask for the size together with the script** (skip it only when the user has already named it), as one question with three choices, with your question
+tool if you have one:
+
+1. **Short, 9:16**: upright, for TikTok, YouTube Shorts and Reels
+2. **Long, 16:9**: wide, for YouTube on a computer or TV
+3. **Both**: two finished videos with the same voice (no extra voice credit, but the drawing takes about twice as long)
+
+Only the chosen size is made. Then wait. Their "yes" and their size have to be in the chat.
+
+- Yes: `zam go video-N --approved --format short|long|both`. With `both` the engine makes the 16:9 video in `video-N`, then goes on by itself with the 9:16 one in
+  `video-N-short` (own folder, own DaVinci project). Its clips are chosen for the upright picture, and the scenes of its own come back to you as upright pictures:
+  judge them anew, what was wide is now narrow. Turn the camera with `tall` until the whole event is inside the picture.
+- The other size of a finished video, asked for later: `zam go video-N --format both`.
 - Changes to the words (from the editor or the chat): change the text and `zam new <file> --video video-N`. Voice and pictures of unchanged scenes are used again.
 - Changes only to the pictures: copy `video-N/1 Script/visual-script.txt`, change its `Visual:`, `B-roll:` or `Leads to:` lines and give that file to `zam new`.
 
@@ -190,9 +201,11 @@ their folder/
 - **True**: no invented fact, quote, source or headline.
 - **Script word for word** once approved. Numbers and years are spoken in English in every language; labels on screen are English; the
   spoken captions are one line at the bottom, Roman letters for Urdu and Hindi.
-- **Silence first, the voice in front**: no wind, hum or any other bed under the video, no whoosh, gust, riser or boom at a cut, in no video and no
-  style. A sound effect is the exception: at the opening, the closing, a title, or the one event of a scene that would feel broken without it
-  (the drop, the door, the thunder). Most scenes have none. When in doubt, leave it out. Music only when the user gives a file for it.
+- **Silence behind the voice, and the right sound for what matters**: no wind, hum or any other bed under the video, no whoosh, gust, riser or boom at a
+  cut, in no video and no style. But the important thing of a scene is heard when it happens (the sun's rays reach the ground, a stone is set, a coin falls,
+  somebody smiles, people laugh, a serious fact lands), in the feeling of that moment, and then it is silent again. Most scenes have one such sound, never
+  more than two; a video without any is wrong too. Music only when the user gives a file for it.
+- **The size is the user's choice**: short 9:16, long 16:9 or both, asked with every script, never guessed.
 - **Every video new**: no fixed template, another order of pictures, another style. The engine remembers the last styles.
 - **Nothing is published by you.** Uploading is the user's own step.
 - Never delete a finished video or anything in the user's folder without their clear yes.

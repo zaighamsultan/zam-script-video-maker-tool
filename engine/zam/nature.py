@@ -169,12 +169,81 @@ def radio_crackle():
     return _room(x + 0.9 * np.sin(2 * np.pi * 320 * t) * np.exp(-90 * t), 0.4, 0.1)
 
 
+def _tones(t, notes):
+    """Struck tones: (Hz, strength, how fast it fades, second it begins)."""
+    np = _np()
+    x = np.zeros(len(t))
+    for f, a, d, at in notes:
+        u = np.maximum(t - at, 0)
+        x += a * np.sin(2 * np.pi * f * u) * np.exp(-d * u) * (1 - np.exp(-u * 260)) * (t >= at)
+    return x
+
+
+def singing_bowl():
+    """A metal bowl struck once, softly: it beats slowly while it fades."""
+    return _room(_tones(_t(3.6), [(220, 1, 1.0, 0), (221.3, 0.7, 1.0, 0), (596, 0.35, 1.7, 0), (598.5, 0.25, 1.7, 0), (1120, 0.1, 3.2, 0)]), 1.6, 0.3)
+
+
+def sun_rays():
+    """Sunlight reaches the ground: a warm chord opens slowly, then the light touches, in a few small high tones. No air in it."""
+    np = _np()
+    t = _t(4.0)
+    warm = sum(a * np.sin(2 * np.pi * f * t + k) * (1 + 0.15 * np.sin(2 * np.pi * (0.5 + 0.13 * k) * t))
+               for k, (f, a) in enumerate(((146.8, 0.8), (220, 0.7), (293.7, 0.6), (294.6, 0.4), (370, 0.45), (440, 0.25))))
+    warm *= np.sin(np.pi * np.clip(t / 4.0, 0, 1) ** 0.75) ** 2
+    touch = _tones(t, [(f, 0.5 - 0.06 * k, 2.6, 1.0 + 0.32 * k) for k, f in enumerate((1174.7, 880, 1480, 1174.7, 1760))])
+    return _room(0.42 * warm + touch, 1.8, 0.35)
+
+
+def _kalimba(t, notes):
+    return _tones(t, [x for f, a, at in notes for x in ((f, a, 5, at), (f * 2.0, a * 0.12, 9, at), (f * 5.4, a * 0.08, 30, at))])
+
+
+def smile():
+    """Somebody smiles: three warm little notes going up."""
+    return _room(_kalimba(_t(1.7), [(587.3, 0.8, 0), (740, 0.85, 0.13), (880, 1, 0.26)]), 1.0, 0.25)
+
+
+def sad():
+    """Two soft notes going down."""
+    return _room(_tones(_t(2.6), [x for f, at in ((349.2, 0), (293.7, 0.55)) for x in ((f, 1, 2.2, at), (f * 2, 0.22, 4, at), (f / 2, 0.3, 2, at))]), 1.6, 0.32)
+
+
+def serious():
+    """A serious moment: one low, slow note, as of a piano in a big room."""
+    return _room(_tones(_t(3.0), [(73.4, 0.5, 1.3, 0), (146.8, 1, 1.5, 0), (220, 0.55, 1.9, 0), (293.7, 0.3, 2.6, 0), (440, 0.12, 4, 0)]), 1.6, 0.3)
+
+
+def sparkle():
+    """Something shines or is found: five tiny bells."""
+    return _room(_tones(_t(1.6), [(f, 0.9 - 0.1 * k, 6, 0.07 * k) for k, f in enumerate((1760, 2217, 2637, 2217, 3520))]), 1.1, 0.3)
+
+
+def arrive():
+    """A thing comes into the picture and stands there: one soft note on wood."""
+    return _room(_kalimba(_t(1.2), [(293.7, 1, 0), (440, 0.35, 0.02)]), 0.8, 0.22)
+
+
+def build():
+    """Something is built: three stones are set, each one heavier."""
+    np = _np()
+    t = _t(1.5)
+    x = np.zeros(len(t))
+    for k, at in enumerate((0.0, 0.3, 0.64)):
+        u = np.maximum(t - at, 0)
+        hit = np.sin(2 * np.pi * (150 - 22 * k) * u) * np.exp(-26 * u) + 0.45 * np.sin(2 * np.pi * (410 - 40 * k) * u) * np.exp(-48 * u)
+        x += (0.6 + 0.2 * k) * (hit + 0.4 * _noise(len(t), 71 + k, 500, 2600) * np.exp(-u * 120)) * (1 - np.exp(-u * 1500)) * (t >= at)
+    return _room(x, 0.8, 0.22)
+
+
 SYNTH = {  # نام: (label، function، سیکنڈ)
     "drop": ("Water drop", water_drop, 2.4), "drop_stone": ("Drop on stone", drop_on_stone, 1.8), "bubbles": ("Bubbles", bubbles, 1.4),
     "page": ("Page turn", page_turn, 0.85),
     "wood": ("Wood knock", wood_knock, 0.7), "santoor": ("Santoor", santoor, 2.2),
     "santoor_rise": ("Santoor rise", santoor_rise, 2.8), "bell": ("Old bell", old_bell, 3.0),
     "drum": ("Deep drum", deep_drum, 1.8), "crackle": ("Old radio", radio_crackle, 0.6),
+    "bowl": ("Singing bowl", singing_bowl, 3.6), "sun": ("Sun rays", sun_rays, 4.0), "smile": ("Smile", smile, 1.7), "sad": ("Sad", sad, 2.6),
+    "serious": ("Serious", serious, 3.0), "sparkle": ("Sparkle", sparkle, 1.6), "arrive": ("Arrive", arrive, 1.2), "build": ("Build", build, 1.5),
 }
 
 # only public domain, CC0 or CC BY: a share-alike recording under a video would put its licence on the whole video
@@ -182,7 +251,27 @@ REAL = {  # نام: (label، Wikimedia کی فائل، کہاں سے، کتنے 
     "horse": ("Horse (real)", "Wiehern.ogg", 0, 3),
     "lion": ("Lion roar (real)", "Lionroar.wav", 0, 5),
     "thunder": ("Thunder (real)", "https://www.nps.gov/nps-audiovideo/legacy/mp3/nri/avElement/nri-Thunder.mp3", 2.7, 9),  # clean: silence, then only thunder
+    "laugh": ("Laughter (real)", "72842 lonemonk approx-800-laugh-1.wav", 0, 2.4),
+    "coins": ("Coins (real)", "Coins dropped in wooden moneybox.ogg", 0.75, 2.1),
+    "door": ("Door shuts (real)", "Close squeaky door (Gravity Sound).wav", 0, 1.5),
+    "step": ("Footstep (real)", "Footstep on Gravel (Gravity Sound).mp3", 0.05, 0.5),
 }
+
+
+WHEN = {  # when each sound fits: the writer of a scene chooses by this, not by the name
+    "sun": "the sun rises, rays reach the ground, light returns", "smile": "somebody smiles, good news, a kind moment", "laugh": "people laugh, something funny",
+    "sad": "a loss, tears, an empty place", "serious": "a serious fact, a warning, a hard question", "sparkle": "something shines, is found or is understood",
+    "arrive": "a person, thing or title comes into the picture", "build": "something is built, stacked or set in place", "bowl": "a wise, holy or quiet moment opens or ends",
+    "drum": "something big stands or falls", "bell": "the end of an age, a last question", "santoor": "a beautiful turn, a closing", "santoor_rise": "many things grow one after another",
+    "drop": "water falls, time passes", "drop_stone": "a drop on stone", "bubbles": "under water, something boils", "page": "a page, a book, a paper", "wood": "a knock, wood on wood",
+    "crackle": "an old radio or TV is switched on", "horse": "a horse", "lion": "a lion", "thunder": "lightning, a storm", "coins": "a coin falls, money is given, paid or saved",
+    "door": "a door or gate shuts", "step": "one step on the ground", "pop": "a small thing pops up (only light, playful videos)", "click": "a switch, a button", "ding": "right answer, done",
+    "notify": "a message on a phone", "typing": "somebody types", "heartbeat": "fear, waiting, a heart", "shutter": "a photo is taken",
+}
+
+
+def choices() -> str:
+    return "; ".join(f"{k} = {v}" for k, v in WHEN.items())
 
 
 def write_synth(name: str, out: Path) -> None:
