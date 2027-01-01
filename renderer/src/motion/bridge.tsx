@@ -108,7 +108,7 @@ export class Joint {
         hole.maskImage = `linear-gradient(${side ? (dir > 0 ? "to right" : "to left") : "to top"}, transparent 0%, #000 ${(1 - k) * 24 + 0.01}%)`;
       }
     } else if (kind === "back") { // the old scene goes away into the distance, with soft edges (never a small framed picture)
-      const q = mix(1 - 0.12 * early, 0.12, k);
+      const q = mix(1, 0.12, smooth(clamp01((n.fly - 0.28) / 0.72))); // it shrinks only when the next world already covers the edges, else a black border shows
       if (out) {
         out.transform = n.hint > 0 ? `scale(${q})` : "";
         out.filter = "";

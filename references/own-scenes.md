@@ -60,7 +60,7 @@ export default function Scene({ t, dur, items, tall }: OwnProps) { return <> ...
   over time: `act={{ walk: 1 - k, kneel: k }}` with `k = ease(t, a, b)`. `way` = metres gone so far; give it the same value that moves `pos`, then no foot slides.
 - `hands={[left, right]}`: points in the world he holds or touches (`null` = free), `hold` 0..1 lets him reach for them. `lamp` 0..1: the light on the helmet, it really lights what he looks at. `carry`: a thing in the right hand.
 - `Wear {kind, coat, legs, scarf, pack, hat, skin}`: kind "explorer" (helmet, rope: Earth, space, ice, sea), "wanderer" (long coat and hood: history, deserts, tales) or "city" (cap: money, work, today). New colours for every video.
-- He also stands in front of a real clip (`RealView`): then make everything in front of it `transparent`, and light him like the clip.
+- He also stands in front of a real clip (`RealView`): put him, the ground and his things into `<Front>` (from `parts`), and light him like the clip. `bend`: he bends over a table or a stone.
 
 `../motion/lands` (under the open sky; say road, plain, city, sea ... in the picture story and a filmed sky comes behind it)
 - `Land {half, squeeze, tint}`: a wide plain with a road along z. `menhir()` + `stoneSkin()`: standing stones. `Fissure {h, w, open, heat}`: a crack with light in it.

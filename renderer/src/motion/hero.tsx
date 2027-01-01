@@ -106,10 +106,10 @@ function HeadLamp({ k, reach, air }: { k: number; reach: number; air: number }) 
 /**
  * One person, 1.83 high times s, feet at pos, looks to +z (rot turns).
  * act: "walk", or a mix that changes over time: {{ walk: 1 - k, kneel: k }}. way: the metres gone so far (feet and hands keep to it); in rope and climb the metres of rope.
- * hands: points in the world that the left and right hand hold, with hold 0..1. turn, nod: the head to its left, and down. lamp 0..1: the light on the helmet. carry: a thing in the right hand.
+ * hands: points in the world that the left and right hand hold, with hold 0..1. turn, nod: the head to its left, and down. bend: the back bends forward (over a table, a stone). lamp 0..1: the light on the helmet. carry: a thing in the right hand.
  */
-export function Hero({ pos, rot = 0, s = 1, t, act = "stand", way, wear = {}, hands = [null, null], hold = 1, turn = 0, nod = 0, pitch = 0, lamp = 0, reach = 16, air = 0.16, carry }: {
-  pos: V3; rot?: number; s?: number; t: number; act?: Act | Partial<Record<Act, number>>; way?: number; wear?: Wear; hands?: [V3 | null, V3 | null]; hold?: number; turn?: number; nod?: number; pitch?: number;
+export function Hero({ pos, rot = 0, s = 1, t, act = "stand", way, wear = {}, hands = [null, null], hold = 1, turn = 0, nod = 0, pitch = 0, bend = 0, lamp = 0, reach = 16, air = 0.16, carry }: {
+  pos: V3; rot?: number; s?: number; t: number; act?: Act | Partial<Record<Act, number>>; way?: number; wear?: Wear; hands?: [V3 | null, V3 | null]; hold?: number; turn?: number; nod?: number; pitch?: number; bend?: number;
   lamp?: number; reach?: number; air?: number; carry?: React.ReactNode;
 }) {
   const { kind = "explorer", coat = "#B57A24", legs = "#4A4A46", scarf = "#B02A1A", pack = "#5E4A33", hat = "#D9D2C2", skin = "#A87550" } = wear;
@@ -117,6 +117,7 @@ export function Hero({ pos, rot = 0, s = 1, t, act = "stand", way, wear = {}, ha
   const mix = Object.entries(typeof act === "string" ? { [act]: 1 } : act).filter(([, w]) => (w ?? 0) > 0) as [Act, number][];
   const sum = mix.reduce((a, [, w]) => a + w, 0) || 1, p: Pose = new Array(16).fill(0);
   for (const [a, w] of mix.length ? mix : [["stand", 1] as [Act, number]]) pose(a, gone, t).forEach((v, i) => { p[i] += (v * w) / sum; });
+  p[1] += bend;
   const ground = p[13], lean = p[0] + pitch;
   const lowest = Math.min(...[0, 1].map((i) => { const th = p[3 + i], kn = p[5 + i], k = -THIGH * Math.cos(th); return Math.min(k - 0.075, k - SHIN * Math.cos(th - kn) - SOLE); }));
   const hip = -lowest * ground + (THIGH + SHIN + SOLE - 0.02) * (1 - ground);
@@ -125,7 +126,7 @@ export function Hero({ pos, rot = 0, s = 1, t, act = "stand", way, wear = {}, ha
   const breath = Math.sin(t * 1.7) * 0.005;
   const inside = (q: V3) => new THREE.Vector3(...q).sub(new THREE.Vector3(...pos)).divideScalar(s).applyAxisAngle(new THREE.Vector3(0, 1, 0), -rot).sub(new THREE.Vector3(0, hip, 0)).applyAxisAngle(new THREE.Vector3(1, 0, 0), -trunk);
   const long = kind === "wanderer", city = kind === "city";
-  const jacket = turned(`coat${kind}`, long ? [[0.24, -0.42], [0.225, -0.2], [0.185, 0.02], [0.17, 0.14], [0.19, 0.3], [0.2, 0.4], [0.165, 0.49], [0.09, 0.55], [0.07, 0.58]] : [[0.16, -0.16], [0.192, -0.15], [0.19, -0.06], [0.168, 0.06], [0.178, 0.2], [0.198, 0.34], [0.192, 0.43], [0.15, 0.5], [0.085, 0.55], [0.07, 0.58]], 0.022, 0.74);
+  const jacket = turned(`coat${kind}`, long ? [[0.24, -0.42], [0.225, -0.2], [0.185, 0.02], [0.17, 0.14], [0.19, 0.3], [0.2, 0.4], [0.165, 0.49], [0.09, 0.55], [0.07, 0.58]] : [[0.16, -0.16], [0.192, -0.15], [0.19, -0.06], [0.168, 0.06], [0.178, 0.2], [0.198, 0.34], [0.192, 0.43], [0.15, 0.5], [0.085, 0.55], [0.07, 0.58]], 0.022, 0.8);
   const bag = useMemo(() => [new RoundedBoxGeometry(0.33, 0.42, 0.18, 5, 0.06), new RoundedBoxGeometry(0.26, 0.17, 0.08, 4, 0.035), new RoundedBoxGeometry(0.35, 0.1, 0.2, 4, 0.045)], []);
   const leather = <meshStandardMaterial color="#3B2A1C" roughness={0.6} envMapIntensity={0.8} />;
   return (
@@ -135,7 +136,7 @@ export function Hero({ pos, rot = 0, s = 1, t, act = "stand", way, wear = {}, ha
           const q = i ? -1 : 1, th = p[3 + i], kn = p[5 + i], flat = (th - kn) * (0.35 + 0.65 * ground) + lean * ground;
           return (
             <group key={i} position={[q * 0.095, 0, 0]} rotation={[-th, 0, q * 0.035]}>
-              <mesh geometry={limb("thigh", 0.1, 0.074, THIGH)} castShadow receiveShadow><Cloth color={legs} /></mesh>
+              <mesh geometry={limb("thigh", 0.09, 0.074, THIGH)} castShadow receiveShadow><Cloth color={legs} /></mesh>
               <group position={[0, -THIGH, 0]} rotation={[kn, 0, 0]}>
                 <mesh geometry={limb("shin", 0.074, 0.058, SHIN - 0.1)} castShadow receiveShadow><Cloth color={legs} /></mesh>
                 <mesh position={[0, -SHIN + 0.09, 0]} castShadow><cylinderGeometry args={[0.068, 0.062, 0.2, 24]} />{leather}</mesh>
@@ -150,7 +151,7 @@ export function Hero({ pos, rot = 0, s = 1, t, act = "stand", way, wear = {}, ha
         })}
         <group rotation={[p[1], 0, 0]}>
           <mesh geometry={jacket} scale={[1.06, 1 + breath, 1]} castShadow receiveShadow><Cloth color={coat} n={4} two /></mesh>
-          {!long && <mesh position={[0, -0.02, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1.07, 0.75, 1]}><torusGeometry args={[0.181, 0.018, 12, 44]} />{leather}</mesh>}
+          {!long && <mesh position={[0, -0.02, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1.09, 0.83, 1]}><torusGeometry args={[0.184, 0.018, 12, 44]} />{leather}</mesh>}
           <mesh position={[0, 0.535, -0.005]} rotation={[Math.PI / 2 - 0.12, 0, 0]} scale={[1, 0.9, 1.35]} castShadow><torusGeometry args={[0.088, 0.04, 14, 36]} /><Cloth color={scarf} n={2} /></mesh>
           <Scarf color={scarf} fly={fly} t={t} long={city ? 0.5 : 0.85} />
           <group position={[0, 0.25, -0.235]} scale={city ? 0.85 : 1}>
@@ -162,12 +163,12 @@ export function Hero({ pos, rot = 0, s = 1, t, act = "stand", way, wear = {}, ha
             {!city && [-0.11, 0.11].map((x) => <mesh key={x} position={[x, 0.285, -0.01]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[0.064, 0.008, 8, 24]} />{leather}</mesh>)}
             {kind === "explorer" && [0.05, 0.068, 0.086].map((r, i) => <mesh key={r} position={[0.185 + i * 0.006, -0.06, 0]} rotation={[0, Math.PI / 2, 0]} castShadow><torusGeometry args={[r, 0.011, 8, 28]} /><Cloth color="#D8C9A0" n={1} /></mesh>)}
           </group>
-          {[-1, 1].map((q) => <mesh key={q} position={[q * 0.112, 0.3, 0.004]} rotation={[0, Math.PI / 2, 0]} scale={[1, 1.22, 1]} castShadow><torusGeometry args={[0.158, 0.017, 8, 40]} />{leather}</mesh>)}
+          {[-1, 1].map((q) => <mesh key={q} position={[q * 0.112, 0.3, 0.004]} rotation={[0, Math.PI / 2, 0]} scale={[1.14, 1.24, 1]} castShadow><torusGeometry args={[0.158, 0.017, 8, 40]} />{leather}</mesh>)}
           <group position={[0, 0.58, 0.005]} rotation={[p[2] + nod - p[1] * 0.3, turn, 0]}>
             <mesh position={[0, 0.115, 0]} scale={[0.84, 1.08, 0.94]} castShadow><sphereGeometry args={[0.122, 36, 28]} /><meshStandardMaterial color={skin} roughness={0.6} /></mesh>
-            <mesh position={[0, 0.055, 0.012]} scale={[0.92, 0.72, 1]} castShadow><sphereGeometry args={[0.128, 36, 24]} /><Cloth color={scarf} n={2} /></mesh>
-            <mesh position={[0, 0.13, 0.03]} scale={[0.9, 0.34, 0.86]}><sphereGeometry args={[0.13, 36, 20]} /><meshStandardMaterial color="#241A14" roughness={0.5} /></mesh>
-            <mesh position={[0, 0.13, 0.046]} scale={[0.76, 0.24, 0.79]}><sphereGeometry args={[0.13, 36, 20]} /><meshStandardMaterial color="#C98A3C" metalness={0.85} roughness={0.12} envMapIntensity={1.8} /></mesh>
+            <mesh position={[0, 0.032, 0.01]} scale={[0.92, 0.66, 1]} castShadow><sphereGeometry args={[0.128, 36, 24]} /><Cloth color={scarf} n={2} /></mesh>
+            <mesh position={[0, 0.118, 0.032]} scale={[0.9, 0.4, 0.86]}><sphereGeometry args={[0.13, 36, 20]} /><meshStandardMaterial color="#241A14" roughness={0.5} /></mesh>
+            <mesh position={[0, 0.118, 0.05]} scale={[0.76, 0.29, 0.79]}><sphereGeometry args={[0.13, 36, 20]} /><meshStandardMaterial color="#C98A3C" metalness={0.85} roughness={0.12} envMapIntensity={1.8} /></mesh>
             {kind === "explorer" ? <>
               <mesh position={[0, 0.135, -0.008]} scale={[0.95, 1.02, 1.08]} castShadow><sphereGeometry args={[0.145, 40, 20, 0, TAU, 0, 1.45]} /><meshStandardMaterial color={hat} roughness={0.42} metalness={0.05} side={THREE.DoubleSide} /></mesh>
               <mesh position={[0, 0.153, -0.008]} rotation={[Math.PI / 2, 0, 0]} scale={[0.95, 1.1, 1]} castShadow><torusGeometry args={[0.146, 0.012, 10, 44]} /><meshStandardMaterial color={hat} roughness={0.5} /></mesh>
@@ -194,7 +195,7 @@ export function Hero({ pos, rot = 0, s = 1, t, act = "stand", way, wear = {}, ha
                 <Part from={shoulder} to={elbow} shape={limb("upper", 0.082, 0.06, A)}><Cloth color={coat} /></Part>
                 <Part from={elbow} to={hand} shape={limb("fore", 0.061, 0.048, B - 0.05)}><Cloth color={coat} /></Part>
                 <group position={hand} quaternion={aim}>
-                  <mesh position={[0, 0.035, 0]} castShadow><cylinderGeometry args={[0.05, 0.043, 0.06, 20]} />{leather}</mesh>
+                  <mesh position={[0, 0.035, 0]} castShadow><cylinderGeometry args={[0.058, 0.05, 0.075, 20]} />{leather}</mesh>
                   <mesh position={[0, -0.03, 0]} scale={[0.62, 1.05, 0.95]} castShadow><sphereGeometry args={[0.05, 20, 16]} />{leather}</mesh>
                   {[-0.028, -0.009, 0.01, 0.028].map((z) => <mesh key={z} position={[-q * 0.012, -0.078, z]} rotation={[0, 0, -q * 0.45]} castShadow><capsuleGeometry args={[0.0115, 0.04, 5, 10]} />{leather}</mesh>)}
                   <mesh position={[-q * 0.02, -0.04, 0.044]} rotation={[-0.7, 0, -q * 0.3]} castShadow><capsuleGeometry args={[0.0125, 0.04, 5, 10]} />{leather}</mesh>

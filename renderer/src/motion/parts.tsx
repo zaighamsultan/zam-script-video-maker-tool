@@ -45,6 +45,15 @@ export function Facing({ pos, children }: { pos: V3; children: React.ReactNode }
   return <group ref={ref} position={pos}>{children}</group>;
 }
 
+/** Everything inside stands in front of a RealView (which is drawn after all solid things) */
+export function Front({ children }: { children: React.ReactNode }) {
+  const ref = useRef<THREE.Group>(null);
+  useLayoutEffect(() => {
+    ref.current?.traverse((o) => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) if (!x.transparent) { x.transparent = true; x.needsUpdate = true; } });
+  });
+  return <group ref={ref}>{children}</group>;
+}
+
 /** Stars all around; k = how visible */
 export function Stars({ k = 1, count = 1500, far = 240, size = 1 }: { k?: number; count?: number; far?: number; size?: number }) {
   const [pos, col] = useMemo(() => {
