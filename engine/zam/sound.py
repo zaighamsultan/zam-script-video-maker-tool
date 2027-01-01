@@ -87,8 +87,9 @@ def tidy(overlays: list[dict]) -> list[dict]:
 def _strength(x: np.ndarray) -> float:
     """How loud the loudest 0.3 seconds are."""
     n = max(1, int(RATE * 0.3))
-    e = np.convolve((x ** 2).mean(1), np.ones(n) / n, "same")[::200]
-    return float(np.sqrt(e.max())) if len(e) else 0.0
+    e = np.concatenate([[0.0], np.cumsum((x.astype(np.float64) ** 2).mean(1))])
+    n = min(n, len(e) - 1)
+    return float(np.sqrt(max(0.0, (e[n:] - e[:-n]).max()) / max(1, int(RATE * 0.3)))) if n > 0 else 0.0
 
 
 def _under_voice(words: list[dict], at: float, n: int) -> np.ndarray:
