@@ -4,8 +4,8 @@ A Claude skill that makes complete documentary-style YouTube videos on your own 
 voice, captions and sound, as a finished MP4 **and** a DaVinci Resolve project in which every piece can still be edited.
 
 You talk to Claude: **start new project**. Then there are five ways to begin: your topic, 9 trending ideas of this week, a link to a video as a reference, a video file,
-or your own script. First comes the script alone: a new, fact-checked story that you can edit in the chat until it is final. Then you choose Short (9:16), Long (16:9) or both, see what
-will be shown in every scene, say yes, and get the video.
+or your own script. First comes the script alone: a new, fact-checked story that you can edit in the chat until it is final. In the same card you choose Short (9:16), Long (16:9) or both and
+approve. That is all you do: the next thing you see is the finished video.
 
 A reference video is only for learning: what it says is shown beside the new script to read, and a script that repeats it word for word is refused.
 
@@ -91,8 +91,8 @@ export on the Deliver page. An existing project is never changed. If the button 
 
 ```
 zam check                      what is ready, which keys are filled in
-zam new script.txt             a new video from a script
-zam go video-1 --approved --format short|long|both      make it: 9:16, 16:9, or both with one voice (the second one in video-1-short)
+zam new script.txt --final --format short|long|both     a video from a finished script: 9:16, 16:9, or both with one voice (the second one in video-1-short)
+zam go video-1                 go on where it stopped
 zam edit video-1               the script with text fields, to change words yourself
 zam open video-1               bring it into DaVinci Resolve
 ```
@@ -102,7 +102,7 @@ Where judgement is needed (which picture fits, is this shot right) it writes a `
 ## Good to know
 
 - **Pictures** come only from Pixabay, Pexels, Unsplash, NASA and Wikimedia Commons, with their credits in `publish.txt`. Never from YouTube.
-- **Facts** are checked on the web, but read the script before you say yes. You are the publisher.
+- **Facts** are checked on the web, but read the script before you say yes: after that the video is made without another question. You are the publisher.
 - **YouTube** wants original work: put a sentence of your own opinion into every video, and answer the "altered or synthetic content" question honestly.
 - **Licenses of others**: the 3D scenes are drawn with [Remotion](https://www.remotion.dev/license), free for individuals and small teams; larger companies need its license. The bundled font is under the SIL Open Font License. The map of the Earth is Natural Earth III by Tom Patterson (shadedrelief.com), public domain.
 - Tested on Windows 11. The macOS and Linux setup is written but not tried yet.

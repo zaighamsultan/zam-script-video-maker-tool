@@ -56,3 +56,18 @@ def test_the_other_size_can_come_later(video):
     v.go(approved=True, shape="short")
     v.go(shape="long")
     assert [m[:2] for m in made] == [("video-1", "short"), ("video-1-long", "long")]
+
+
+def test_a_final_script_runs_through_without_an_approval(video):
+    v, made = video
+    v.save(shape="short", final=True)
+    v.go()
+    assert made == [("video-1", "short", ["short"])] and v.state["step"] == "done"
+
+
+def test_a_new_version_needs_its_own_yes(video):
+    v, _ = video
+    v.new("[SCENE 1]\nNarration: Rain falls.\n", "long", final=True)
+    assert v.state["final"]
+    v.new("[SCENE 1]\nNarration: Snow falls.\n")
+    assert not v.state["final"]

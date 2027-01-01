@@ -44,3 +44,10 @@ def test_the_wanted_length_is_counted_in_words():
     assert editor.pace(roman) == editor.PACE and "fits" in editor.fits(roman, 30) and "write about 66 words" in editor.fits(roman, 60) and "cut about" in editor.fits(roman, 15)
     assert editor.pace("[SCENE 1]\nNarration: The light of the Sun is old and it is on the way to you.") == editor.PACE_EN
     assert '"goal":30' in editor.widget(roman, goal=30) and '"goal"' not in editor.widget(roman)
+
+
+def test_the_size_is_chosen_in_the_card():
+    draft = "TITLE: Rain\n\n[SCENE 1]\nNarration: Rain falls.\n"
+    html = editor.widget(draft)
+    assert "Choose the video size first" in html and '"format"' not in html
+    assert '"format":"short"' in editor.widget(draft, size="short")

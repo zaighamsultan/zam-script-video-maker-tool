@@ -5,18 +5,20 @@
   zam read <link | film.mp4>       what is said in a reference video, with times (only to read and to learn from)
   zam new script.txt               a new video from a voice-over text (or a visual script)
          [--video video-3]                   ... as a new version of that video
-         [--format short|long|both] [--music song.mp3] [--voice <ElevenLabs voice id>]
-  zam go [video-3] [--approved]    goes on until the next question, the approval or the end
+         [--final --format short|long|both]  the user has approved the script: the video is made without another question to them
+         [--music song.mp3] [--voice <ElevenLabs voice id>] [--calm]
+  zam go [video-3] [--approved]    goes on until the next question for Claude or the end (without --final it stops once to show the pictures)
          [--format short|long|both]          9:16, 16:9 or both with one voice (also later, for a finished video)
   zam edit [video-3 | script.txt]  the script with text fields: the user changes words themselves
          [--beside reference.txt]            the reference on top to read, the new script below to edit
          [--length 90 | 1:30 | 2min]         the length the user wants: says how many words are missing or too many
+         [--format short|long|both]          the size the user has already named, chosen in the card
          [--own]                             (with new) the text comes from a video file that the user made themselves
   zam open [video-3]               brings the finished video into DaVinci Resolve
   zam setup                        .env, sound effects, DaVinci button (setup.ps1 / setup.sh call this)
 
 The folder in which it runs (or --folder) is the user's folder: .env, "Sound Effects" and video-1, video-2 ...
-Exit code 0 = done, 10 = Claude has to answer a question, 11 = the user has to approve, 1 = a problem.
+Exit code 0 = done, 10 = Claude has to answer a question, 11 = it stops here on purpose and says what to do, 1 = a problem.
 """
 from __future__ import annotations
 
@@ -64,12 +66,12 @@ def report(folder: Path) -> bool:
     return bool(ok and ready)
 
 
-def show_editor(editor, file: Path, reference: str = "", length: str = "") -> int:
+def show_editor(editor, file: Path, reference: str = "", length: str = "", size: str = "") -> int:
     text = file.read_text(encoding="utf-8-sig")
     goal = editor.seconds(length) if length else 0
     if goal:
         print(editor.fits(text, goal))
-    print(f"PAGE FOR THE BROWSER: {editor.write(file.parent, text, reference, goal)}\nWIDGET FOR THE CHAT:\n{editor.widget(text, reference, goal=goal)}")
+    print(f"PAGE FOR THE BROWSER: {editor.write(file.parent, text, reference, goal, size)}\nWIDGET FOR THE CHAT:\n{editor.widget(text, reference, goal=goal, size=size)}")
     return 0
 
 
@@ -89,6 +91,7 @@ def main() -> int:
     p.add_argument("--voice", default="")
     p.add_argument("--calm", action="store_true")
     p.add_argument("--approved", action="store_true")
+    p.add_argument("--final", action="store_true")
     a = p.parse_args()
     folder = Path(a.folder).resolve()
     if folder == HERE or HERE in folder.parents:
@@ -130,7 +133,7 @@ def main() -> int:
             if a.beside and not Path(a.beside).is_file():
                 print(f"PROBLEM: no such file: {Path(a.beside).resolve()}")
                 return 1
-            return show_editor(editor, Path(a.what), Path(a.beside).read_text(encoding="utf-8-sig") if a.beside else "", a.length)
+            return show_editor(editor, Path(a.what), Path(a.beside).read_text(encoding="utf-8-sig") if a.beside else "", a.length, a.format)
         if a.command == "new":
             if not Path(a.what or ".").is_file():
                 print(f"PROBLEM: there is no script file {Path(a.what).resolve()}" if a.what else "PROBLEM: which script? For example: new script.txt")
@@ -146,7 +149,10 @@ def main() -> int:
                 print(f"PROBLEM: no such file: {music}")
                 return 1
             video = make.Video(a.video or make.next_name())
-            video.new(text, a.format, str(music), a.voice, a.calm)
+            if a.final and not (a.format or video.state.get("shape")):
+                print("PROBLEM: which size? The user chooses it in the card with the script: new <file> --final --format short|long|both")
+                return 1
+            video.new(text, a.format, str(music), a.voice, a.calm, a.final)
             make.tidy()
         else:
             name = a.what or a.video or next(iter(make.videos()), "")

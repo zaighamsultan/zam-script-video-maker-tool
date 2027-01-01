@@ -1,6 +1,6 @@
 """One video as an algorithm: small steps in a fixed order, each kept on the disk, so every run goes on where the last one stopped.
 
-  plan     script -> scenes -> what the eye sees on which word (Claude answers)            -> stops for the user's approval
+  plan     script -> scenes -> what the eye sees on which word (Claude answers)            -> goes on by itself when the script is final (new --final), else shows the pictures first
   make     search and choose the pictures (Claude looks) -> voice (ElevenLabs) -> clips ->
            look at every shot (Claude looks) -> 3D layers, cards, sounds -> draw -> mix -> folder and DaVinci -> last look
 """
@@ -69,14 +69,14 @@ class Video:
 
     # ------------------------------------------------------------ 1) the plan
 
-    def new(self, text: str, fmt: str = "", music: str = "", voice: str = "", calm: bool = False) -> None:
+    def new(self, text: str, fmt: str = "", music: str = "", voice: str = "", calm: bool = False, final: bool = False) -> None:
         """A new script for this video (also a changed one: what stays the same is not made again)."""
         self.work.mkdir(parents=True, exist_ok=True)
         (self.work / "input.txt").write_text(text, encoding="utf-8")
         for f in ("choose.json", "edit.json", "script.json"):
             (self.work / f).unlink(missing_ok=True)
         shape = fmt or self.state.get("shape", "")  # empty: the user is asked when they see the script
-        self.save(step="plan", shape=shape, format="short" if shape == "short" else "long", music=music or self.state.get("music", ""),
+        self.save(step="plan", final=final, shape=shape, format="short" if shape == "short" else "long", music=music or self.state.get("music", ""),
                   voice=voice or self.state.get("voice", ""), calm=calm or self.state.get("calm", False), look=0, tried=[], layers="")
 
     def plan(self) -> None:
@@ -101,7 +101,7 @@ class Video:
         self.save(step="clips")
 
     def clips(self) -> None:
-        """Every real clip is looked for and chosen BEFORE the approval (it costs nothing): the script promises only what exists."""
+        """Every real clip is looked for and chosen BEFORE the voice is made (it costs nothing): the script promises only what exists."""
         script, lang = self.script, self.script.language
         matching.load(self.work)
         if config.key("PIXABAY_API_KEY") or config.key("PEXELS_API_KEY"):
@@ -111,11 +111,14 @@ class Video:
         self.save(step="approve")
         gone = [f"scene {w['scene']} \"{w['want']}\"" for w in matching.wanted(script) if matching.picks.get(w["want"]) == "" and "extra" not in w]
         if gone:
-            self.log(f"NO REAL CLIP EXISTS FOR: {', '.join(gone)}. Change these shots in the visual script (another real thing, or a 3D scene) before the user sees the plan.")
+            self.log(f"NO REAL CLIP EXISTS FOR: {', '.join(gone)}. Change these shots in the visual script (another real thing, or a 3D scene) before the voice is made.")
         letters = sum(len(s.narration) for s in script.scenes)
         words = sum(len(s.narration.split()) for s in script.scenes)
         self.log(f"SCRIPT READY: {self.name} \"{script.title}\", {len(script.scenes)} scenes, about {words / (2.3 if lang == 'ur' else 2.5) + 0.35 * len(script.scenes):.0f} s, "
-                 f"{letters} characters of ElevenLabs credit. Visual script: {visual}\nSCRIPT TO SHOW: {shoot.with_name('script.txt')}\nEVERY DETAIL (time, frames, camera, VFX, SFX): {shoot}")
+                 f"{letters} characters of ElevenLabs credit. Visual script: {visual}\nTHE SCRIPT WITH PICTURES: {shoot.with_name('script.txt')}\nEVERY DETAIL (time, frames, camera, VFX, SFX): {shoot}")
+        if gone and self.state.get("final"):  # the user has already said yes: this is for Claude alone, and only once
+            raise Stop(f"CHANGE THE PICTURES: do not ask the user. Give these shots another picture in the visual script and run: new <file> --video {self.name} --final --format {self.state['shape']}. "
+                       f"If nothing better exists, just run: go {self.name}")
 
     def _style(self) -> dict:
         """The classic look for every video, also for one with only real clips; accent, movement and colours differ each time."""
@@ -225,7 +228,7 @@ class Video:
         if self.state["step"] == "clips":
             self.clips()
         if self.state["step"] == "approve":
-            if not approved:
+            if not (approved or self.state.get("final")):
                 raise Stop(f"APPROVAL: show the user the narration and what is seen in every scene. Only after a clear yes run: go {self.name} --approved --format short|long|both. "
                            f"For changes: write the new text to a file and run: new <file> --video {self.name}"
                            + ("" if self.state.get("shape") else "\n" + self._ask_shape()))

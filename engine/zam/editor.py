@@ -78,13 +78,15 @@ def fits(text: str, goal: int) -> str:
     return f"LENGTH: {words} words, about {now} s; wanted {goal} s: {verdict}"
 
 
-def widget(text: str, reference: str = "", most: int = 600, goal: int = 0) -> str:
+def widget(text: str, reference: str = "", most: int = 600, goal: int = 0, size: str = "") -> str:
     """The piece of HTML for the chat; with a reference it stands on the left, only to read, and the new script on the right."""
     script = read(text)
     script["draft"] = not any(s["more"] for s in script["scenes"])  # only words yet: the next step is the video
     script["pace"] = pace(text)
     if goal:
         script["goal"] = goal
+    if size:
+        script["format"] = size  # named earlier by the user: already chosen in the card
     if reference.strip():
         script["beside"] = beside(reference, most)
     if not script["scenes"]:
@@ -93,9 +95,9 @@ def widget(text: str, reference: str = "", most: int = 600, goal: int = 0) -> st
     return TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", data)
 
 
-def write(folder: Path, text: str, reference: str = "", goal: int = 0) -> Path:
+def write(folder: Path, text: str, reference: str = "", goal: int = 0, size: str = "") -> Path:
     """The same as a page for the browser, for everybody whose chat cannot show it."""
     page = folder / PAGE
     page.write_text(f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Edit the script</title>'
-                    f"<style>{_LOOK}</style></head><body>\n{widget(text, reference, 0, goal)}</body></html>\n", encoding="utf-8")
+                    f"<style>{_LOOK}</style></head><body>\n{widget(text, reference, 0, goal, size)}</body></html>\n", encoding="utf-8")
     return page

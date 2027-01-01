@@ -27,7 +27,7 @@ export default function Scene({ t, dur, items, tall }: OwnProps) { return <> ...
 - Everything follows from `t`. No Math.random (use `rnd("seed", a, b)`), no timer, no state that remembers the last frame.
 - Exactly one `<Atmosphere>` and one `<Cam>`. Imports only from react, three, @react-three/fiber, ../motion/kit, parts, lands, things, scenes, sun, bridge, heritage.
 - The camera always moves a little, and with a reason: it follows what moves, or pulls back to show the result. question.md gives the way of the
-  camera that the user approved, beat by beat: build exactly this with `track()` on `pos` and `look`, as one flight without a jump.
+  camera that the script promises, beat by beat: build exactly this with `track()` on `pos` and `look`, as one flight without a jump.
   FROM THE TOP = high above and looking down steeply (55 to 80 degrees), so that the ground plan, the rows or the road are seen.
 - **Sound: silence behind the voice, and the right sound for what matters.** The important thing of the scene has its own sound in `SOUNDS`, exactly on the
   frame where it is seen: rays reach the ground (`sun`), a stone is set (`build`), somebody smiles (`smile`), a serious fact lands (`serious`), a drop falls.

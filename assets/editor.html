@@ -28,6 +28,9 @@
 #ed .hd.new{border:1px solid var(--border-accent);margin-top:18px}
 #ed .q{display:flex;gap:12px;border:.5px solid var(--border);border-radius:var(--radius,8px);padding:8px 14px;margin:0 0 6px;color:var(--text-secondary);line-height:1.7}
 #ed .q p{margin:0;flex:1;min-width:0}
+#ed fieldset{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;border:0;margin:0;padding:12px 0;border-bottom:.5px solid var(--border)}
+#ed legend{float:left;padding:0;font-weight:500;font-size:14px}
+#ed fieldset label{display:inline-flex;gap:6px;align-items:center;margin:0;color:var(--text-primary);cursor:pointer}
 </style>
 <h2 class="sr-only">Script editor: change the lines, then update and approve</h2>
 <div id="ed"></div>
@@ -36,6 +39,7 @@
 const D=__DATA__;
 const ed=document.getElementById('ed'),el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x)n.textContent=x;return n};
 const line=x=>x.trim().replace(/\s+/g,' '),words=x=>(x.match(/[\p{L}\p{N}]\S*/gu)||[]).length;
+const SIZES={short:'Short 9:16',long:'Long 16:9',both:'Both'};let size=D.format||'';
 let rows=[],extra=[],round=0,made=0,sent=false,rtl=/[\u0590-\u08ff]/.test(D.scenes.map(s=>s.voice).join(''));
 const btn=(x,f,c,say)=>{const b=el('button',c,x);b.type='button';if(say){b.title=say;b.setAttribute('aria-label',say)}b.onclick=f;return b};
 const fit=a=>{if(a.offsetWidth){a.style.height='auto';a.style.height=a.scrollHeight+2+'px'}};
@@ -57,12 +61,13 @@ function row(s){
 function number(){rows.forEach((r,i)=>{r.i.textContent=i+1;r.t.textContent='Scene '+(i+1)+(r.s&&r.s.title?': '+r.s.title:'')})}
 function add(){const r=row(null);fit(r.v.a);r.v.a.focus()}
 function fresh(){rows.forEach(r=>r.box.style.display='none');rows=[];extra=[];D.scenes.forEach(s=>row(s));count();rows.forEach(r=>fit(r.v.a))}
+const secs=()=>live().reduce((s,r)=>s+words(r.v.a.value),0)/(D.pace||2.25);
 const fields=()=>[...rows.map(r=>r.v),...extra],diff=()=>fields().filter(f=>line(f.a.value)!==line(f.text));
 const moved=()=>{const v=live();return v.length!==D.scenes.length||v.some((r,i)=>r!==rows[i])};
 function count(){const v=live().map(r=>r.v.a.value),n=v.reduce((s,x)=>s+words(x),0);num.textContent='';
   [[v.length,' lines  '],[n,' words  '],['~'+Math.round(n/(D.pace||2.25))+'s',D.goal?' of '+D.goal+'s':'']].forEach(([x,y])=>num.append(el('b','',''+x),y));
-  const c=fields().filter(f=>line(f.a.value)!==line(f.seen)).length;state.textContent=c?c+(c>1?' changes':' change'):sent?'Updated':'No changes yet'}
-function lock(on){ed.classList.toggle('ok',on);badge.textContent=on?'Approved':'Edit Mode';main.textContent=on?'Edit Again':D.draft?'Update & Approve':'Send Changes';main.className=on?'':'p';ed.querySelectorAll('textarea').forEach(a=>a.readOnly=on)}
+  const c=fields().filter(f=>line(f.a.value)!==line(f.seen)).length;cost.textContent=live().reduce((s,r)=>s+line(r.v.a.value).length,0);state.textContent=c?c+(c>1?' changes':' change'):sent?'Updated':'No changes yet'}
+function lock(on){ed.classList.toggle('ok',on);badge.textContent=on?'Approved':'Edit Mode';main.textContent=on?'Edit Again':D.draft?'Update & Approve':'Send Changes';main.className=on?'':'p';ed.querySelectorAll('textarea').forEach(a=>a.readOnly=on);ed.querySelectorAll('input[type=radio]').forEach(x=>x.disabled=on)}
 function settle(ok){sent=true;fields().forEach(f=>{f.seen=f.a.value;f.a.classList.remove('c')});
   if(D.draft){rows.filter(r=>!line(r.v.a.value)).forEach(r=>r.box.style.display='none');rows=live();number()}
   count();lock(ok)}
@@ -70,19 +75,25 @@ async function copy(t){try{await navigator.clipboard.writeText(t)}catch(_){const
 async function send(ok){
   const v=live(),bad=v.length?!D.draft&&rows.find(r=>!line(r.v.a.value)):rows[0],extraNote=line(note.a.value),c=diff(),m=D.draft&&(sent||moved());
   if(bad){bad.v.e.textContent='Write something in this line';bad.v.a.focus();return}
+  const wrong=!ok?'':!size?'Choose the video size first':size!=='long'&&secs()>185?'A Short has at most 3 minutes: make the script shorter or choose Long':'';
+  pick.textContent=wrong;if(wrong){(ed.querySelector('input[type=radio]:checked')||ed.querySelector('input[type=radio]')).focus();return}
   if(!c.length&&!m&&!extraNote&&!ok){state.textContent='Change a line first';return}
   let t=m?'New version of "'+D.title+'", all lines:\n'+v.map(r=>line(r.v.a.value)).map((x,i)=>i+1+'. '+x).join('\n'):
     c.length?'Script changes for "'+D.title+'":\n'+c.map(f=>'- '+f.where+': '+(line(f.a.value)||'(remove)')).join('\n'):'';
   if(extraNote)t+=(t?'\n':'')+'Note for "'+D.title+'": '+extraNote;
-  if(ok)t+=(t?'\n':'')+'The script "'+D.title+'" is final'+(t?' with these changes':'')+'. Go on to the video.';
+  if(ok)t+=(t?'\n':'')+'The script "'+D.title+'" is final'+(t?' with these changes':'')+'. Make the video: '+SIZES[size]+'.';
   const chat=!!window.sendPrompt,n=c.length+(extraNote?1:0);
-  if(chat&&D.draft&&!round&&!moved()&&rows.length===D.scenes.length)t=(ok?'Script approved':'Script changes')+': '+D.title+(n?' ('+n+(n>1?' changes':' change')+')':'');
+  if(chat&&D.draft&&!round&&!moved()&&rows.length===D.scenes.length)t=(ok?'Script approved':'Script changes')+': '+D.title+(ok?', '+SIZES[size]:'')+(n?' ('+n+(n>1?' changes':' change')+')':'');
   if(chat)window.sendPrompt(t);else await copy(t);
-  settle(ok);state.textContent=(ok?'Updated and approved. ':'Updated. ')+(chat?'Press Send to go on.':'Copied: paste it into the chat with Claude.')}
+  settle(ok);state.textContent=(ok?'Updated and approved. ':'Updated. ')+(chat?ok?'Press Send: the video is made without further questions.':'Press Send to go on.':'Copied: paste it into the chat with Claude.')}
+const cost=el('b'),pick=el('div','e');pick.setAttribute('aria-live','polite');
 const bar=el('div','b'),badge=el('span','k','Edit Mode'),main=btn('',()=>ed.classList.contains('ok')?(lock(false),count()):send(!!D.draft),'p');bar.append(badge,num,btn('RTL/LTR',()=>{rtl=!rtl;ed.querySelectorAll('textarea').forEach(a=>a.dir=rtl?'rtl':'ltr')},'','Switch the writing direction'));
 if(D.draft)bar.append(btn('+ Line',add,'x'));
 bar.append(btn('Reset',()=>{round++;fresh();state.textContent='The first version is back'},'x','Back to the first version'),btn('Copy Script',async()=>{await copy(live().map(r=>line(r.v.a.value)).join('\n\n'));state.textContent='Script copied'}),main);lock(false);
 ed.append(bar);
+if(D.draft){const box=el('fieldset');box.append(el('legend','','Video size'));
+  Object.entries(SIZES).forEach(([k,x])=>{const l=el('label'),r=el('input');r.type='radio';r.name='size';r.value=k;r.checked=k===size;r.onchange=()=>{size=k;pick.textContent=''};l.append(r,x);box.append(l)});
+  const say=el('span','m x','After you approve, the video is made at once. Voice: about ');say.append(cost,' ElevenLabs characters');box.append(say,pick);ed.append(box)}
 const head=(a,b,c)=>{const h=el('div','hd'+c);h.append(el('b','',a),el('span','m',b));ed.append(h)};
 if(D.beside){head('Original reference script: '+D.beside.title,'Read-only • Not for video','');
   D.beside.parts.forEach(([at,x],i)=>{const q=el('div','q'),p=el('p','',x);p.dir='auto';if(at)q.title=at;q.append(el('span','',i+1+'.'),p);ed.append(q)});
