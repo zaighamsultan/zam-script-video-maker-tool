@@ -1,4 +1,4 @@
-# ZAM Video
+# ZAM Script Video Maker Tool
 
 A Claude skill that makes complete documentary-style YouTube videos on your own computer: script, real clips and photos, 3D scenes,
 voice, captions and sound, as a finished MP4 **and** a DaVinci Resolve project in which every piece can still be edited.
@@ -22,11 +22,11 @@ Python, Node.js and FFmpeg are installed by the setup when they are missing (Win
 
    Windows (PowerShell):
    ```powershell
-   git clone https://github.com/zaighamsultan/zam-video "$env:USERPROFILE\.claude\skills\zam-video"
+   git clone https://github.com/zaighamsultan/zam-script-video-maker-tool "$env:USERPROFILE\.claude\skills\zam-video"
    ```
    macOS or Linux:
    ```bash
-   git clone https://github.com/zaighamsultan/zam-video ~/.claude/skills/zam-video
+   git clone https://github.com/zaighamsultan/zam-script-video-maker-tool ~/.claude/skills/zam-video
    ```
 
 2. Make an empty folder for your videos, open Claude Code in it, start a **new chat** (Claude finds new skills only in a new chat) and say: **set up zam video**
