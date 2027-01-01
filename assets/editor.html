@@ -33,7 +33,7 @@ let rows=[],extra=[],round=0,made=0,rtl=/[\u0590-\u08ff]/.test(D.scenes.map(s=>s
 const btn=(x,f,c,say)=>{const b=el('button',c,x);b.type='button';if(say){b.title=say;b.setAttribute('aria-label',say)}b.onclick=f;return b};
 const fit=a=>{if(a.offsetWidth){a.style.height='auto';a.style.height=a.scrollHeight+2+'px'}};
 function field(box,where,say,text){
-  const a=el('textarea'),e=el('div','e');a.id='f'+ ++made;a.rows=1;a.value=text;a.dir=rtl?'rtl':'ltr';a.dataset.shareEdit=where+(round?' (after reset '+round+')':'');
+  const a=el('textarea'),e=el('div','e');a.id='f'+ ++made;a.rows=1;a.spellcheck=false;a.value=text;a.dir=rtl?'rtl':'ltr';a.dataset.shareEdit=where+(round?' (after reset '+round+')':'');
   a.setAttribute('aria-label',say);e.id=a.id+'e';e.setAttribute('aria-live','polite');a.setAttribute('aria-describedby',e.id);
   a.oninput=()=>{e.textContent='';fit(a);a.classList.toggle('c',line(a.value)!==line(text));count()};
   box.append(a,e);return{a,e,where,text}}
