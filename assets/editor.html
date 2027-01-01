@@ -14,6 +14,9 @@
 #ed textarea{display:block;width:100%;box-sizing:border-box;resize:none;overflow:hidden;font:inherit;line-height:1.75;padding:7px 13px;min-height:42px;color:inherit;background:var(--surface-2)}
 #ed .r textarea:not(:focus){border-color:transparent;background:transparent;box-shadow:none;cursor:text}
 #ed .r textarea:focus{border-color:var(--border-accent)}
+#ed.ok .r textarea{border-color:transparent;background:transparent;box-shadow:none;cursor:default}
+#ed.ok .k{background:var(--bg-success);color:var(--text-success)}
+#ed.ok .x,#ed.ok .w>.m{display:none}
 #ed .r:has(textarea.c) .i{background:var(--bg-accent);color:var(--text-accent)}
 #ed .m,#ed label,#ed summary{color:var(--text-secondary);font-size:13px}
 #ed label{display:block;margin:8px 0 3px}
@@ -31,52 +34,56 @@
 const D=__DATA__;
 const ed=document.getElementById('ed'),el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x)n.textContent=x;return n};
 const line=x=>x.trim().replace(/\s+/g,' '),words=x=>(x.match(/[\p{L}\p{N}]\S*/gu)||[]).length;
-let rows=[],extra=[],round=0,made=0,rtl=/[\u0590-\u08ff]/.test(D.scenes.map(s=>s.voice).join(''));
+let rows=[],extra=[],round=0,made=0,sent=false,rtl=/[\u0590-\u08ff]/.test(D.scenes.map(s=>s.voice).join(''));
 const btn=(x,f,c,say)=>{const b=el('button',c,x);b.type='button';if(say){b.title=say;b.setAttribute('aria-label',say)}b.onclick=f;return b};
 const fit=a=>{if(a.offsetWidth){a.style.height='auto';a.style.height=a.scrollHeight+2+'px'}};
 function field(box,where,say,text){
-  const a=el('textarea'),e=el('div','e');a.id='f'+ ++made;a.rows=1;a.spellcheck=false;a.value=text;a.dir=rtl?'rtl':'ltr';a.dataset.shareEdit=where+(round?' (after reset '+round+')':'');
+  const a=el('textarea'),e=el('div','e'),f={a,e,where,text,seen:text};a.id='f'+ ++made;a.rows=1;a.spellcheck=false;a.value=text;a.dir=rtl?'rtl':'ltr';a.dataset.shareEdit=where+(round?' (after reset '+round+')':'');
   a.setAttribute('aria-label',say);e.id=a.id+'e';e.setAttribute('aria-live','polite');a.setAttribute('aria-describedby',e.id);
-  a.oninput=()=>{e.textContent='';fit(a);a.classList.toggle('c',line(a.value)!==line(text));count()};
-  box.append(a,e);return{a,e,where,text}}
+  a.oninput=()=>{e.textContent='';fit(a);a.classList.toggle('c',line(a.value)!==line(f.seen));count()};
+  box.append(a,e);return f}
 const list=el('div','l'),num=el('span','n'),state=el('div','m');state.setAttribute('aria-live','polite');
 const live=()=>rows.filter(r=>line(r.v.a.value));
 function row(s){
-  const box=el('div','r'),w=el('div','w'),r={box};
-  box.append(el('span','i',''+(rows.length+1)),w);w.append(el('div','t','Scene '+(s?s.id+(s.title?': '+s.title:''):rows.length+1)));r.v=field(w,s?'Scene '+s.id+', Voice':'New line '+(made+1),s?'Line '+s.id:'New line',s?s.voice:'');
+  const box=el('div','r'),w=el('div','w'),r={box,i:el('span','i'),t:el('div','t'),s};
+  box.append(r.i,w);w.append(r.t);r.v=field(w,s?'Scene '+s.id+', Voice':'New line '+(made+1),s?'Line '+s.id:'New line',s?s.voice:'');
   if(s&&/your take/i.test(s.title))w.append(el('div','m','A suggestion for your own opinion: write your own words here'));
   if(s&&s.more.length){const d=el('details');d.append(el('summary','','Pictures and camera'));
     s.more.forEach(([n,x])=>{const l=el('label','',n);d.append(l);const f=field(d,'Scene '+s.id+', '+n,n,x);l.htmlFor=f.a.id;extra.push(f)});
     d.ontoggle=()=>d.querySelectorAll('textarea').forEach(fit);w.append(d)}
-  rows.push(r);list.append(box);return r}
+  rows.push(r);list.append(box);number();return r}
+function number(){rows.forEach((r,i)=>{r.i.textContent=i+1;r.t.textContent='Scene '+(i+1)+(r.s&&r.s.title?': '+r.s.title:'')})}
 function add(){const r=row(null);fit(r.v.a);r.v.a.focus()}
 function fresh(){rows.forEach(r=>r.box.style.display='none');rows=[];extra=[];D.scenes.forEach(s=>row(s));count();rows.forEach(r=>fit(r.v.a))}
-const diff=()=>[...rows.map(r=>r.v),...extra].filter(f=>line(f.a.value)!==line(f.text));
+const fields=()=>[...rows.map(r=>r.v),...extra],diff=()=>fields().filter(f=>line(f.a.value)!==line(f.text));
 const moved=()=>{const v=live();return v.length!==D.scenes.length||v.some((r,i)=>r!==rows[i])};
 function count(){const v=live().map(r=>r.v.a.value),n=v.reduce((s,x)=>s+words(x),0);num.textContent='';
   [[v.length,' lines  '],[n,' words  '],['~'+Math.round(n/2.25)+'s','']].forEach(([x,y])=>num.append(el('b','',''+x),y));
-  const c=diff().length;state.textContent=moved()?'Lines changed':c?c+(c>1?' changes':' change'):'No changes yet'}
+  const c=fields().filter(f=>line(f.a.value)!==line(f.seen)).length;state.textContent=c?c+(c>1?' changes':' change'):sent?'Updated':'No changes yet'}
+function lock(on){ed.classList.toggle('ok',on);badge.textContent=on?'Approved':'Edit Mode';main.textContent=on?'Edit Again':D.draft?'Update & Approve':'Send Changes';main.className=on?'':'p';ed.querySelectorAll('textarea').forEach(a=>a.readOnly=on)}
+function settle(ok){sent=true;fields().forEach(f=>{f.seen=f.a.value;f.a.classList.remove('c')});
+  if(D.draft){rows.filter(r=>!line(r.v.a.value)).forEach(r=>r.box.style.display='none');rows=live();number()}
+  count();lock(ok)}
 async function copy(t){try{await navigator.clipboard.writeText(t)}catch(_){const x=el('textarea');x.value=t;document.body.append(x);x.select();document.execCommand('copy');x.remove()}}
 async function send(ok){
-  const v=live(),bad=v.length?!D.draft&&rows.find(r=>!line(r.v.a.value)):rows[0],extraNote=line(note.a.value),c=diff(),m=moved();
+  const v=live(),bad=v.length?!D.draft&&rows.find(r=>!line(r.v.a.value)):rows[0],extraNote=line(note.a.value),c=diff(),m=D.draft&&(sent||moved());
   if(bad){bad.v.e.textContent='Write something in this line';bad.v.a.focus();return}
   if(!c.length&&!m&&!extraNote&&!ok){state.textContent='Change a line first';return}
   let t=m?'New version of "'+D.title+'", all lines:\n'+v.map(r=>line(r.v.a.value)).map((x,i)=>i+1+'. '+x).join('\n'):
     c.length?'Script changes for "'+D.title+'":\n'+c.map(f=>'- '+f.where+': '+(line(f.a.value)||'(remove)')).join('\n'):'';
   if(extraNote)t+=(t?'\n':'')+'Note for "'+D.title+'": '+extraNote;
   if(ok)t+=(t?'\n':'')+'The script "'+D.title+'" is final'+(t?' with these changes':'')+'. Go on to the video.';
-  if(window.sendPrompt){window.sendPrompt(t);state.textContent='It is in the message box. Send it.'}
-  else{await copy(t);state.textContent='Copied. Paste it into the chat with Claude.'}}
-const bar=el('div','b');bar.append(el('span','k','Edit Mode'),num,btn('RTL/LTR',()=>{rtl=!rtl;ed.querySelectorAll('textarea').forEach(a=>a.dir=rtl?'rtl':'ltr')},'','Switch the writing direction'));
-if(D.draft)bar.append(btn('+ Line',add));
-bar.append(btn('Reset',()=>{round++;fresh()},'','Back to the first version'),btn('Copy Script',async()=>{await copy(live().map(r=>line(r.v.a.value)).join('\n\n'));state.textContent='Script copied'}),
-  btn(D.draft?'Update & Approve':'Send Changes',()=>send(!!D.draft),'p'));
+  const chat=!!window.sendPrompt;if(chat)window.sendPrompt(t);else await copy(t);
+  settle(ok);state.textContent=(ok?'Updated and approved. ':'Updated. ')+(chat?'Now press Send in the message box.':'Copied: paste it into the chat with Claude.')}
+const bar=el('div','b'),badge=el('span','k','Edit Mode'),main=btn('',()=>ed.classList.contains('ok')?(lock(false),count()):send(!!D.draft),'p');bar.append(badge,num,btn('RTL/LTR',()=>{rtl=!rtl;ed.querySelectorAll('textarea').forEach(a=>a.dir=rtl?'rtl':'ltr')},'','Switch the writing direction'));
+if(D.draft)bar.append(btn('+ Line',add,'x'));
+bar.append(btn('Reset',()=>{round++;fresh();state.textContent='The first version is back'},'x','Back to the first version'),btn('Copy Script',async()=>{await copy(live().map(r=>line(r.v.a.value)).join('\n\n'));state.textContent='Script copied'}),main);lock(false);
 ed.append(bar);
 if(D.beside){const g=el('div','two'),o=el('div','o');o.append(el('b','',D.beside.title),el('p','m','Only to read: no video is made from this side.'));
   D.beside.parts.forEach(([at,x])=>{const p=el('p');p.dir='auto';if(at)p.append(el('b','',at+'  '));p.append(x);o.append(p)});g.append(o,list);ed.append(g)}
 else ed.append(list);
-const last=el('div'),lab=el('label','','Anything else to change? Write it here');last.append(lab);const note=field(last,'Note','Note','');lab.htmlFor=note.a.id;
-const foot=el('div','f');if(D.draft)foot.append(btn('Send changes only',()=>send(false)));foot.append(state);ed.append(last,foot);
+const last=el('div','x'),lab=el('label','','Anything else to change? Write it here');last.append(lab);const note=field(last,'Note','Note','');lab.htmlFor=note.a.id;
+const foot=el('div','f');if(D.draft)foot.append(btn('Send changes only',()=>send(false),'x'));foot.append(state);ed.append(last,foot);
 fresh();const all=()=>ed.querySelectorAll('textarea').forEach(fit);requestAnimationFrame(all);addEventListener('resize',all);
 })();
 </script>

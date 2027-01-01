@@ -107,6 +107,7 @@ language: the story in one sentence, the length, the sources of the 2 or 3 stron
 - "Script changes for ...": change exactly these lines, word for word, check a changed fact, show what changed.
 - "New version of ..., all lines": the user added or removed lines. This list is now the whole script: one scene per line, in this order, word for word.
 - "Make it better / funnier / shorter": go back into the script room, do not just swap words.
+- The card updates itself when they press the button: it shows their text and says `Approved`. So write their changes into the script file, but do **not** draw the same card again; go straight on.
 - **Only a clear yes makes it final** ("... is final. Go on to the video."). Then step 2 begins.
 
 **First thing of step 2: ask for the size**, with your question tool if you have one (skip it only when they have already named it):
