@@ -47,6 +47,13 @@ real clip or, when no camera can film it, with a 3D scene made for this one sent
 
 If one picture of your plan only shows the topic, the plan is not ready for the user.
 
+### One hero, from the first second to the last
+
+A viewer stays for somebody, not for a topic. Every video has **one constant hero**: a person who goes through the whole story (the deep Earth: somebody on a rope who sinks deeper in every scene), or an animal
+or a thing that moves and acts. The hero is in **every scene**, keeps the same coat and colour, acts out the sentence, and begins each scene where the last one left them. Real clips show what they see.
+In the 3D scenes it is the ready figure `Hero` (walks, runs, falls, climbs, hangs on a rope, kneels, reaches). Every video gets another hero. In videos of faith it is never a person for a holy person, but a light, a lamp, a road.
+You choose the hero with the script; the words of the user do not change for it, and nobody is asked. In the few lines beside the script say in one sentence who the viewer will follow.
+
 ## 1. Start a new project
 
 When the user says "start new project" (or "new video", "naya project", "video banao" and the like), a project has **two steps, in this order**:
@@ -143,7 +150,7 @@ shadow or from behind: only light, and the place. Religious sayings are checked 
 It gives the video its number (`video-1`, `video-2` ...). The engine now asks these things (see "Answering" below). They decide how the whole video looks,
 so give them your deepest thinking, never a quick answer:
 
-1. **The story map**, before any picture: the whole story as a flow chart, in an order everybody knows from life (birth, child, teen, young, old), every stage opened
+1. **The story map**, before any picture: the hero, their look and what they do in every scene; then the whole story as a flow chart, in an order everybody knows from life (birth, child, teen, young, old), every stage opened
    into its steps and every step into the small moments that can be filmed.
 2. **The visual plan**, made only of these moments.
 3. **The silent test**: you are a stranger who does not know the language. Judge strictly; most first plans have a scene that fails, and then the plan is asked for again.

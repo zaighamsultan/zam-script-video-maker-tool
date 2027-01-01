@@ -119,7 +119,7 @@ def ask(script: Script, rows: list[dict], numbers: list[str]) -> None:
         lines.append(f"TAKE {name} ({t['rows'][-1]['end'] - t['rows'][0]['start']:.1f} s, {len(t['rows'])} shot{'s' if len(t['rows']) > 1 else ''})")
         lines += [f"  {number[id(r)]} | {r['end'] - r['start']:.1f} s | story: {r['see']}" + ("" if r["real"] else f" | exactly: {r['drawn']}") + f" | camera: {r['camera']}" for r in t["rows"]]
     tale = script.options.get("story") or {}
-    prompt = f"GENERATION PROMPTS\n\nThe story: {tale.get('line', '')}\nThe one thing that stays: {tale.get('thread', '')}\n\n" + "\n".join(lines)
+    prompt = f"GENERATION PROMPTS\n\nThe story: {tale.get('line', '')}\nThe one thing that stays: {tale.get('thread', '')}\nThe hero, the same in every clip: {tale.get('hero', '')}\n\n" + "\n".join(lines)
     wanted, notes = {n: len(t["rows"]) for n, t in zip(names, groups)}, []
     cameras = {n: [r["camera"] for r in t["rows"]] for n, t in zip(names, groups)}
     for _ in range(ROUNDS):

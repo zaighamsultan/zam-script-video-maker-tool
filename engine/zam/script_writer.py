@@ -88,8 +88,8 @@ def parse_formatted(text: str, language: str) -> Script | None:
     title, scenes, cur, story = "", [], None, None
     for line in text.splitlines():
         if cur is None and (found := _STORY.match(line)):
-            a, b, c = ([p.strip()[:400] for p in found.group(1).split("|")] + ["", ""])[:3]
-            story = {"line": a, "thread": b, **({"life": c} if c else {})}
+            a, b, c, hero = ([p.strip()[:400] for p in found.group(1).split("|")] + ["", "", ""])[:4]
+            story = {"line": a, "thread": b, **({"life": c} if c else {}), **({"hero": hero} if hero else {})}
             continue
         if cur is not None and (found := _STAGE.match(line)):
             cur["bridge"] |= story_map.parse(found.group(1))

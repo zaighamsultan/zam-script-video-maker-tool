@@ -195,7 +195,7 @@ def to_dict(script: Script, timeline: dict, overlays: list[dict], real: bool, fi
     out: dict = {"video": script.title, "length": f"{timeline['durationInFrames'] / fps:.1f} seconds, {timeline['durationInFrames']} frames, {fps} frames per second",
                  "times": "of the finished video" if real else "an estimate until the voice is made; then this file is written again"}
     if tale:
-        out["story"] = {"in one sentence": tale["line"], **({"order": tale["life"]} if tale.get("life") else {}), "what we follow": tale.get("thread", ""),
+        out["story"] = {"in one sentence": tale["line"], **({"order": tale["life"]} if tale.get("life") else {}), "what we follow": tale.get("thread", ""), **({"the hero, in every scene": tale["hero"]} if tale.get("hero") else {}),
                         "flow chart": {f"{s.id}. {s.bridge.get('stage') or s.bridge.get('step', '')}": {p["step"]: p["inside"] for p in s.bridge.get("steps", [])} for s in script.scenes}}
     if script.options.get("pictures"):
         out.setdefault("story", {})["what the pictures tell, read in one go"] = " ".join(dict.fromkeys(r["see"] for r in rows))

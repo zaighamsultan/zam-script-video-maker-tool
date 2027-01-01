@@ -23,6 +23,18 @@
         "First ask: can a camera film this event? Then use the real clip that shows the action itself (footage), not only the object. If no camera can film it, use own and describe the event; a ready made scene is used only when it shows exactly this event."
       ]
     },
+    "hero": {
+      "title": "ONE HERO THE VIEWER FOLLOWS (why he stays until the end)",
+      "rules": [
+        "Every video has one hero, chosen before the first picture: a person who goes through the whole story, or, where the story belongs to it, an animal or a thing that moves and acts. The viewer stays because he wants to know what happens to this one next.",
+        "The hero is seen in the first second, in every scene, and in the last picture. Two shots without him are the most; they show what he sees or touches, and then he is there again.",
+        "He never changes his look: the same coat, the same bright colour, the same thing he carries. Small in a wide picture he is still found at once by this colour.",
+        "He acts out the sentence and has a way to go: where one scene leaves him, the next one finds him, a step further (deeper, higher, later, closer). He meets a danger or a wonder in the middle and arrives at the end.",
+        "Facts are shown from where he stands: a great size beside his small body, a distance as his way, a time as his waiting, heat as the light on his coat.",
+        "The voice does not need to speak of him, and no word is added for him. Show him from behind, from the side or from far; his face stays covered. He is nobody real and has no name.",
+        "Every video has another hero, with another look and another way of moving. In videos of faith no person stands for a holy person: there the hero is a light, a lamp, a road, a caravan seen from far."
+      ]
+    },
     "story": {
       "title": "ONE STORY FROM THE FIRST PICTURE TO THE LAST (plan this before any single scene)",
       "rules": [
@@ -198,6 +210,7 @@
   },
   "checks": [
     "Say the sentence as WHO does WHAT, and how it ends: is exactly this seen happening, or only its topic?",
+    "Is the hero of the video seen here, known at once by the same look, and does he do something?",
     "Is every time, number or distance the voice says seen running, and does something happen when it ends?",
     "Is there a person when the voice says you, we or people?",
     "Would a tired viewer on a phone understand this shot in one second?",

@@ -25,7 +25,7 @@ export default function Scene({ t, dur, items, tall }: OwnProps) { return <> ...
 
 - `t` = seconds in this scene, `items[i].at` = when beat i is spoken, `tall` = 9:16 video (place things above each other).
 - Everything follows from `t`. No Math.random (use `rnd("seed", a, b)`), no timer, no state that remembers the last frame.
-- Exactly one `<Atmosphere>` and one `<Cam>`. Imports only from react, three, @react-three/fiber, ../motion/kit, parts, lands, things, scenes, sun, bridge, heritage.
+- Exactly one `<Atmosphere>` and one `<Cam>`. Imports only from react, three, @react-three/fiber, ../motion/kit, parts, hero, lands, things, scenes, sun, bridge, heritage.
 - The camera always moves a little, and with a reason: it follows what moves, or pulls back to show the result. question.md gives the way of the
   camera that the script promises, beat by beat: build exactly this with `track()` on `pos` and `look`, as one flight without a jump.
   FROM THE TOP = high above and looking down steeply (55 to 80 degrees), so that the ground plan, the rows or the road are seen.
@@ -37,7 +37,9 @@ export default function Scene({ t, dur, items, tall }: OwnProps) { return <> ...
 - `<Exit pos w h />` marks the thing out of which the next scene comes. Choose the smallest exact thing (one eye, one window, the crack), and
   let the action be over before it opens, about 1.3 s before the end.
 - Labels: `onScreen(cam, x, y)` keeps a label at one spot of the screen while the camera flies. Never over a face, never cut off.
-- One hero through the whole video: the same machine, person, road or stone comes back in every scene that speaks of it.
+- **One hero through the whole video.** question.md names him. He is in every scene and acts out the sentence; he begins where the last scene left him. Put the line
+  `const WEAR: Wear = { ... };` in every file, exactly the same (the engine compares them). Big enough to be followed: at least a quarter of the picture high in most shots; once, to show how
+  great something is, he may be very small. The camera goes with him. Never a figure that only stands in the corner.
 - A number that grows is shown twice: the figure runs, and so many things really stand there.
 - Look: real materials, sun, sky, stone, wood. No neon, no hologram, no picture frames.
 
@@ -52,6 +54,13 @@ export default function Scene({ t, dur, items, tall }: OwnProps) { return <> ...
 - `Machines {count, place, wake, tone}`: hundreds of the same machine. `Maker {pos, s, hands, up, side, shirt, apron}`: a person at work whose two hands really reach for what you give them.
 - `Puff {pos, size, color, k}`: dust, smoke, mist. `onScreen(cam, x, y)` -> {pos, unit} for labels.
 - `Blast {pos, r, k}`: explosion, k 0..1. `Facing {pos}`: turns its children to the camera.
+
+`../motion/hero` (the person the viewer follows; 1.83 high, looks to +z, face behind goggles and scarf)
+- `Hero {pos, rot, s, t, act, way, wear, hands, hold, turn, nod, pitch, lamp, reach, carry}`. `act`: "stand", "walk", "run", "climb", "rope", "fall", "float", "kneel", "sit", "crouch", "lookUp", or a mix that changes
+  over time: `act={{ walk: 1 - k, kneel: k }}` with `k = ease(t, a, b)`. `way` = metres gone so far; give it the same value that moves `pos`, then no foot slides.
+- `hands={[left, right]}`: points in the world he holds or touches (`null` = free), `hold` 0..1 lets him reach for them. `lamp` 0..1: the light on the helmet, it really lights what he looks at. `carry`: a thing in the right hand.
+- `Wear {kind, coat, legs, scarf, pack, hat, skin}`: kind "explorer" (helmet, rope: Earth, space, ice, sea), "wanderer" (long coat and hood: history, deserts, tales) or "city" (cap: money, work, today). New colours for every video.
+- He also stands in front of a real clip (`RealView`): then make everything in front of it `transparent`, and light him like the clip.
 
 `../motion/lands` (under the open sky; say road, plain, city, sea ... in the picture story and a filmed sky comes behind it)
 - `Land {half, squeeze, tint}`: a wide plain with a road along z. `menhir()` + `stoneSkin()`: standing stones. `Fissure {h, w, open, heat}`: a crack with light in it.
@@ -79,6 +88,7 @@ For everything else use three.js directly: `<mesh>`, `<extrudeGeometry>`, own sh
 
 ## Worked examples (read the one that is nearest)
 
+- [hero_goes_down.tsx](scenes/hero_goes_down.tsx): the hero on his rope through the layers of the Earth, he lands and kneels at what he finds. **Read this one first.**
 - [light_travels.tsx](scenes/light_travels.tsx): something travels from A to B while the time runs, and changes B when it arrives.
 - [sun_dies.tsx](scenes/sun_dies.tsx): something swells, bursts and is gone.
 - [countdown_dark.tsx](scenes/countdown_dark.tsx): a countdown over a real place; at zero the place changes.

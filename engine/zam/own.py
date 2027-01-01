@@ -19,6 +19,7 @@ from . import config, draw, eyes, llm, nature, sfx
 HOME = config.RENDERER / "src" / "own"
 GUIDE = config.SKILL / "references" / "own-scenes.md"
 _SOUNDS = re.compile(r"export\s+const\s+SOUNDS\s*=\s*(\[.*?\])\s*;", re.S)
+_WEAR = re.compile(r"const\s+WEAR\s*(?::\s*Wear)?\s*=\s*(\{.*?\})\s*;", re.S)
 _CHECK = {"type": "object", "properties": {"scenes": {"type": "array", "items": {
     "type": "object", "properties": {"name": {"type": "string"}, "ok": {"type": "boolean"}, "problem": {"type": "string"}},
     "required": ["name", "ok", "problem"], "additionalProperties": False}}}, "required": ["scenes"], "additionalProperties": False}
@@ -28,6 +29,7 @@ Cover the caption and look only at the picture: can a child tell what HAPPENS (w
 - a time or a number that the voice says is seen running or changing, large and readable;
 - nothing important is cut off at the edge or lies behind the captions (the lowest fifth of the picture);
 - the camera is where the script says: low, close, or FROM THE TOP (then ground and tops are seen from high above, not only from the front);
+- the hero of the video is in it, known again at once by the same look, and does something; he is not lost in the picture;
 - it looks like nature or real material, not like a toy, a diagram or neon.
 Otherwise ok = false and problem says exactly what to change. Then change the scene file itself and run the same command again."""
 
@@ -72,6 +74,9 @@ def sounds_of(text: str) -> list[dict]:
 
 def _mistakes(names: list[str], folder: Path) -> list[str]:
     out = []
+    looks = {n: " ".join(m.group(1).split()) for n in names if (m := _WEAR.search((folder / f"{n}.tsx").read_text(encoding="utf-8")))}
+    if len(set(looks.values())) > 1:
+        out.append("the hero must look the same in every scene, but WEAR differs: " + "; ".join(f"{n}.tsx {w}" for n, w in looks.items()))
     for n in names:
         text = (folder / f"{n}.tsx").read_text(encoding="utf-8")
         try:
@@ -80,7 +85,7 @@ def _mistakes(names: list[str], folder: Path) -> list[str]:
             out.append(f"{n}.tsx: {e}")
         if re.search(r"Math\.random|Date\.now|new Date|performance\.now|setTimeout|setInterval|requestAnimationFrame", text):
             out.append(f"{n}.tsx: everything must follow from t; no Math.random, clock or timer (every frame is drawn on its own)")
-        if bad := sorted(set(re.findall(r"""from\s+["']([^"']+)["']""", text)) - {"react", "three", "@react-three/fiber", "../motion/kit", "../motion/parts", "../motion/bridge", "../motion/heritage", "../motion/scenes", "../motion/sun", "../motion/lands", "../motion/things"}):
+        if bad := sorted(set(re.findall(r"""from\s+["']([^"']+)["']""", text)) - {"react", "three", "@react-three/fiber", "../motion/kit", "../motion/parts", "../motion/bridge", "../motion/heritage", "../motion/scenes", "../motion/sun", "../motion/lands", "../motion/things", "../motion/hero"}):
             out.append(f"{n}.tsx: only the building blocks may be imported, not {', '.join(bad)}")
     tsc = config.RENDERER / "node_modules" / "typescript" / "bin" / "tsc"
     done = subprocess.run([shutil.which("node"), str(tsc), "-p", "."], cwd=config.RENDERER, capture_output=True, text=True, encoding="utf-8", errors="replace")
@@ -89,22 +94,23 @@ def _mistakes(names: list[str], folder: Path) -> list[str]:
 
 
 def _camera(script, layer: dict, overlays: list[dict]) -> str:
-    """The way of the camera that stands in the script the user has approved, beat by beat."""
+    """The way of the camera that stands in the script, beat by beat."""
     same = [o for o in overlays if o.get("type") == "motion" and o.get("anchorScene") == layer["anchorScene"] and not o.get("hidden")]
     key = f"{same.index(layer)} own "  # as in shooting.shots
     found = [p["camera"] for p in script.options.get("pictures") or [] if p["scene"] == layer["anchorScene"] and p["key"].startswith(key) and p.get("camera")]
     return " THEN: ".join(found)
 
 
-def _facts(scene, motion: dict, layer: dict, timeline: dict, file: Path, camera: str) -> str:
+def _facts(scene, motion: dict, layer: dict, timeline: dict, file: Path, camera: str, hero: str = "") -> str:
     tl = next(s for s in timeline["scenes"] if s["id"] == scene.id)
     a, b = layer["offset"], layer["offset"] + layer["duration"]
     heard = [f"{w['text']} {w['start'] - a:.2f}" for w in tl.get("words") or [] if a - 0.3 <= w["start"] < b]
     beats = [f"items[{i}] \"{it['label']}\" at {it['at']:.2f} s" + (f", {it['mediaKind']} \"{m.get('image')}\" is ready as a real picture (RealView i={i})" if it.get("src") else "")
              for i, (it, m) in enumerate(zip(layer["items"], motion["items"]))]
     return "\n".join([f"## FILE: {file}", f"What happens: {motion['text']}", f"The whole sentence: {scene.narration}",
+                      *([f"The hero, the same in every scene of this video: {hero} In this scene: {scene.bridge.get('hero') or 'he lives what the sentence says'} A person = <Hero> with const WEAR, exactly the same line in every file"] if hero else []),
                       f"Length (dur): {layer['duration']:.2f} s. Heard, with its second in this scene: {', '.join(heard) or 'nothing'}",
-                      "Beats: " + ("; ".join(beats) or "none"), f"The camera the user has approved, beat by beat, build exactly this: {camera or 'free'}", f"Next picture: {scene.bridge.get('link', '') or 'free'}",
+                      "Beats: " + ("; ".join(beats) or "none"), f"The camera of the script, beat by beat, build exactly this: {camera or 'free'}", f"Next picture: {scene.bridge.get('link', '') or 'free'}",
                       "Sounds: give the important thing of this scene its own sound, on the second it is seen (rays reach the ground, a stone is set, somebody smiles); one is usual, two at the most, then silence again. Nothing fits, or the voice speaks of silence: []. Never wind, whoosh or boom",
                       f"Shape of the video: {timeline['width']} x {timeline['height']}"])
 
@@ -119,7 +125,7 @@ def build(work: Path, script, timeline: dict, edits: dict, d: Path, log: Callabl
     if missing := [o for o in layers if not files[o["own"]].exists()]:
         log(f"✍️ {len(missing)} scenes of its own are to be written")
         _question(folder, [f"WRITE {len(missing)} SCENE FILE(S), each to the path after FILE. First read {GUIDE} (building blocks, rules, worked examples).",
-                           *[_facts(*made[o["own"]], o, timeline, files[o["own"]], _camera(script, o, edits["overlays"])) for o in missing],
+                           *[_facts(*made[o["own"]], o, timeline, files[o["own"]], _camera(script, o, edits["overlays"]), (script.options.get("story") or {}).get("hero", "")) for o in missing],
                            "Sounds that can be named in SOUNDS, and when each one fits: " + nature.choices()], files[missing[0]["own"]])
     names = sorted(files)
     install(folder, names)

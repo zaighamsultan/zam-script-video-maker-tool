@@ -12,6 +12,11 @@ human being, object or moment in which the whole topic can be seen (not "inflati
 Write down three different stories for the topic, each in one sentence: **who wants what, what stands in the way, what is at risk, what nobody expects.** Take the
 one that has a question the viewer cannot answer and cannot leave. Say the promise of the video in one sentence: "after this you will know why ...".
 
+**Choose the hero now.** One person (or animal, or thing that moves) goes through the whole story, and the viewer stays to see what happens to them next. Ask: who could *live* this
+topic from the first second to the last? The deep Earth: somebody who climbs down. A diamond: the one who digs it out. Money: a person with one coin. Write the script so that there is a way to go (deeper,
+further, later), a danger or a wonder in the middle, and an arrival. Best of all the voice speaks to "you", and the hero on the screen is this "you". Nothing about the hero is
+said as a fact: the facts stay true, the hero only lives them.
+
 ## 3. Build the road
 A script is a row of "but" and "therefore", never "and then". Before the first line, set these points:
 
@@ -55,7 +60,7 @@ Answer honestly, from 1 to 10. Anything under 8 is rewritten, not repaired:
 4. Is there one moment I would tell a friend tonight?
 5. Can I see every sentence with my eyes closed?
 6. Does it sound like a person who talks, in this language, and not like a translation?
-7. Is every fact proved?
+7. Is every fact proved, and is there one hero I can follow through every scene?
 8. Does the last line stay in the head?
 
 Then read it once more only for the ear (writing.md). Only now show it. Do not show the marks, the three angles or your working notes unless the user asks.

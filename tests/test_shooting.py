@@ -73,3 +73,24 @@ def test_the_story_comes_before_the_pictures_and_a_stranger_after_them(monkeypat
     assert "never the title of a scene" in story._SYSTEM
     assert shooting.to_dict(s, tl, shooting.layers(s, tl), False)["scenes"][0]["title"] == "Stage 1"
     assert chart["1. Stage 1"]["rain falls"] == ["a drop hits a rock", "it runs down"]
+
+
+def test_one_hero_goes_through_every_scene(monkeypatch):
+    s = script_writer.parse_formatted("[SCENE 1]\nNarration: Barish pathron par girti hai.\n[SCENE 2]\nNarration: Darya namak ko saath le jata hai.\n[SCENE 3]\nNarration: Samandar mein namak rehta hai.", "ur")
+    tale = MAP | {"hero": "a walker in a blue coat who wants to see the sea", "scenes": [x | {"hero": f"He walks on, step {x['id']}."} for x in MAP["scenes"]]}
+    assert "THE HERO, the same in every scene: a walker in a blue coat" in story.told(tale) and "He walks on, step 2." in story.told(tale)
+    story.keep(s, tale)
+    again = script_writer.parse_formatted(director.to_text(s), "ur")  # the hero survives copy and paste
+    assert again.options["story"]["hero"].startswith("a walker") and again.scenes[2].bridge["hero"] == "He walks on, step 3."
+    assert "hero" in story._SCHEMA["required"] and "ONE HERO" in director._SYSTEM
+
+
+def test_the_hero_looks_the_same_in_every_scene(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from zam import own
+    monkeypatch.setattr(own.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="", stderr="", returncode=0))
+    for n, coat in (("a", "#111111"), ("b", "#222222")):
+        (tmp_path / f"{n}.tsx").write_text(f'import {{ Hero, type Wear }} from "../motion/hero";\nexport const SOUNDS = [];\nconst WEAR: Wear = {{ coat: "{coat}" }};\n', encoding="utf-8")
+    assert "WEAR differs" in own._mistakes(["a", "b"], tmp_path)[0]
+    assert own._mistakes(["a"], tmp_path) == []

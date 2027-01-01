@@ -180,11 +180,13 @@ HOW TO WRITE THE PLAN
 - step: what this scene does on that path. idea and pictures must do exactly this step, and lead to the step of the next scene.
 - idea: the sentence as an action: WHO or WHAT does WHAT, and how does it end? Then what the eye sees of it. Every visual and every shot
   of this scene must show this action. This is the most important line of the plan.
+- the hero of the story is seen in EVERY scene: give each scene an own visual in which he does the action of the sentence, and name him in its text
+  ("The climber in the yellow coat ..."). Real clips stand before or between, as what he sees or touches, never two scenes long without him.
 - visuals: 1 to 3 per scene, in spoken order; a scene without any is allowed only when it is shorter than 6 words. "i" = the number of the word where that visual takes over the screen (0 = from the
   start). When the sentence moves to a new idea, start a new visual there; each needs at least 2 seconds, about 5 words. A visual
   leaves about 3 seconds after its last item and your shots take over, so plan shots for the whole scene.
 - For every scene in this order: can a camera film this very action? footage. Can it not, or does a time or a number run? own, best
-  right after one real shot of the same thing. Is one of the ready made visuals exactly this event? Then that one. About half of the
+  right after one real shot of the same thing. Is one of the ready made visuals exactly this event? Then that one. A third to a half of the
   video stays real footage. Never the same ready made visual in two scenes that follow each other.
 - items: in spoken order, each on a DIFFERENT word number, not before the visual's own "i". label = 1 to 3 words.
 - image: for footage, evolution, compare, item 1 of window, and an own beat that happens in a real place: an ENGLISH search of 2 to 4 words that shows exactly that thing as a
@@ -271,7 +273,7 @@ def _ask(script: Script, mapped: dict | None = None, notes: list[str] = ()) -> d
         prompt += ("The visuals of the last videos, in order (make this one clearly different where the words allow it):\n"
                    + "\n".join(f"- {x}" for x in old) + "\n\n")
     if mapped:
-        prompt += ("THE STORY MAP, thought through before (follow it: every step in it is seen, in this order, on its word; the thread comes back changed; "
+        prompt += ("THE STORY MAP, thought through before (follow it: every step in it is seen, in this order, on its word; the hero is seen in every scene and acts; the thread comes back changed; "
                    "each scene must be understood without sound)\n" + story.told(mapped) + "\n\n")
     if notes:
         prompt += "THE SILENT TEST OF YOUR LAST PLAN. A stranger did not understand these scenes. Change them, keep the others:\n" + "\n".join(f"- {x}" for x in notes) + "\n\n"
@@ -913,7 +915,7 @@ def to_text(script: Script, seconds: list[float] | None = None) -> str:
     ہر سین کا وقت سرخی میں: seconds (اصل آواز کی لمبائی)، ورنہ الفاظ کی گنتی سے اندازہ۔"""
     out, t = [f"TITLE: {script.title}"], 0.0
     if tale := script.options.get("story"):  # پوری ویڈیو کی ایک کہانی، اور وہ چیز جو شروع سے آخر تک ساتھ چلتی ہے
-        out.append(f"STORY: {tale['line']} | {tale.get('thread', '')}" + (f" | {tale['life']}" if tale.get("life") else ""))
+        out.append(f"STORY: {tale['line']} | {tale.get('thread', '')}" + (f" | {tale.get('life', '')}" if tale.get("life") or tale.get("hero") else "") + (f" | {tale['hero']}" if tale.get("hero") else ""))
     for n, s in enumerate(script.scenes):
         length = seconds[n] if seconds and n < len(seconds) else len(tokens_of(s)) / (2.3 if script.language == "ur" else 2.5) + 0.35
         when, t = f" | {_clock(t)} - {_clock(t + length)}", t + length

@@ -10,39 +10,48 @@ _STEP = {"type": "object", "properties": {"i": {"type": "integer"}, "step": {"ty
 _SCHEMA = {
     "type": "object",
     "properties": {
-        "line": {"type": "string"}, "life": {"type": "string"}, "thread": {"type": "string"},
+        "line": {"type": "string"}, "life": {"type": "string"}, "thread": {"type": "string"}, "hero": {"type": "string"},
         "scenes": {"type": "array", "items": {
             "type": "object",
             "properties": {"id": {"type": "integer"}, "stage": {"type": "string"}, "means": {"type": "string"}, "before": {"type": "string"}, "after": {"type": "string"},
-                           "steps": {"type": "array", "items": _STEP}, "silent": {"type": "string"}},
-            "required": ["id", "stage", "means", "before", "after", "steps", "silent"], "additionalProperties": False}},
+                           "steps": {"type": "array", "items": _STEP}, "silent": {"type": "string"}, "hero": {"type": "string"}},
+            "required": ["id", "stage", "means", "before", "after", "steps", "silent", "hero"], "additionalProperties": False}},
     },
-    "required": ["line", "life", "thread", "scenes"], "additionalProperties": False,
+    "required": ["line", "life", "thread", "hero", "scenes"], "additionalProperties": False,
 }
 _SYSTEM = """You are the story director of a documentary film. No picture is chosen yet. This is the most important step of the whole
 video: it decides how everything looks. Take your time and think deeply. You get only the words of the voice.
 
 1. UNDERSTAND THE WHOLE. Read all of it several times. What does it really say, below the words? What is different at the end from the
-beginning, and what made it different? Who or what is the hero whose way we follow (a person, a thing, an idea that acts)?
+beginning, and what made it different?
 
-2. FIND THE ORDER OF LIFE. Every story has stages that everybody on earth knows from life or nature, in an order nobody can exchange. The
+2. ONE HERO, FROM THE FIRST SECOND TO THE LAST. A viewer does not stay for a topic, he stays for somebody: he wants to know what happens to him
+next. So choose ONE hero whose way through this story we follow. Nearly always a person without a name who lives what the voice says: for a
+story about the deep Earth somebody who climbs down into it, for the Sun a traveller who walks toward it, for money somebody with one coin. When the
+voice says "you", the hero is this "you". Where the story really belongs to an animal or a thing (a drop, a letter, a stone), that is the hero, and then it moves and acts. For
+faith and holy persons the hero is never a person, only a light, a lamp, a road. The hero has one clear look (coat, colour, one thing he
+carries) that never changes, one wish or question, and is in EVERY scene, doing what the sentence says: he walks, falls, digs, looks,
+touches, runs away, arrives. Where he stops, the next scene finds him. A fact about something big or small is shown from where he stands. The voice does
+not speak of him and does not need to: no word changes, no fact is added.
+
+3. FIND THE ORDER OF LIFE. Every story has stages that everybody on earth knows from life or nature, in an order nobody can exchange. The
 life of a man: birth, child, teen, young, old. A seed: planted, sprout, tree, fruit, forest. A day, a journey, a fight, a building. Say
 which known order THIS story follows and give every scene its stage in it. The stage after must need the stage before. This order is your
 tool for thinking: its words (birth, child, teen, seed ...) are never the title of a scene, unless the voice itself speaks of them.
 
-3. OPEN EVERY STAGE. Like a flow chart with children and grandchildren. Birth is not one picture: the child learns to speak, to walk, to
+4. OPEN EVERY STAGE. Like a flow chart with children and grandchildren. Birth is not one picture: the child learns to speak, to walk, to
 understand. And learning to speak is again: he hears his mother, he tries, the first word comes. Teen: school, skills. Young: real
 work. Old: rest. So for every scene: 1 to 4 steps in the order in which they happen, and inside each step the 1 to 3 small
 moments that a camera could film one after the other. Each moment is somebody or something DOING something. A step begins on the word
 where the voice comes to it.
 
-4. CAUSE AND RESULT. Between two steps you must be able to say "and because of that" or "but then", never only "and also". What a scene
+5. CAUSE AND RESULT. Between two steps you must be able to say "and because of that" or "but then", never only "and also". What a scene
 leaves behind (after) is what the next one finds (before).
 
-5. ONE THING STAYS. Choose one real, simple thing that is seen in the first stage, comes back changed, and closes the last stage. The
+6. ONE THING STAYS. Besides the hero choose one real, simple thing that is seen in the first stage, comes back changed, and closes the last stage. The
 viewer reads the change of this thing even when he understands no word.
 
-6. FOR A VIEWER WHO DOES NOT KNOW THE LANGUAGE. For each scene write what he understands by only watching: one plain sentence. If that
+7. FOR A VIEWER WHO DOES NOT KNOW THE LANGUAGE. For each scene write what he understands by only watching: one plain sentence. If that
 is not what the voice says, your steps are wrong: change them. Things every human knows are the best words: small and big, one and many,
 empty and full, slow and fast, before and after, hand and machine, seed and tree, light and dark.
 
@@ -52,12 +61,14 @@ THE ANSWER
 - line: the whole story in one sentence, from its first state to its last. life: the course of the story in one plain noun per scene, joined by ->
   (arrival -> awakening -> mastery).
   thread: the one thing that stays, and how it looks in each stage.
+- hero: who it is, the exact look (kind, coat, scarf, what is carried, with colours) and what he wants, in 1 or 2 sentences.
 - per scene: stage = its TITLE, as a professional documentary names a chapter: 3 to 7 English words, first letters large, that name the real
   subject of the voice AND what happens to it in this scene ("Rain Carries the Salt to Sea", "The First Car Leaves the Factory"). Somebody
   who reads only the titles one after the other knows what the video says. Never a riddle, a mood or a picture word alone ("Birth",
   "The Journey", "Opens Its Eyes"), and only numbers the voice says. means = what the sentence really says, in simple words. before, after = the state of the
   hero when the scene begins and ends. steps = i (number of the word where the step begins, first one 0), step (who does what),
-  inside (the small moments, in order). silent = what is understood without sound."""
+  inside (the small moments, in order). silent = what is understood without sound. hero = what the hero does in this scene, as one action
+  ("He lets the rope run and sinks past the last light."), beginning where the scene before left him."""
 
 _TEST = {
     "type": "object",
@@ -74,7 +85,8 @@ to a friend. Write honestly what is SEEN, not what the maker wished; a label hel
 
 Only then read WHAT WAS MEANT at the end and compare, strictly. clear = true only when a stranger really gets the same event, in the
 same order, and sees why it follows from the scene before. A picture of the subject instead of the event, a number without anything
-happening, a picture that could stand in any other video: clear = false. better = for a scene that is not clear, exactly which picture
+happening, a picture that could stand in any other video: clear = false. A scene in which the hero is not seen, or only stands about while
+other things happen, is not clear either: a stranger has lost the one he follows. better = for a scene that is not clear, exactly which picture
 to change and what must be seen instead; "" when it is clear."""
 
 
@@ -86,9 +98,13 @@ def map_story(script: Script) -> dict:
 def told(m: dict) -> str:
     """The map as the director reads it."""
     out = [f"The story: {m['line']}", f"The order it follows: {m['life']}", f"The one thing that stays: {m['thread']}"]
+    if m.get("hero"):
+        out.append(f"THE HERO, the same in every scene: {m['hero']}")
     for s in m["scenes"]:
         out.append(f"SCENE {s['id']}, stage \"{s['stage']}\": {s['means']} Before: {s['before']} After: {s['after']}")
         out += [f"  word {x['i']}: {x['step']}" + (f" ({' -> '.join(x['inside'])})" if x["inside"] else "") for x in s["steps"]]
+        if s.get("hero"):
+            out.append(f"  The hero: {s['hero']}")
         out.append(f"  Understood without sound: {s['silent']}")
     return "\n".join(out)
 
@@ -106,25 +122,25 @@ def silent_test(m: dict, plan: dict, turn: int) -> list[str]:
 
 
 def keep(script: Script, m: dict) -> None:
-    script.options["story"] = {k: " ".join(str(m[k]).split()).replace("|", ",")[:400] for k in ("line", "thread", "life")}
+    script.options["story"] = {k: " ".join(str(m[k]).split()).replace("|", ",")[:400] for k in ("line", "thread", "life", "hero") if k in m}
     by_id = {s["id"]: s for s in m["scenes"]}
     clean = lambda x: " ".join(str(x).split()).translate(str.maketrans("|;>", ",,,"))  # noqa: E731
     for s in script.scenes:
         if x := by_id.get(s.id):
-            s.bridge |= {"stage": clean(x["stage"])[:60], "silent": clean(x["silent"])[:300],
+            s.bridge |= {"stage": clean(x["stage"])[:60], "silent": clean(x["silent"])[:300], **({"hero": clean(x["hero"])[:200]} if x.get("hero") else {}),
                          "steps": [{"step": clean(p["step"])[:200], "inside": [clean(i)[:160] for i in p["inside"]][:3]} for p in x["steps"]][:4]}
 
 
 def line(bridge: dict) -> str:
     """"Stage: Birth | hears his mother > listens > looks; tries a word | a child learns to speak", as in the visual script."""
     steps = "; ".join(" > ".join([p["step"], *p["inside"]]) for p in bridge.get("steps", []))
-    return f"Stage: {bridge['stage']} | {steps} | {bridge.get('silent', '')}"
+    return f"Stage: {bridge['stage']} | {steps} | {bridge.get('silent', '')}" + (f" | {bridge['hero']}" if bridge.get("hero") else "")
 
 
 def parse(value: str) -> dict:
-    stage, steps, silent = ([p.strip() for p in value.split("|")] + ["", ""])[:3]
+    stage, steps, silent, hero = ([p.strip() for p in value.split("|")] + ["", "", ""])[:4]
     parts = [[x.strip() for x in p.split(">") if x.strip()] for p in steps.split(";")]
-    return {"stage": stage, "silent": silent, "steps": [{"step": p[0], "inside": p[1:]} for p in parts if p]}
+    return {"stage": stage, "silent": silent, "steps": [{"step": p[0], "inside": p[1:]} for p in parts if p], **({"hero": hero} if hero else {})}
 
 
 # ---------------------------------------------------------------- the pictures as one story, with the camera and the B-roll of every shot
@@ -170,7 +186,7 @@ def picture_story(script: Script, rows: list[dict], numbers: list[str], m: dict 
              + (" | camera free" if " own " in r["key"] else f" | camera fixed: {r['moves']}")
              for n, r in zip(numbers, rows)]
     tale = script.options.get("story") or {}
-    about = told(m) if m else "\n".join([f"The story: {tale.get('line', '')}", f"The one thing that stays: {tale.get('thread', '')}",
+    about = told(m) if m else "\n".join([f"The story: {tale.get('line', '')}", f"The one thing that stays: {tale.get('thread', '')}", f"The hero, the same in every scene: {tale.get('hero', '')}",
                                          *(f"SCENE {s.id}: {line(s.bridge)}" for s in script.scenes if s.bridge.get("stage"))])
     a = llm.ask_json(_PICTURES_SYSTEM, "PICTURE STORY\n\n" + about + "\n\nTHE SHOTS\n" + "\n".join(lines), _PICTURES, effort="high")
     by = {x["shot"].strip(): x for x in a["shots"]}
