@@ -49,10 +49,11 @@ def fresh_path() -> None:
 
 
 def env_file(folder: Path) -> bool:
-    """The .env with empty names, only when there is none. A .env that exists is never touched."""
+    """The .env with empty names, only when there is none (one that exists is never touched), and beside it the pattern .env.sample, always the newest."""
+    shutil.copy(HERE / ".env.sample", folder / ".env.sample")
     if (folder / ".env").exists():
         return False
-    shutil.copy(HERE / ".env.example", folder / ".env")
+    shutil.copy(HERE / ".env.sample", folder / ".env")
     return True
 
 

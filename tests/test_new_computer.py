@@ -25,3 +25,12 @@ def test_setup_says_what_is_missing_and_makes_its_own_desktop_folder():
     for file in ("setup.ps1", "setup.sh"):
         text = (ROOT / file).read_text(encoding="utf-8")
         assert name in text and "MISSING" in text and "Node.js 20 or newer" in text
+
+
+def test_the_pattern_of_the_keys_lies_in_every_folder(monkeypatch, tmp_path):
+    monkeypatch.syspath_prepend(str(ROOT))
+    import run
+    (tmp_path / ".env").write_text("PIXABAY_API_KEY=mine", encoding="utf-8")
+    assert not run.env_file(tmp_path) and (tmp_path / ".env").read_text(encoding="utf-8") == "PIXABAY_API_KEY=mine"
+    names = [x for x in (tmp_path / ".env.sample").read_text(encoding="utf-8").splitlines() if x and not x.startswith("#")]
+    assert {x.rstrip("=") for x in names} == set(run.KEYS) and all(x.endswith("=") for x in names)

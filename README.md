@@ -76,7 +76,7 @@ Instead of step 2 you can also start a new chat in Claude Code and say: **set up
 
 ## Keys
 
-The setup makes the file `.env` in `Desktop\Zam-3d-Video-Maker-Cloud-Skill`. Open it with Notepad. A `.env` that is already there is kept as it is.
+The setup makes the file `.env` in `Desktop\Zam-3d-Video-Maker-Cloud-Skill`. Open it with Notepad. A `.env` that is already there is kept as it is. The file `.env.sample` beside it has only the names, as a pattern: copy it to `.env` if you ever need a fresh one, and never write keys into it.
 
 | Name in `.env` | For | Needed? | Where |
 |---|---|---|---|
@@ -118,7 +118,8 @@ Every video gets its own number:
 
 ```
 Zam-3d-Video-Maker-Cloud-Skill/
-  .env
+  .env                      your keys
+  .env.sample               only the names of the keys, as a pattern
   Sound Effects/            one library for all videos
   video-1/
     final-video.mp4

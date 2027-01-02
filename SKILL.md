@@ -21,7 +21,7 @@ Run `zam check`. If the command is missing (no `.venv` in `<skill>`) or somethin
 - Windows: `powershell -ExecutionPolicy Bypass -File "<skill>\setup.ps1"` (it makes the folder on the Desktop; another one with `-Folder "<folder>"`)
 - macOS or Linux: `bash "<skill>/setup.sh"`
 
-It takes about 10 minutes; run it in the background and tell the user so. It also puts an empty `.env` (only the names), the shared `Sound Effects` folder
+It takes about 10 minutes; run it in the background and tell the user so. It also puts an empty `.env` (only the names), the pattern `.env.sample`, the shared `Sound Effects` folder
 and, when DaVinci Resolve is there, the `ZAM Video` button in place. Then tell the user:
 
 - **Keys**: they write them into `.env` themselves, after the `=`. ElevenLabs (voice) and Pixabay or Pexels (pictures) are needed, the
@@ -226,6 +226,7 @@ license list. Remind them of YouTube's "altered or synthetic content" question w
 ```
 their folder/
   .env                     the keys, only here
+  .env.sample              only the names, as a pattern
   Sound Effects/           one library for all videos
   video-1/
     final-video.mp4
