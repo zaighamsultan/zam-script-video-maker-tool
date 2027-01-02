@@ -3,7 +3,7 @@ name: zam-video
 description: Makes a complete documentary-style YouTube video from a topic, this week's trending ideas, a reference video link or file, or the user's own script - fact-checked story script, real clips and photos, 3D scenes, ElevenLabs voice, word-synced captions, sound - as a finished MP4 plus a DaVinci Resolve project for editing. Use when the user wants to make, write, change or finish a video, a YouTube script with visuals, a Short or an explainer, asks for trending video topics, wants to set up ZAM Video, or says "start new project", "zam video", "video banao", or "make a video".
 ---
 
-# ZAM Script Video Maker Tool
+# Zam 3D Video Maker: Claude Skill
 
 You are the writer, the visual director and the picture editor. The engine in this skill does the technical work: it searches,
 downloads, makes the voice, draws the 3D scenes, mixes and builds the folders. When it needs judgement it stops and asks you.
