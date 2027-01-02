@@ -26,11 +26,11 @@ Contents: [What you need](#what-you-need) · [Install](#install) · [Keys](#keys
 
 Python, Node.js and FFmpeg are installed by the setup when they are missing (Windows: winget, macOS: Homebrew, Linux: apt or dnf).
 
-## Two folders
+## Two folders, one name
 
 | Folder | What is in it |
 |---|---|
-| `C:\Users\<you>\.claude\skills\zam-video` | the program. Claude finds it here, and its name is the command `/zam-video`. You never work in it |
+| `C:\Users\<you>\.claude\skills\Zam-3d-Video-Maker-Cloud-Skill` | the program. Claude finds it here, and its command is `/Zam-3d-Video-Maker-Cloud-Skill`. You never work in it |
 | `Desktop\Zam-3d-Video-Maker-Cloud-Skill` | **your** folder: `.env`, `Sound Effects`, and your videos. Open this one in Claude Code |
 
 ## Install
@@ -45,22 +45,22 @@ winget install --id Git.Git -e
 
 Then close PowerShell and open it again. (Without Git: green button **Code > Download ZIP** on this page, and unpack it so that `SKILL.md` lies directly in the folder named below.)
 
-1. Download the skill. Keep the folder name `zam-video`:
+1. Download the skill:
 
    ```powershell
-   git clone https://github.com/zaighamsultan/Zam-3d-Video-Maker-Cloud-Skill "$env:USERPROFILE\.claude\skills\zam-video"
+   git clone https://github.com/zaighamsultan/Zam-3d-Video-Maker-Cloud-Skill "$env:USERPROFILE\.claude\skills\Zam-3d-Video-Maker-Cloud-Skill"
    ```
 2. Run the setup (about 10 minutes). It makes your folder on the Desktop:
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\.claude\skills\zam-video\setup.ps1" -Folder "$([Environment]::GetFolderPath('Desktop'))\Zam-3d-Video-Maker-Cloud-Skill"
+   powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\.claude\skills\Zam-3d-Video-Maker-Cloud-Skill\setup.ps1" -Folder "$([Environment]::GetFolderPath('Desktop'))\Zam-3d-Video-Maker-Cloud-Skill"
    ```
 
 On macOS or Linux:
 
 ```bash
-git clone https://github.com/zaighamsultan/Zam-3d-Video-Maker-Cloud-Skill ~/.claude/skills/zam-video
-bash ~/.claude/skills/zam-video/setup.sh ~/Desktop/Zam-3d-Video-Maker-Cloud-Skill
+git clone https://github.com/zaighamsultan/Zam-3d-Video-Maker-Cloud-Skill ~/.claude/skills/Zam-3d-Video-Maker-Cloud-Skill
+bash ~/.claude/skills/Zam-3d-Video-Maker-Cloud-Skill/setup.sh ~/Desktop/Zam-3d-Video-Maker-Cloud-Skill
 ```
 
 Instead of step 2 you can also open an empty folder in Claude Code, start a new chat and say: **set up zam video**
@@ -84,7 +84,7 @@ Write each key directly after the `=`, without spaces or quotes, and save. Keys 
 1. Check the installation in PowerShell:
 
    ```powershell
-   & "$env:USERPROFILE\.claude\skills\zam-video\zam.cmd" check --folder "$([Environment]::GetFolderPath('Desktop'))\Zam-3d-Video-Maker-Cloud-Skill"
+   & "$env:USERPROFILE\.claude\skills\Zam-3d-Video-Maker-Cloud-Skill\zam.cmd" check --folder "$([Environment]::GetFolderPath('Desktop'))\Zam-3d-Video-Maker-Cloud-Skill"
    ```
    Good: every program says `OK`, and ElevenLabs and Pixabay say `FILLED`.
 2. Open the folder `Desktop\Zam-3d-Video-Maker-Cloud-Skill` in Claude Code and start a **new chat**.
@@ -162,10 +162,12 @@ Where judgement is needed (which picture fits, is this shot right) it writes a `
 Update, then run the setup again:
 
 ```powershell
-git -C "$env:USERPROFILE\.claude\skills\zam-video" pull
+git -C "$env:USERPROFILE\.claude\skills\Zam-3d-Video-Maker-Cloud-Skill" pull
 ```
 
-Remove: delete the program folder `.claude\skills\zam-video`. Your folder on the Desktop stays.
+An older installation lies in `.claude\skills\zam-video`: rename that folder to `Zam-3d-Video-Maker-Cloud-Skill` first.
+
+Remove: delete the program folder `.claude\skills\Zam-3d-Video-Maker-Cloud-Skill`. Your folder on the Desktop stays.
 
 ## If something does not work
 

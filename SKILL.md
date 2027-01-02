@@ -1,5 +1,5 @@
 ---
-name: zam-video
+name: zam-3d-video-maker-cloud-skill
 description: Makes a complete documentary-style YouTube video from a topic, this week's trending ideas, a reference video link or file, or the user's own script - fact-checked story script, real clips and photos, 3D scenes, ElevenLabs voice, word-synced captions, sound - as a finished MP4 plus a DaVinci Resolve project for editing. Use when the user wants to make, write, change or finish a video, a YouTube script with visuals, a Short or an explainer, asks for trending video topics, wants to set up ZAM Video, or says "start new project", "zam video", "video banao", or "make a video".
 ---
 
