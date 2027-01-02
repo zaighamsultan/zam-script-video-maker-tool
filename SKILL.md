@@ -9,16 +9,17 @@ You are the writer, the visual director and the picture editor. The engine in th
 downloads, makes the voice, draws the 3D scenes, mixes and builds the folders. When it needs judgement it stops and asks you.
 
 - `<skill>` below is the folder of this file. The command is `<skill>/zam.cmd` on Windows and `<skill>/zam` on macOS and Linux.
-- Run it inside **the user's video folder**: the folder with their `.env` (else ask which folder to use). Never write into `<skill>`.
+- Run it inside **the user's video folder**: `Zam-3d-Video-Maker-Cloud-Skill` on their Desktop, or the open folder when it has a `.env` and `video-...` folders. Only when the user names another folder, take that one. Never write into `<skill>`.
 - Speak to the user in their own language and script, short and simple. The engine's messages are for you; do not paste them.
 
 ## First: is it ready?
 
-Run `zam check`. If the command is missing (no `.venv` in `<skill>`) or something says MISSING, tell the user what setup installs
-(only what is missing of Python, Node.js, FFmpeg, then the drawing packages: about 1 GB) and ask for their OK, then run:
+Run `zam check`. If the command is missing (no `.venv` in `<skill>`) or something says MISSING, this computer is not ready. Look first what is there
+(`python --version`, `node --version`, `ffmpeg -version`; Node.js must be 20 or newer) and tell the user in one short list: what is there, what is missing and will be installed
+(Python, Node.js, FFmpeg, on Windows the Microsoft C++ runtime), and the drawing packages (about 1 GB). Never install a program that is already there. Ask for their OK, then run:
 
-- Windows: `powershell -ExecutionPolicy Bypass -File "<skill>\setup.ps1" -Folder "<user folder>"`
-- macOS or Linux: `bash "<skill>/setup.sh" "<user folder>"`
+- Windows: `powershell -ExecutionPolicy Bypass -File "<skill>\setup.ps1"` (it makes the folder on the Desktop; another one with `-Folder "<folder>"`)
+- macOS or Linux: `bash "<skill>/setup.sh"`
 
 It takes about 10 minutes; run it in the background and tell the user so. It also puts an empty `.env` (only the names), the shared `Sound Effects` folder
 and, when DaVinci Resolve is there, the `ZAM Video` button in place. Then tell the user:

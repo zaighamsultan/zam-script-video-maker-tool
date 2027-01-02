@@ -33,6 +33,21 @@ KEYS = {"ELEVENLABS_API_KEY": "the voice (needed)", "PIXABAY_API_KEY": "clips an
         "UNSPLASH_ACCESS_KEY": "more photos", "ELEVENLABS_VOICE_ID": "your own voice (empty = a standard voice)"}
 
 
+def fresh_path() -> None:
+    """Programs that setup installed a moment ago are not yet known to an app that was open before. Ask Windows itself."""
+    if os.name != "nt":
+        return
+    import winreg
+    places = os.environ.get("PATH", "").split(os.pathsep)
+    for root, key in ((winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"), (winreg.HKEY_CURRENT_USER, "Environment")):
+        try:
+            with winreg.OpenKey(root, key) as k:
+                places += os.path.expandvars(winreg.QueryValueEx(k, "Path")[0]).split(os.pathsep)
+        except OSError:
+            pass
+    os.environ["PATH"] = os.pathsep.join(dict.fromkeys(p for p in places if p))
+
+
 def env_file(folder: Path) -> bool:
     """The .env with empty names, only when there is none. A .env that exists is never touched."""
     if (folder / ".env").exists():
@@ -93,6 +108,7 @@ def main() -> int:
     p.add_argument("--approved", action="store_true")
     p.add_argument("--final", action="store_true")
     a = p.parse_args()
+    fresh_path()
     folder = Path(a.folder).resolve()
     if folder == HERE or HERE in folder.parents:
         print("PROBLEM: run this from the user's own video folder (or give it with --folder), not from the skill folder.")

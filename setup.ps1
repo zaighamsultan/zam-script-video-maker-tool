@@ -1,6 +1,7 @@
 # ZAM Video setup for Windows. Installs only what is missing, then prepares the user's video folder.
-#   powershell -ExecutionPolicy Bypass -File setup.ps1 -Folder "C:\Users\me\Videos\zam"
-param([string]$Folder = (Get-Location).Path)
+#   powershell -ExecutionPolicy Bypass -File setup.ps1
+# The folder is "Zam-3d-Video-Maker-Cloud-Skill" on the Desktop; another one with -Folder "C:\my-videos"
+param([string]$Folder = (Join-Path ([Environment]::GetFolderPath("Desktop")) "Zam-3d-Video-Maker-Cloud-Skill"))
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 
@@ -27,15 +28,33 @@ function Find-Python {
 }
 function Assert-Ok($what) { if ($LASTEXITCODE -ne 0) { throw "$what did not work (see the lines above). Run setup again; it goes on where it stopped." } }
 
+function Test-Node { if (-not (Get-Command node -ErrorAction SilentlyContinue)) { return $false }; return [int]((& node --version) -replace '^v(\d+).*', '$1') -ge 20 }
+function Test-Ffmpeg { return [bool]((Get-Command ffmpeg -ErrorAction SilentlyContinue) -and (Get-Command ffprobe -ErrorAction SilentlyContinue)) }
+function Test-Runtime { return Test-Path "$env:SystemRoot\System32\msvcp140.dll" }
+
+# First say what is there and what will be installed, then install only that.
 Update-Path
-if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Install-Missing "Node.js" "OpenJS.NodeJS.LTS" }
-if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { Install-Missing "FFmpeg" "Gyan.FFmpeg" }
+$programs = @(
+    @{ Name = "Python"; Id = "Python.Python.3.12"; Test = { [bool](Find-Python) } },
+    @{ Name = "Node.js 20 or newer"; Id = "OpenJS.NodeJS.LTS"; Test = { Test-Node } },
+    @{ Name = "FFmpeg"; Id = "Gyan.FFmpeg"; Test = { Test-Ffmpeg } },
+    @{ Name = "Microsoft C++ runtime"; Id = "Microsoft.VCRedist.2015+.x64"; Test = { Test-Runtime } }
+)
+Write-Host "Programs on this computer:"
+foreach ($p in $programs) { $p.There = [bool](& $p.Test); Write-Host $(if ($p.There) { "  OK       $($p.Name)" } else { "  MISSING  $($p.Name): will be installed now" }) }
+foreach ($p in $programs) {
+    if ($p.There) { continue }
+    Install-Missing $p.Name $p.Id
+    if (-not (& $p.Test)) { throw "$($p.Name) is not found after the installation. Close this window, open a new PowerShell and run setup again. If it stays like this, install $($p.Name) by hand." }
+}
 
 $python = "$here\.venv\Scripts\python.exe"
+if (Test-Path $python) {  # its Python was removed or renewed: build the folder again
+    $old = $ErrorActionPreference; $ErrorActionPreference = "SilentlyContinue"; & $python -c "1" 2>$null; $ErrorActionPreference = $old
+    if ($LASTEXITCODE -ne 0) { Remove-Item "$here\.venv" -Recurse -Force }
+}
 if (-not (Test-Path $python)) {
     $base = Find-Python
-    if (-not $base) { Install-Missing "Python 3.12" "Python.Python.3.12"; $base = Find-Python }
-    if (-not $base) { throw "Python was installed but is not found yet. Open a new window and run setup again." }
     & $base -m venv "$here\.venv"; Assert-Ok "The Python folder"
 }
 & $python -m pip install --quiet --disable-pip-version-check -r "$here\requirements.txt"; Assert-Ok "Python packages"

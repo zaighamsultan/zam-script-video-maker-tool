@@ -15,7 +15,7 @@ A reference video is only for learning: what it says is shown beside the new scr
 | [Zam-3d-Video-Maker-Antigravity-Skill](https://github.com/zaighamsultan/Zam-3d-Video-Maker-Antigravity-Skill) | the same tool for Google Antigravity | you work with Antigravity |
 | [Zam-3d-Video-Maker-Website](https://github.com/zaighamsultan/Zam-3d-Video-Maker-Website) (private) | the older website version | you want a page in the browser instead of a chat |
 
-Contents: [What you need](#what-you-need) · [Install](#install) · [Keys](#keys) · [First test](#first-test) · [Use](#use) · [Another laptop](#another-laptop) · [Update and remove](#update-and-remove) · [Problems](#if-something-does-not-work)
+Contents: [What you need](#what-you-need) · [Install](#install) · [Keys](#keys) · [First test](#first-test) · [Use](#use) · [Rules](#the-rules-it-follows) · [Another laptop](#another-laptop) · [Update and remove](#update-and-remove) · [Problems](#if-something-does-not-work)
 
 ## What you need
 
@@ -24,7 +24,16 @@ Contents: [What you need](#what-you-need) · [Install](#install) · [Keys](#keys
 - 10 minutes of time, about 3 GB of free space, internet
 - Recommended: [DaVinci Resolve](https://www.blackmagicdesign.com/products/davinciresolve) (the free version is enough) for editing. Without it you still get the finished video
 
-Python, Node.js and FFmpeg are installed by the setup when they are missing (Windows: winget, macOS: Homebrew, Linux: apt or dnf).
+You need not install any program by hand. The setup first shows a list of what is on your computer, and installs only what is missing:
+
+| Program | For | If it is there already |
+|---|---|---|
+| Python 3.11 to 3.13 | runs the tool | it is used as it is |
+| Node.js 20 or newer | draws the 3D scenes | it is used as it is; an older one is renewed |
+| FFmpeg | cuts and joins the video | it is used as it is |
+| Microsoft C++ runtime (Windows only) | listens to video files | it is used as it is |
+
+Windows installs them with winget, macOS with Homebrew, Linux with apt or dnf. Windows may ask you for permission once or twice: say yes.
 
 ## Two folders, one name
 
@@ -53,17 +62,17 @@ Then close PowerShell and open it again. (Without Git: green button **Code > Dow
 2. Run the setup (about 10 minutes). It makes your folder on the Desktop:
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\.claude\skills\Zam-3d-Video-Maker-Cloud-Skill\setup.ps1" -Folder "$([Environment]::GetFolderPath('Desktop'))\Zam-3d-Video-Maker-Cloud-Skill"
+   powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\.claude\skills\Zam-3d-Video-Maker-Cloud-Skill\setup.ps1"
    ```
 
 On macOS or Linux:
 
 ```bash
 git clone https://github.com/zaighamsultan/Zam-3d-Video-Maker-Cloud-Skill ~/.claude/skills/Zam-3d-Video-Maker-Cloud-Skill
-bash ~/.claude/skills/Zam-3d-Video-Maker-Cloud-Skill/setup.sh ~/Desktop/Zam-3d-Video-Maker-Cloud-Skill
+bash ~/.claude/skills/Zam-3d-Video-Maker-Cloud-Skill/setup.sh
 ```
 
-Instead of step 2 you can also open an empty folder in Claude Code, start a new chat and say: **set up zam video**
+Instead of step 2 you can also start a new chat in Claude Code and say: **set up zam video**. Claude looks at what is missing, tells you, and runs the setup after your OK.
 
 ## Keys
 
@@ -151,6 +160,17 @@ Where judgement is needed (which picture fits, is this shot right) it writes a `
 - **YouTube** wants original work: put a sentence of your own opinion into every video, and answer the "altered or synthetic content" question honestly.
 - **Licenses of others**: the 3D scenes are drawn with [Remotion](https://www.remotion.dev/license), free for individuals and small teams; larger companies need its license. The bundled font is under the SIL Open Font License. The map of the Earth is Natural Earth III by Tom Patterson (shadedrelief.com), public domain.
 - Tested on Windows 11. The macOS and Linux setup is written but not tried yet.
+
+## The rules it follows
+
+They are built in, so that you need not repeat them. All of them: [`SKILL.md`](SKILL.md) (how the work is done) and [`engine/rulebook.json`](engine/rulebook.json) (how every video looks).
+
+- Your approved script is spoken word for word. Nothing is made before you approve it, and nothing is ever published for you.
+- Only free, licensed pictures, clips and sounds, each with its credit. Nothing from YouTube or other people's videos.
+- No invented facts, quotes or sources. No AI-made human faces.
+- Every picture shows what the sentence says, with one hero through the whole video.
+- Silence behind the voice; only the important thing of a scene has its own sound.
+- Keys stay in `.env` on your computer.
 
 ## Another laptop
 
