@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # ZAM Video setup for macOS and Linux. Installs only what is missing, then prepares the user's video folder.
 #   bash setup.sh
-# The folder is "Zam-3d-Video-Maker-Cloud-Skill" on the Desktop; another one as the first word: bash setup.sh ~/my-videos
+# The folder is "Zam-3d-Video-Maker-Cloud-Skill-Folder" on the Desktop; another one as the first word: bash setup.sh ~/my-videos
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-folder="${1:-$HOME/Desktop/Zam-3d-Video-Maker-Cloud-Skill}"
+folder="${1:-$HOME/Desktop/Zam-3d-Video-Maker-Cloud-Skill-Folder}"
 
 install() {  # name, brew name, apt / dnf names
   echo "Installing $1 ..."

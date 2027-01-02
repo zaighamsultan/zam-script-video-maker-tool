@@ -21,7 +21,7 @@ def test_programs_are_found_in_an_app_that_was_open_before(monkeypatch):
 
 
 def test_setup_says_what_is_missing_and_makes_its_own_desktop_folder():
-    name = "Zam-3d-Video-Maker-Cloud-Skill"
+    name = "Zam-3d-Video-Maker-Cloud-Skill-Folder"
     for file in ("setup.ps1", "setup.sh"):
         text = (ROOT / file).read_text(encoding="utf-8")
         assert name in text and "MISSING" in text and "Node.js 20 or newer" in text

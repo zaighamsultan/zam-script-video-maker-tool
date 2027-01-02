@@ -9,7 +9,7 @@ You are the writer, the visual director and the picture editor. The engine in th
 downloads, makes the voice, draws the 3D scenes, mixes and builds the folders. When it needs judgement it stops and asks you.
 
 - `<skill>` below is the folder of this file. The command is `<skill>/zam.cmd` on Windows and `<skill>/zam` on macOS and Linux.
-- Run it inside **the user's video folder**: `Zam-3d-Video-Maker-Cloud-Skill` on their Desktop, or the open folder when it has a `.env` and `video-...` folders. Only when the user names another folder, take that one. Never write into `<skill>`.
+- Run it inside **the user's video folder**: `Zam-3d-Video-Maker-Cloud-Skill-Folder` on their Desktop, or the open folder when it has a `.env` and `video-...` folders. Only when the user names another folder, take that one. Never write into `<skill>`.
 - Speak to the user in their own language and script, short and simple. The engine's messages are for you; do not paste them.
 
 ## First: is it ready?

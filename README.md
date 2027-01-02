@@ -35,12 +35,12 @@ You need not install any program by hand. The setup first shows a list of what i
 
 Windows installs them with winget, macOS with Homebrew, Linux with apt or dnf. Windows may ask you for permission once or twice: say yes.
 
-## Two folders, one name
+## Two folders
 
 | Folder | What is in it |
 |---|---|
 | `C:\Users\<you>\.claude\skills\Zam-3d-Video-Maker-Cloud-Skill` | the program. Claude finds it here, and its command is `/Zam-3d-Video-Maker-Cloud-Skill`. You never work in it |
-| `Desktop\Zam-3d-Video-Maker-Cloud-Skill` | **your** folder: `.env`, `Sound Effects`, and your videos. Open this one in Claude Code |
+| `Desktop\Zam-3d-Video-Maker-Cloud-Skill-Folder` | **your** folder: `.env`, `Sound Effects`, and your videos. Open this one in Claude Code |
 
 ## Install
 
@@ -76,7 +76,7 @@ Instead of step 2 you can also start a new chat in Claude Code and say: **set up
 
 ## Keys
 
-The setup makes the file `.env` in `Desktop\Zam-3d-Video-Maker-Cloud-Skill`. Open it with Notepad. A `.env` that is already there is kept as it is. The file `.env.sample` beside it has only the names, as a pattern: copy it to `.env` if you ever need a fresh one, and never write keys into it.
+The setup makes the file `.env` in `Desktop\Zam-3d-Video-Maker-Cloud-Skill-Folder`. Open it with Notepad. A `.env` that is already there is kept as it is. The file `.env.sample` beside it has only the names, as a pattern: copy it to `.env` if you ever need a fresh one, and never write keys into it.
 
 | Name in `.env` | For | Needed? | Where |
 |---|---|---|---|
@@ -93,10 +93,10 @@ Write each key directly after the `=`, without spaces or quotes, and save. Keys 
 1. Check the installation in PowerShell:
 
    ```powershell
-   & "$env:USERPROFILE\.claude\skills\Zam-3d-Video-Maker-Cloud-Skill\zam.cmd" check --folder "$([Environment]::GetFolderPath('Desktop'))\Zam-3d-Video-Maker-Cloud-Skill"
+   & "$env:USERPROFILE\.claude\skills\Zam-3d-Video-Maker-Cloud-Skill\zam.cmd" check --folder "$([Environment]::GetFolderPath('Desktop'))\Zam-3d-Video-Maker-Cloud-Skill-Folder"
    ```
    Good: every program says `OK`, and ElevenLabs and Pixabay say `FILLED`.
-2. Open the folder `Desktop\Zam-3d-Video-Maker-Cloud-Skill` in Claude Code and start a **new chat**.
+2. Open the folder `Desktop\Zam-3d-Video-Maker-Cloud-Skill-Folder` in Claude Code and start a **new chat**.
 3. Write: **Make a 20 second Short about why cats purr**. A short first video costs little voice credit.
 4. The script appears in the chat. Change what you like, then approve it.
 5. Wait. Good: `video-1\final-video.mp4` plays, with voice and captions.
@@ -105,7 +105,7 @@ For a real video write **start new project**.
 
 ## Use
 
-Open the folder `Desktop\Zam-3d-Video-Maker-Cloud-Skill` in Claude Code, start a new chat and say what you want:
+Open the folder `Desktop\Zam-3d-Video-Maker-Cloud-Skill-Folder` in Claude Code, start a new chat and say what you want:
 
 - "Make a 60 second video about why cats purr"
 - "Here is my script, make the video" (your words are kept exactly)
@@ -117,7 +117,7 @@ open `1 Script/edit-script.html` in your browser.
 Every video gets its own number:
 
 ```
-Zam-3d-Video-Maker-Cloud-Skill/
+Zam-3d-Video-Maker-Cloud-Skill-Folder/
   .env                      your keys
   .env.sample               only the names of the keys, as a pattern
   Sound Effects/            one library for all videos
@@ -176,7 +176,7 @@ They are built in, so that you need not repeat them. All of them: [`SKILL.md`](S
 ## Another laptop
 
 1. Install as above. Nothing of the program has to be copied.
-2. Bring over your own things from the old folder `Zam-3d-Video-Maker-Cloud-Skill`: `.env` (by USB stick, never by chat or GitHub), and the `video-...` folders if you want them.
+2. Bring over your own things from the old folder `Zam-3d-Video-Maker-Cloud-Skill-Folder`: `.env` (by USB stick, never by chat or GitHub), and the `video-...` folders if you want them.
 
 ## Update and remove
 

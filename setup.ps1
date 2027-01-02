@@ -1,7 +1,7 @@
 # ZAM Video setup for Windows. Installs only what is missing, then prepares the user's video folder.
 #   powershell -ExecutionPolicy Bypass -File setup.ps1
-# The folder is "Zam-3d-Video-Maker-Cloud-Skill" on the Desktop; another one with -Folder "C:\my-videos"
-param([string]$Folder = (Join-Path ([Environment]::GetFolderPath("Desktop")) "Zam-3d-Video-Maker-Cloud-Skill"))
+# The folder is "Zam-3d-Video-Maker-Cloud-Skill-Folder" on the Desktop; another one with -Folder "C:\my-videos"
+param([string]$Folder = (Join-Path ([Environment]::GetFolderPath("Desktop")) "Zam-3d-Video-Maker-Cloud-Skill-Folder"))
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 
